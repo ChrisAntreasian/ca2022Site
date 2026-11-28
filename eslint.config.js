@@ -31,6 +31,12 @@ export default [
       "pnpm-lock.yaml",
       "package-lock.json",
       "yarn.lock",
+      // `scratch/` is gitignored on purpose: the click-through probes a card runs by hand live there and are
+      // never committed, so `eslint .` must not read them as repo code. They are also the only thing
+      // `npm run lint` has ever reported from a whole-repo run - 21 errors of unused-import and `any` noise in
+      // probe scripts that were measuring behavior, not shipping it.
+      "scratch/",
+      "**/*.clickthrough.ts",
     ],
   },
   { files: ["**/*.{js,mjs,cjs,ts}"] },
