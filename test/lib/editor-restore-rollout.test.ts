@@ -1774,7 +1774,11 @@ describe("restoring one saved entry out of a version in each editor route", () =
           `${resource.heldPath}?restored=700&entry=${resource.entryId}&scope=legacy`,
         );
 
+        // Two reads of the draft, and they are not the same read: the first belongs to the draft-conflict guard,
+        // which asks the store what version the draft is and nothing else, and the second is the seam reading
+        // the draft it is about to file a copy of. The order is the guard's, then the seam's.
         expect(state.calls).toEqual([
+          `readFile:${resource.key}:draft`,
           `readFile:${resource.key}:draft`,
           `readHistory:${resource.key}:700:legacy`,
           `baseline:${resource.key}:draft`,
@@ -1873,7 +1877,10 @@ describe("restoring one saved entry out of a version in each editor route", () =
           `${resource.editorPath}?restore-failed=1`,
         );
         expect(state.writes).toEqual([]);
+        // Guard read, seam read, version read - and the version read is the one this route turns down, so no
+        // baseline is filed and nothing is written.
         expect(state.calls).toEqual([
+          `readFile:${resource.key}:draft`,
           `readFile:${resource.key}:draft`,
           `readHistory:${resource.key}:700:legacy`,
         ]);

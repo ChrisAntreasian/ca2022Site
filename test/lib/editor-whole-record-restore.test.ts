@@ -1023,7 +1023,12 @@ describe("restoring a whole saved record out of a version in each whole-record e
         expect(pathOf(refusal.location)).toBe(route.heldPath);
         expect(searchOf(refusal.location)).toBe("?restored=700&scope=legacy");
 
+        // The first call is the draft-conflict guard reading the draft's own version so it can compare that
+        // version with the one the form was built from - the guard asks the store for nothing else. The three
+        // after it are the seam, which reads the saved version, files a copy of the draft it is about to write
+        // over, and then writes.
         expect(state.calls).toEqual([
+          `readFile:${route.key}:draft`,
           `readHistory:${route.key}:700:legacy`,
           `baseline:${route.key}:draft`,
           `writeFile:${route.key}:draft`,
@@ -1149,7 +1154,12 @@ describe("restoring a whole saved record out of a version in each whole-record e
 
         expect(searchOf(refusal.location)).toBe("?restore-failed=1");
         expect(state.writes).toEqual([]);
-        expect(state.calls).toEqual([`readHistory:${route.key}:700:legacy`]);
+        // The guard's draft read happens before the seam is reached at all, so the version this restore was
+        // heading for is read - and turned down - after the guard already knows which draft it is standing over.
+        expect(state.calls).toEqual([
+          `readFile:${route.key}:draft`,
+          `readHistory:${route.key}:700:legacy`,
+        ]);
         // The seam dresses a version it cannot find into an HTTP error, which is what lets this page keep a
         // dressed refusal out of the log while it still writes an outage to it.
         expect(consoleError).not.toHaveBeenCalled();

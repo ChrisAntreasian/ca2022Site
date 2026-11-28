@@ -58,7 +58,7 @@ describe("poems edit page server", () => {
 
     vi.doMock("#lib/editing/resources/poems/poems.server", () => ({
       ensurePoemsBaselineSnapshot: vi.fn(),
-      readPoemsFile: vi.fn(async () => ({ name: "poems" })),
+      readPoemsFile: vi.fn(async () => ({ name: "poems", timestamp: 1 })),
       savePoemEditorValue: vi.fn(),
     }));
 
@@ -133,7 +133,7 @@ describe("poems edit page server", () => {
 
     vi.doMock("#lib/editing/resources/poems/poems.server", () => ({
       ensurePoemsBaselineSnapshot: vi.fn(),
-      readPoemsFile: vi.fn(),
+      readPoemsFile: vi.fn(async () => ({ name: "poems", timestamp: 1 })),
       savePoemEditorValue: vi.fn(async () => mockSavedFile),
     }));
 
@@ -144,6 +144,10 @@ describe("poems edit page server", () => {
     formData.set("title", "The Carpal Tunnel");
     formData.set("bodyMarkdown", "Tunnel body");
     formData.set("sortOrder", "20");
+    // The hidden field every editor form now posts: the version of the draft this page was built
+    // from, which the draft-conflict guard compares with the draft the store holds. A save that does
+    // not name its draft is refused before it writes anything.
+    formData.set("draftVersion", "1");
 
     await expect(
       actions.save({
@@ -210,7 +214,7 @@ describe("poems edit page server", () => {
 
     vi.doMock("#lib/editing/resources/poems/poems.server", () => ({
       ensurePoemsBaselineSnapshot: vi.fn(),
-      readPoemsFile: vi.fn(),
+      readPoemsFile: vi.fn(async () => ({ name: "poems", timestamp: 1 })),
       savePoemEditorValue: vi.fn(async () => mockSavedFile),
     }));
 
@@ -221,6 +225,10 @@ describe("poems edit page server", () => {
     formData.set("title", "The Carpal Tunnel");
     formData.set("bodyMarkdown", "Tunnel body");
     formData.set("sortOrder", "20");
+    // The hidden field every editor form now posts: the version of the draft this page was built
+    // from, which the draft-conflict guard compares with the draft the store holds. A save that does
+    // not name its draft is refused before it writes anything.
+    formData.set("draftVersion", "1");
     formData.set("redirectTo", "/poems/edit/2/cheese");
 
     await expect(
@@ -278,7 +286,7 @@ describe("poems edit page server", () => {
     vi.doMock("#lib/editing/resources/poems/poems.server", () => ({
       deletePoemEditorValue,
       ensurePoemsBaselineSnapshot: vi.fn(),
-      readPoemsFile: vi.fn(async () => ({ name: "poems" })),
+      readPoemsFile: vi.fn(async () => ({ name: "poems", timestamp: 1 })),
       savePoemEditorValue: vi.fn(async () => mockSavedFile),
     }));
 
@@ -297,8 +305,12 @@ describe("poems edit page server", () => {
       location: "/poems/edit/4/the-carpal-tunnel?deleted=1",
     });
 
+    // The draft file the delete seam is handed is the one it is about to write over, stamp and all: the stamp is
+    // what a later save or restore compares its own copy against, and a copy filed without one is not a copy any
+    // later action could tell the difference to.
     expect(deletePoemEditorValue).toHaveBeenCalledWith(2, expect.any(Date), {
       name: "poems",
+      timestamp: 1,
     });
   });
 
@@ -329,7 +341,7 @@ describe("poems edit page server", () => {
     vi.doMock("#lib/editing/resources/poems/poems.server", () => ({
       deletePoemEditorValue: vi.fn(),
       ensurePoemsBaselineSnapshot: vi.fn(),
-      readPoemsFile: vi.fn(async () => ({ name: "poems" })),
+      readPoemsFile: vi.fn(async () => ({ name: "poems", timestamp: 1 })),
       savePoemEditorValue: vi.fn(async () => mockSavedFile),
     }));
 

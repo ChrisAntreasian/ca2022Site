@@ -4,6 +4,8 @@
   import NumberInput from "#lib/form/NumberInput.svelte";
   import TextInput from "#lib/form/TextInput.svelte";
 
+  import DraftGuard from "#lib/editing/core/DraftGuard.svelte";
+
   import type { PoemEditorValue } from "#lib/editing/resources/poems/poems";
 
   interface Props {
@@ -16,6 +18,10 @@
     submitFailed?: boolean;
     /** Whether a release control should appear. False while live content is still bundled. */
     showReleaseButton?: boolean;
+    /** T9: the draft version this page was built from, posted back by this form for the save to compare. */
+    draftVersion: number;
+    /** Whether the save this page was last told about was refused because that draft had moved. */
+    draftConflict?: boolean;
   }
 
   let {
@@ -27,6 +33,8 @@
     onRequestDelete,
     submitFailed = false,
     showReleaseButton = false,
+    draftVersion,
+    draftConflict = false,
   }: Props = $props();
 
   const titleError = $derived(
@@ -93,6 +101,8 @@
       Delete
     </button>
   </div>
+
+  <DraftGuard {draftVersion} {draftConflict} />
 </form>
 
 {#if showReleaseButton}

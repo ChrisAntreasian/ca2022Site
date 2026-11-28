@@ -2,6 +2,8 @@
   import Button from "#lib/form/Button.svelte";
   import TextInput from "#lib/form/TextInput.svelte";
 
+  import DraftGuard from "#lib/editing/core/DraftGuard.svelte";
+
   import type { LandingSection } from "#lib/editing/resources/landing/landing";
 
   interface Props {
@@ -9,6 +11,10 @@
     saveLabel: string;
     formElement?: HTMLFormElement | null;
     submitFailed?: boolean;
+    /** T9: the draft version this page was built from, posted back by this form for the save to compare. */
+    draftVersion: number;
+    /** Whether the save this page was last told about was refused because that draft had moved. */
+    draftConflict?: boolean;
   }
 
   let {
@@ -16,6 +22,8 @@
     saveLabel,
     formElement = $bindable(null),
     submitFailed = false,
+    draftVersion,
+    draftConflict = false,
   }: Props = $props();
 
   const titleError = $derived(
@@ -62,6 +70,8 @@
   <div class="actions">
     <Button type="submit">{saveLabel}</Button>
   </div>
+
+  <DraftGuard {draftVersion} {draftConflict} />
 </form>
 
 <style>

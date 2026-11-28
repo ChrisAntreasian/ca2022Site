@@ -28,6 +28,14 @@
   );
 
   let saveAndContinueForm: HTMLFormElement | null = $state(null);
+
+  /**
+   * T9: the page's half of the guard in `#lib/editing/core/draftGuard.server.ts`. The opt-in control appears
+   * only with a refusal that says the draft had moved, and never on an ordinary form.
+   */
+  const draftConflict = $derived(
+    !!form && "conflict" in form && form.conflict === true,
+  );
 </script>
 
 <svelte:head>
@@ -54,6 +62,8 @@
       bind:formElement={saveAndContinueForm}
       saveLabel="Save terms"
       submitFailed={form?.action === "save" && !!form?.message}
+      draftVersion={data.draftVersion}
+      {draftConflict}
     />
   {/snippet}
 
@@ -97,6 +107,7 @@
   versionsHref={data.restore.versionsHref}
   closeHref={data.restore.closeHref}
   draftVersion={data.restore.draftVersion}
+  restoreConflict={draftConflict}
 />
 
 <style>

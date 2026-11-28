@@ -621,7 +621,12 @@ describe("the poems restore action", () => {
 
     const after = Date.now();
 
+    // Two draft reads, and they are not the same read. The first is the draft-conflict guard asking what version
+    // the draft is, so it can compare with the version the form was built from; it is the only thing the guard
+    // asks the store for. The second is the seam reading the draft it is about to write over so a copy of it can
+    // be filed.
     expect(poemsState.calls).toEqual([
+      "readFile:poems:draft",
       "readFile:poems:draft",
       `readHistory:poems:${RESTORED_VERSION}:legacy`,
       "baseline:poems:draft",
@@ -633,8 +638,9 @@ describe("the poems restore action", () => {
     expect(written && writtenPoemIds(written.file)).toEqual([2, 4, 19]);
 
     // The draft is written with the time the restore happened - not the version number the poem was restored
-    // from, and not the version number the form handed through for T9 to use either. The draft the editor is
-    // shown is the draft that was just written, and its timestamp is what the next save will compare against.
+    // from, and not the draft's own version that the guard compared the form's against either. The draft the
+    // editor is shown is the draft that was just written, and its timestamp is what the next save will compare
+    // against.
     const writtenTimestamp = (written?.file as { timestamp: number }).timestamp;
 
     expect(writtenTimestamp).not.toBe(RESTORED_VERSION);
@@ -684,7 +690,11 @@ describe("the poems restore action", () => {
       location: REFUSAL_LOCATION,
     });
 
+    // The guard reads the draft to ask what version it is, the seam reads it again for the copy it would have
+    // filed, and the version read that this route turns down happens in between. What never happens is a write
+    // or a baseline.
     expect(poemsState.calls).toEqual([
+      "readFile:poems:draft",
       "readFile:poems:draft",
       `readHistory:poems:${RESTORED_VERSION}:legacy`,
     ]);
@@ -702,7 +712,10 @@ describe("the poems restore action", () => {
       location: REFUSAL_LOCATION,
     });
 
+    // Same shape as the tier refusal above: the guard's draft read, the seam's draft read, the version read,
+    // and nothing written.
     expect(poemsState.calls).toEqual([
+      "readFile:poems:draft",
       "readFile:poems:draft",
       `readHistory:poems:${RESTORED_VERSION}:legacy`,
     ]);
@@ -718,8 +731,10 @@ describe("the poems restore action", () => {
       location: REFUSAL_LOCATION,
     });
 
-    // The draft read is the first thing the seam asks for, which is what makes this the cheapest failure to
-    // catch: it happens before a version is read and before a baseline is filed.
+    // The draft read is the draft-conflict guard's, and it is the first thing either the guard or the seam asks
+    // for: a draft this route cannot read is left to the route's own failure line rather than being called a
+    // draft conflict, so the log is where the difference between the two is recorded. Nothing is written, and no
+    // draft is invented to write into.
     expect(poemsState.calls).toEqual(["readFile:poems:draft"]);
     expect(poemsState.writes).toEqual([]);
     expect(consoleError).toHaveBeenCalledTimes(1);
@@ -757,8 +772,10 @@ describe("the poems restore action", () => {
       location: REFUSAL_LOCATION,
     });
 
-    // Everything the merge needs happened - including the baseline - and still nothing was written.
+    // Everything the merge needs happened - including the baseline - and still nothing was written. The first
+    // read is the guard's, the second is the seam reading the draft it is about to file a copy of.
     expect(poemsState.calls).toEqual([
+      "readFile:poems:draft",
       "readFile:poems:draft",
       `readHistory:poems:${RESTORED_VERSION}:legacy`,
       "baseline:poems:draft",
@@ -919,7 +936,7 @@ describe("the picker, rendered", () => {
     ).toBeInTheDocument();
   });
 
-  it("posts the tier, the version and the entry it was asked for, and hands the draft's own version through unused", () => {
+  it("posts the tier, the version and the entry it was asked for, and hands the draft's own version to the guard that reads it", () => {
     render(HistoryDialog, {
       props: {
         open: true,
@@ -944,7 +961,10 @@ describe("the picker, rendered", () => {
     expect(value("scope")).toBe("legacy");
     expect(value("timestamp")).toBe(String(RESTORED_VERSION));
     expect(value("entryId")).toBe("19");
-    // Carried through the form for T9 to use, and unread by the restore that receives it today.
+    // The draft-conflict guard reads this number out of the form and compares it with the draft the store holds
+    // at the moment the restore is posted. A restore posted without it - or with a number that is not the
+    // draft's - is refused, which is why a picker that does not carry it is a picker that cannot be trusted to
+    // restore anything.
     expect(value("draftVersion")).toBe("1000");
     expect(screen.getByRole("button", { name: "Restore" })).toBeInTheDocument();
   });

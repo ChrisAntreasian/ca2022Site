@@ -76,6 +76,10 @@ describe("layout edit page server", () => {
     const formData = new FormData();
     formData.set("title", "Chris A.");
     formData.set("logoUrl", "https://cdn.example.com/logo.png");
+    // The hidden field every editor form now posts: the version of the draft this page was built
+    // from, which the draft-conflict guard compares with the draft the store holds. A save that does
+    // not name its draft is refused before it writes anything.
+    formData.set("draftVersion", "1");
 
     await expect(
       actions.save({

@@ -128,6 +128,10 @@ describe("landing edit page server", () => {
     formData.set("title", "Poems");
     formData.set("description", "Read my poems.");
     formData.set("link", "/poems");
+    // The hidden field every editor form now posts: the version of the draft this page was built
+    // from, which the draft-conflict guard compares with the draft the store holds. A save that does
+    // not name its draft is refused before it writes anything.
+    formData.set("draftVersion", "1");
 
     await expect(
       actions.save({

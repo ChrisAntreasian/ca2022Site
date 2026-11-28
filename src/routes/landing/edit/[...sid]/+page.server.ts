@@ -31,6 +31,11 @@ import {
 
 import type { SnapshotScope } from "#lib/dataStore.server";
 import { getFormDataString } from "#lib/form-data";
+import {
+  draftConflictMessage,
+  readDraftGuard,
+  refuseIfDraftChanged,
+} from "#lib/editing/core/draftGuard.server";
 
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -401,6 +406,10 @@ export const load: PageServerLoad = async ({ cookies, params, url }) => {
   });
 
   return {
+    // T9: the copy this whole page was built from, named once here and carried by every form the page offers -
+    // the save form and both restore forms in the picker. An action handed back unchanged is an action that has
+    // not been overtaken.
+    draftVersion: file.timestamp,
     editorEnabled: isEditorUnlockedForRequest(cookies),
     savedTitle: status?.title ?? null,
     savedMessage: status?.message ?? null,
@@ -432,6 +441,26 @@ export const actions: Actions = {
     }
 
     const section = decoded.success;
+
+    // T9: the draft this form was built from, against the draft the store holds now. The comparison is made
+    // before anything is written - a refused save files no baseline snapshot and rewrites no record.
+    const refusal = refuseIfDraftChanged({
+      ...readDraftGuard(formData),
+      current: (await readLandingFile()).timestamp,
+      message: draftConflictMessage("save"),
+    });
+
+    if (refusal) {
+      // `values: candidate` is the editor's own text, returned: a refusal that threw their section away would
+      // be a worse outcome than the one it refused.
+      return fail(refusal.status, {
+        action: "save",
+        message: refusal.message,
+        values: candidate,
+        conflict: true,
+      });
+    }
+
     await saveLandingSectionEditorValue(section);
 
     throw redirect(303, `${landingEditorPath(section.id)}?saved=1`);
@@ -460,10 +489,41 @@ export const actions: Actions = {
     const timestamp = parsePositiveInteger(
       getFormDataString(formData, "timestamp").trim(),
     );
-    // `draftVersion` is carried through this form and never used: it is T9's placeholder.
-
     if (scope === null || timestamp === null) {
       throw redirect(303, `${url.pathname}?restore-failed=1`);
+    }
+
+    // T9: the guard is a comparison of two numbers, made before the seam is reached so a restore heading for a
+    // draft the editor never saw writes nothing and files nothing. This draft read is the only store call a
+    // refused restore makes.
+    //
+    // A draft this route cannot read at all goes to the failure line the route already has, not to the conflict
+    // message: a store that cannot say what the draft is cannot be compared with, and claiming "your draft
+    // changed" about that would be a claim this route has no right to make.
+    let current: number;
+
+    try {
+      current = (await readLandingFile()).timestamp;
+    } catch (err) {
+      console.error(
+        `landing restore: no draft to compare the posted version with`,
+        err,
+      );
+      throw redirect(303, `${url.pathname}?restore-failed=1`);
+    }
+
+    const refusal = refuseIfDraftChanged({
+      ...readDraftGuard(formData),
+      current,
+      message: draftConflictMessage("restore"),
+    });
+
+    if (refusal) {
+      return fail(refusal.status, {
+        action: "restore",
+        message: refusal.message,
+        conflict: true,
+      });
     }
 
     const restored = await attemptLandingRestore({ scope, timestamp });

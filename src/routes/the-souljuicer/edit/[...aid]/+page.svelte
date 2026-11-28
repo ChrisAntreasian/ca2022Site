@@ -63,6 +63,14 @@
       ? `/the-souljuicer/${currentEntry.id}/${cleanUrlSlug(currentEntry.title)}`
       : null,
   );
+
+  /**
+   * T9: the page's half of the guard in `#lib/editing/core/draftGuard.server.ts`. The opt-in control appears
+   * only with a refusal that says the draft had moved, and never on an ordinary form.
+   */
+  const draftConflict = $derived(
+    !!form && "conflict" in form && form.conflict === true,
+  );
 </script>
 
 <svelte:head>
@@ -92,6 +100,8 @@
       showDeleteButton={canDelete}
       onRequestDelete={openDeleteConfirm}
       submitFailed={form?.action === "save" && !!form?.message}
+      draftVersion={data.draftVersion}
+      {draftConflict}
     />
   {/snippet}
 
@@ -145,6 +155,7 @@
   versionsHref={data.restore.versionsHref}
   closeHref={data.restore.closeHref}
   draftVersion={data.restore.draftVersion}
+  restoreConflict={draftConflict}
   entryNoun="entry"
 />
 

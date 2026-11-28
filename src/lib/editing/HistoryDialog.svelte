@@ -85,7 +85,12 @@
     actionHref: string;
     versionsHref: string;
     closeHref: string;
-    /** The draft this restore would replace, carried through untouched: the restore action ignores it. */
+    /**
+     * The draft this restore would replace, carried through the form for the server to compare. Both restore
+     * actions in every route refuse a restore this number does not match - see
+     * `#lib/editing/core/draftGuard.server.ts` - so it is not decoration: it is what makes a restore aimed at a
+     * draft the editor was never shown impossible.
+     */
     draftVersion: number;
     /**
      * What the thing being restored is called, so the picker reads in the resource's own words. It is a prop
@@ -94,6 +99,17 @@
      * always used, so that screen reads exactly as it did before.
      */
     entryNoun?: string;
+    /**
+     * Whether a restore this screen was just told about was refused because the draft had moved. Like the save
+     * forms' opt-in, this renders only after such a refusal, and it is what makes the deliberate way round a
+     * second refusal reachable: an editor who reloads, sees the newer draft, and still wants this older version
+     * gets a box to tick rather than a message they cannot act on.
+     *
+     * It is a prop rather than a read of the page's own action data because this dialog is rendered by seven
+     * screens and every one of them already knows, in its own words, whether the refusal it is showing is about
+     * a draft that moved.
+     */
+    restoreConflict?: boolean;
   }
 
   let {
@@ -108,6 +124,7 @@
     closeHref,
     draftVersion,
     entryNoun = "poem",
+    restoreConflict = false,
   }: Props = $props();
 
   /**
@@ -120,6 +137,29 @@
    */
   const isWholeRecord = $derived(wholeRecordNoun !== null);
 </script>
+
+{#snippet restoreOptIn()}
+  {#if restoreConflict}
+    <div class="restore-conflict">
+      <p class="restore-conflict-notice" role="status">
+        The draft this picker was built from has been saved over by somebody
+        else while this screen was open. Nothing was restored, and your draft is
+        still itself. Reload this editor, and the version picker will be built
+        from the newer draft - or tick the box below, which restores this
+        version over that draft on purpose.
+      </p>
+      <label class="restore-conflict-optin">
+        <input
+          class="restore-conflict-optin__field"
+          type="checkbox"
+          name="overwrite"
+          value="true"
+        />
+        <span>Restore over the newer draft, on purpose</span>
+      </label>
+    </div>
+  {/if}
+{/snippet}
 
 <UnsavedChangesDialog
   {open}
@@ -161,6 +201,7 @@
                 />
                 <input type="hidden" name="entryId" value={entry.id} />
                 <input type="hidden" name="draftVersion" value={draftVersion} />
+                {@render restoreOptIn()}
                 <Button type="submit" variant="submit">Restore</Button>
               </form>
             {:else}
@@ -211,6 +252,7 @@
         <input type="hidden" name="scope" value={record.scope} />
         <input type="hidden" name="timestamp" value={record.timestamp} />
         <input type="hidden" name="draftVersion" value={draftVersion} />
+        {@render restoreOptIn()}
         <Button type="submit" variant="submit"
           >{`Restore the whole ${wholeRecordNoun}`}</Button
         >
@@ -326,6 +368,37 @@
 
   .restore-item__unusable {
     color: var(--o-dk);
+  }
+
+  .restore-conflict {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin: 0 0 1rem;
+    padding: 1rem;
+    border: 0.15rem solid var(--o-dk);
+    border-radius: 0.5rem;
+  }
+
+  .restore-conflict-notice {
+    margin: 0;
+    font-family: "arial-serif";
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+
+  .restore-conflict-optin {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: "josefin-bold";
+    font-size: 1.1rem;
+    cursor: pointer;
+  }
+
+  .restore-conflict-optin__field {
+    width: 1.25rem;
+    height: 1.25rem;
   }
 
   .restore-form {

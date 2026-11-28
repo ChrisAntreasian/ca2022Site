@@ -6,6 +6,11 @@ import {
 } from "#lib/editing/core/session.server";
 import { getFormDataString } from "#lib/form-data";
 import {
+  draftConflictMessage,
+  readDraftGuard,
+  refuseIfDraftChanged,
+} from "#lib/editing/core/draftGuard.server";
+import {
   mergeQuintuplapusEntry,
   parseQuintuplapusEditorParam,
   parseQuintuplapusForm,
@@ -369,12 +374,16 @@ export const load: PageServerLoad = async ({ cookies, params, url }) => {
   const restore = await buildRestorePanel({
     url,
     entries: value.entries,
-    // The draft this restore would replace. The restore action never uses it to decide anything: it is T9's
-    // placeholder, and it is 0 exactly while nothing has been written.
+    // The draft this restore would replace, and the number T9's guard compares the restore form's own
+    // `draftVersion` against. A `0` is a legal value: it names a copy this key has never written.
     draftVersion: file.timestamp,
   });
 
   return {
+    // T9: the copy this whole page was built from, named once here and carried by every form the page offers -
+    // the save form, the delete control inside it, and both restore forms in the picker. An action handed back
+    // unchanged is an action that has not been overtaken.
+    draftVersion: file.timestamp,
     editorEnabled: isEditorUnlockedForRequest(cookies),
     savedTitle: status?.title ?? null,
     savedMessage: status?.message ?? null,
@@ -399,6 +408,12 @@ export const actions: Actions = {
     const formValue = parseQuintuplapusForm(formData);
     const redirectTo = getFormDataString(formData, "redirectTo").trim();
     const candidate = mergeQuintuplapusEntry(current, formValue);
+    // The editor's own text, named once so every failure this action can return hands it back - the draft
+    // conflict below included.
+    const submittedValues = {
+      ...selectQuintuplapusEntry(candidate.entries, formValue.id),
+      categoryTitle: candidate.categoryTitle,
+    };
 
     if (
       !candidate.categoryTitle.trim() ||
@@ -415,10 +430,25 @@ export const actions: Actions = {
         action: "save",
         message:
           "Please provide category title, entry title, description, created date, medium, and numeric sort order.",
-        values: {
-          ...selectQuintuplapusEntry(candidate.entries, formValue.id),
-          categoryTitle: candidate.categoryTitle,
-        },
+        values: submittedValues,
+      });
+    }
+
+    // T9: the draft this form was built from, against the draft this action found in the store. The comparison
+    // is made before any upload and before any write, so a conflict costs nothing: no image is persisted, no
+    // baseline is filed, no draft is rewritten.
+    const refusal = refuseIfDraftChanged({
+      ...readDraftGuard(formData),
+      current: file.timestamp,
+      message: draftConflictMessage("save"),
+    });
+
+    if (refusal) {
+      return fail(refusal.status, {
+        action: "save",
+        message: refusal.message,
+        values: submittedValues,
+        conflict: true,
       });
     }
 
@@ -501,10 +531,41 @@ export const actions: Actions = {
     const entryId = parsePositiveInteger(
       getFormDataString(formData, "entryId").trim(),
     );
-    // `draftVersion` is carried through this form and never used: it is T9's placeholder.
-
     if (scope === null || timestamp === null || entryId === null) {
       throw redirect(303, `${url.pathname}?restore-failed=1`);
+    }
+
+    // T9: the guard is a comparison of two numbers, made before the seam is reached so a restore heading for a
+    // draft the editor never saw writes nothing and files nothing. This draft read is the only store call a
+    // refused restore makes.
+    //
+    // A draft this route cannot read at all goes to the failure line the route already has, not to the conflict
+    // message: a store that cannot say what the draft is cannot be compared with, and claiming "your draft
+    // changed" about that would be a claim this route has no right to make.
+    let current: number;
+
+    try {
+      current = (await readQuintuplapusFile()).timestamp;
+    } catch (err) {
+      console.error(
+        `quintuplapus restore: no draft to compare the posted version with`,
+        err,
+      );
+      throw redirect(303, `${url.pathname}?restore-failed=1`);
+    }
+
+    const refusal = refuseIfDraftChanged({
+      ...readDraftGuard(formData),
+      current,
+      message: draftConflictMessage("restore"),
+    });
+
+    if (refusal) {
+      return fail(refusal.status, {
+        action: "restore",
+        message: refusal.message,
+        conflict: true,
+      });
     }
 
     const restored = await attemptQuintuplapusRestore({

@@ -28,6 +28,11 @@ import {
   poemEditorPath,
   selectPoem,
 } from "#lib/editing/resources/poems/poems-editor";
+import {
+  draftConflictMessage,
+  readDraftGuard,
+  refuseIfDraftChanged,
+} from "#lib/editing/core/draftGuard.server";
 import { getFormDataString } from "#lib/form-data";
 import { isReleasable } from "#lib/content.server";
 
@@ -378,6 +383,10 @@ export const load: PageServerLoad = async ({ cookies, params, url }) => {
   });
 
   return {
+    // T9: the copy this whole page was built from, named once here and carried by every form the page offers -
+    // the save form, the delete control inside it, and both restore forms in the picker. An action handed back
+    // unchanged is an action that has not been overtaken.
+    draftVersion: poemsFile.timestamp,
     editorEnabled: isEditorUnlockedForRequest(cookies),
     savedTitle: status?.title ?? null,
     savedMessage: status?.message ?? null,
@@ -416,6 +425,29 @@ export const actions: Actions = {
     }
 
     const poem = decoded.success;
+
+    // T9: the draft this form was built from, against the draft the store holds now. Read here because an
+    // action is given no load data, and read before anything is written - the refusal below files no baseline
+    // snapshot and calls no writer. A draft that cannot be read fails the action the way the save itself would
+    // have failed it, rather than being dressed up as a conflict.
+    const current = await readPoemsFile();
+    const refusal = refuseIfDraftChanged({
+      ...readDraftGuard(formData),
+      current: current.timestamp,
+      message: draftConflictMessage("save"),
+    });
+
+    if (refusal) {
+      // `values: poem` is the editor's own text, returned: a refusal that threw their draft away would be a
+      // worse outcome than the one it refused.
+      return fail(refusal.status, {
+        action: "save",
+        message: refusal.message,
+        values: poem,
+        conflict: true,
+      });
+    }
+
     const file = await savePoemEditorValue(poem);
     const savedItems = file.data.data ?? [];
     const savedId =
@@ -478,10 +510,42 @@ export const actions: Actions = {
     const entryId = parsePositiveInteger(
       getFormDataString(formData, "entryId").trim(),
     );
-    // `draftVersion` is carried through this form and never used: it is T9's placeholder.
 
     if (scope === null || timestamp === null || entryId === null) {
       throw redirect(303, `${url.pathname}?restore-failed=1`);
+    }
+
+    // T9: the guard is a comparison of two numbers, and it is made before the seam is reached so that a
+    // restore heading for a draft the editor never saw writes nothing and files nothing. The draft read here is
+    // the only store call a refused restore makes.
+    //
+    // A draft this route cannot read at all goes to the failure line the route already has, not to the conflict
+    // message: a store that cannot say what the draft is cannot be compared with, and claiming "your draft
+    // changed" about that would be a claim this route has no right to make.
+    let current: number;
+
+    try {
+      current = (await readPoemsFile()).timestamp;
+    } catch (err) {
+      console.error(
+        `poems restore: no draft to compare the posted version with`,
+        err,
+      );
+      throw redirect(303, `${url.pathname}?restore-failed=1`);
+    }
+
+    const refusal = refuseIfDraftChanged({
+      ...readDraftGuard(formData),
+      current,
+      message: draftConflictMessage("restore"),
+    });
+
+    if (refusal) {
+      return fail(refusal.status, {
+        action: "restore",
+        message: refusal.message,
+        conflict: true,
+      });
     }
 
     const restored = await attemptPoemRestore({
