@@ -6,6 +6,16 @@ Branch `feature/s3-json-data-store`. The durability/restore work is split into c
 listed there as done must not be re-run. Verified 2026-11-22; refresh this file if a fact below stops
 being true.
 
+Cards `T11`–`T15` are follow-ons written 2026-11-28, after `T10` was reached: `T11` guards a `?/delete` and a
+`?/release` out of a draft the editor never saw (the two draft-writing actions `T9`'s 409 does not decide), `T12`
+names the saved versions a restore cannot read before an editor is asked to pick one, `T13` adds a tracked read-only
+`scripts/s3-inventory.mjs` probe, `T14` gates unreadable tiny history snapshots out of the backfill plan, and `T15`
+runs the applied steps (`--apply`) only with the user's authorization quoted in its own invocation. **`T10` is still
+the closeout and still runs first** — its report outranks these cards' prose. Facts 3, 4 and 5 below were stale on
+2026-11-28: the roots were re-measured at `dev-data/` 17 objects (3 of them `history/draft/…`, 2 of them 74-byte
+probe drafts), `data/` 21 objects, and the local snapshot tree at 75 files with a 74-upload plan. `T13`'s probe and
+`T10`'s refresh are where those numbers get rewritten rather than re-quoted.
+
 ## Verified facts
 
 1. **Store choice is a one-liner and is captured at import time.** Every
