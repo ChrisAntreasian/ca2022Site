@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { vi } from "vitest";
+import { execFileSync } from "node:child_process";
 
 import { MissingSnapshotError, createS3DataStore } from "#lib/dataStore.server";
 import { DEFAULT_S3_PREFIX } from "#lib/dataStore.server";
@@ -602,4 +603,29 @@ describe("how the script answers whether an object is already in the bucket", ()
       /SlowDown/,
     );
   });
+});
+
+/**
+ * Card T13 — the closing line only, not the plan logic. The plan already printed 74 `would be uploaded`
+ * rows while its last line printed `Dry run done. 0 to upload`, because that line interpolated the
+ * _written_ count, which is always 0 when nothing is written. This is the one assertion the change needs.
+ */
+describe("scripts/upload-history.mjs dry-run closing line", () => {
+  it("states the plan in the line a human reads first, instead of a written count of zero", () => {
+    const env = { ...process.env, CONTENT_S3_PREFIX: "", S3_DATA_PREFIX: "" };
+
+    const out = execFileSync(
+      process.execPath,
+      ["--env-file=.env.local", "scripts/upload-history.mjs", "--prefix=data"],
+      { cwd: process.cwd(), encoding: "utf8", env },
+    );
+    const lines = out.trim().split(/\r?\n/);
+    const last = lines[lines.length - 1];
+
+    expect(last).toContain("would be uploaded");
+    expect(last).toContain("already there");
+    expect(last).toContain("refused");
+    expect(last).toContain("walked");
+    expect(last).not.toMatch(/\b0 to upload/);
+  }, 120_000);
 });

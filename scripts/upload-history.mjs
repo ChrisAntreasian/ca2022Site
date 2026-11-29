@@ -20,6 +20,10 @@
  * that cannot be run offline, so credentials are optional here: without them the plan is printed and the
  * existing-object check says so out loud.
  *
+ * A dry run's closing line states the plan (`N would be uploaded, N already there, N refused, N walked`),
+ * not a written count. Card T13 fixed it: this script used to end with `Dry run done. 0 to upload`, while
+ * the 74 lines above it said `would be uploaded`, and a human reads the last line first.
+ *
  * Usage:
  *   node --env-file=.env.local scripts/upload-history.mjs              # print the plan, write nothing
  *   node --env-file=.env.local scripts/upload-history.mjs --apply      # upload what is missing
@@ -515,7 +519,7 @@ const main = async () => {
   console.log(
     apply
       ? `Done. Uploaded ${written}, left ${already} alone.`
-      : `Dry run done. ${written} to upload, ${already} already there. Pass --apply to write.`,
+      : `Dry run done. ${rows.length - already} would be uploaded, ${already} already there, ${skips.length} refused, ${files.length} walked. Pass --apply to write.`,
   );
 };
 
