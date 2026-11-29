@@ -211,16 +211,22 @@ walked`. The tree moved on 2026-11-29 11:57 when `T15`'s live pull wrote three t
     bind - `netstat` reports `TCP [::1]:5173 LISTENING` and `curl -4 http://127.0.0.1:5173/` answers 000 - does
     not break Playwright's wait even though it breaks plain IPv4 curl.
 
-    The gap that blocks a browser test, measured rather than inferred: a `page` fixture cannot run yet. The
-    failure names `C:\Users\chris\AppData\Local\ms-playwright\chromium_headless_shell-1248\chrome-headless-shell-win64\chrome-headless-shell.exe`
-    as missing, because this machine holds chromium 1194, 1208 and 1243 from other Playwright installs while
-    1.64.1 wants 1248. The first real spec therefore needs `npx playwright install chromium`, which is a ~100 MB
-    browser download rather than an npm dependency, and AGENTS.md's dependency rule says nothing about it - so it
-    is a user authorization to give, not a card's to assume. That run will also meet the unlock step: the dev
-    server logs `Edit link hidden: no-session. The editor is enabled and configured, but this request carries no
-unlocked editor_session cookie. Visit /_editor/unlock and post the edit key to mint one`, so T16, `T11` and
-    `T12` each have to mint an `editor_session` cookie through `/_editor/unlock` before any editor affordance is
-    visible in a page.
+    The browser gap that paragraph described is closed, at the user's authorization - "I am authorizing the chromium
+    playwright install", 2026-11-29 - and the install is measured, not reported secondhand.
+    `npx playwright install chromium` downloaded 118.1 MiB and put `chromium-1248` and
+    `chromium_headless_shell-1248` (Chrome Headless Shell 156.0.8078.4) into
+    `C:\Users\chris\AppData\Local\ms-playwright\`, joining the 1194 / 1208 / 1243 builds other Playwright versions
+    had left behind. A throwaway `page` fixture spec under `scratch/` (gitignored, never committed) then measured
+    the whole chain working: Playwright started this config's `webServer`, chromium 1248 drove it,
+    `page.goto("/the-souljuicer")` returned 200, `page.locator("h1")` was visible, 1 passed in 11.9s, and the dev
+    server was shut down with nothing left listening on :5173 afterwards. That 118.1 MiB is a browser download and
+    not an npm dependency, which is why AGENTS.md's dependency rule covers neither and why a user's words were
+    needed rather than a card's assumption. It lives only in this laptop's browser cache, so nothing in git carries
+    it: a CI card that wants a browser run installs its own browsers on its own terms. Two things about this
+    branch remain true: **no Playwright spec is tracked anywhere on it**, and an editor click-through has to mint
+    an `editor_session` cookie through `/_editor/unlock` before an editor affordance appears, because a dev run
+    with no unlocked cookie logs `Edit link hidden: no-session. The editor is enabled and configured, but this
+request carries no unlocked editor_session cookie. Visit /_editor/unlock and post the edit key to mint one`.
 
 16. **`npm run lint` is clean, and it finally does lint `.svelte`.** `eslint.config.js` ignores `scratch/` (added
     by `T10`) and `**/*.clickthrough.ts`, and since card `T17` it carries `eslint-plugin-svelte` 3.24.1: the

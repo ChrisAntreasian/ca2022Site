@@ -73,8 +73,11 @@ Do not remove a baseline filing, prune a snapshot, or delete anything under `src
 DELETE or release in the bucket; no `scripts/*--apply`. Do not weaken the `T9` guard: its 409, its `overwrite=true`
 opt-in, its `fail(..., values)` return and its two-tab tests are finished work (`cb36507`) — a card that fixes a view
 by making the guard softer has made the store worse, and must not be committed. Do not add a dependency. Do not run the
-Playwright suite: `playwright.config.ts` has no `testDir` or `testMatch` and cannot load the vitest suites
-(`T10` fact 15), and no card has decided otherwise. Do not re-run `T9` or `T10`.
+Playwright suite: as of `T17` (`1a576ca`) it searches only `test/e2e` and matches `*.e2e.ts`, and `test/e2e` holds
+zero spec files, so there is nothing there to run. As of `b41a3c5` its `webServer` is `npm run dev` on :5173, and
+since 2026-11-29 chromium 1248 is installed on this laptop (AGENTS fact 15), so a first spec _is_ possible - but
+writing one is not this card's step, and no card has authorized an e2e spec. This card's end-to-end measurement
+stays with the fetch-based scratch probes, which already carry a cookie jar. Do not re-run `T9` or `T10`.
 
 ## Done when
 
