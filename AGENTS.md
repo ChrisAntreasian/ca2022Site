@@ -170,28 +170,48 @@ click-through's findings, added by `T10`. `T13`'s probe and
     too: a refused save carries the editor's text in `fail`'s `values` inside the page payload rather than in the rendered
     inputs, and a `?restored=` page renders **no** status text in server HTML while carrying `"Restore complete"` or
     `"Nothing restored"` in the payload. Only a browser sees any of it.
-15. **`npm test` is `playwright test`, and it now searches its own directory - which is empty.**
-    `playwright.config.ts` used to supply only `webServer: { command: "npm run build && npm run preview", port:
-4173 }` - no `testDir`, no `testMatch` - so Playwright searched from the repo root, loaded the vitest suites in
-    `test/**/*.test.ts` as Playwright specs and died on them: "Vitest mocker was not initialized in this
-    environment. vi.queueMock() is forbidden.", then "Error: No tests found" (measured with `npx playwright test
---list` on 2026-11-28, and measured again word-for-word on 2026-11-29 immediately before the config changed).
-    Card `T17` gave it `testDir: "./test/e2e"` + `testMatch: "**/*.e2e.ts"`, and the same command now reports
-    `Total: 0 tests in 0 files` with `Error: No tests found`, exiting 1 - because **the repo tracks no Playwright
-    specs at all**. The "16 specs in `test/e2e/`" this fact used to quote was wrong in the direction of existence:
-    `test/e2e/` is not a directory, `git ls-files` finds no `*.spec.ts` anywhere in the tree, and
-    `find test src -name "*.spec.ts"` returns nothing. So what got fixed is the runner's search, not a suite: the
-    vitest-mocker failure is unreachable from a Playwright run, `package.json` still has no separate `test:e2e`
-    script, and the restore click-throughs T6/T7/T8 wrote about are still covered only by the jsdom/happy-dom
-    suites (`test/lib/poems-restore-ui.test.ts`, `test/lib/editor-restore-rollout.test.ts`,
-    `test/lib/editor-whole-record-restore.test.ts`), which do run. Two decisions wait in `playwright.config.ts`'
-    own comments for whoever writes the first spec: `testMatch` is `*.e2e.ts` rather than `*.spec.ts` because
-    `vitest.config.ts` includes `test/**{test,spec}.{js,ts}` and would collect a `.spec.ts` sitting in
-    `test/e2e/` into the vitest run as well, in a happy-dom environment where Playwright's `page` fixtures do not
-    exist; and `webServer` stays at `npm run build && npm run preview` even though AGENTS.md bans `npm run build`
-    on this laptop (`adapter-vercel` uses symlinks, Windows without Developer Mode dies with `EPERM`), so writing
-    a spec also means choosing between a :4173 preview and `npm run dev` on :5173 - a choice nothing in this repo
-    can make while the directory it points at holds no tests.
+15. **`npm test` is `playwright test`, and it now searches its own directory - which is empty.** It used to
+    supply only `webServer: { command: "npm run build && npm run preview", port: 4173 }` - no `testDir`, no
+    `testMatch` - so Playwright searched from the repo root, loaded the vitest suites in `test/**/*.test.ts` as
+    Playwright specs and died on them: "Vitest mocker was not initialized in this environment.
+    vi.queueMock() is forbidden.", then "Error: No tests found" (measured with `npx playwright test --list` on
+    2026-11-28, and measured again word-for-word on 2026-11-29 immediately before the config changed). Card
+    `T17` gave it `testDir: "./test/e2e"` + `testMatch: "**/*.e2e.ts"`, and the same command now reports `Total:
+0 tests in 0 files` with `Error: No tests found`, exiting 1 - because **the repo tracks no Playwright specs at
+    all**. The "16 specs in `test/e2e/`" this fact used to quote was wrong in the direction of existence:
+    `test/e2e/` is not a directory, `git ls-files` finds no `*.spec.ts` anywhere, and
+    `find test src -name "*.spec.ts"` returns nothing. What got fixed is the runner's search, not a suite: the
+    vitest-mocker failure is unreachable from a Playwright run, `package.json` has no separate `test:e2e` script,
+    and the restore click-throughs T6/T7/T8 wrote about are still covered only by the jsdom/happy-dom suites
+    (`test/lib/poems-restore-ui.test.ts`, `test/lib/editor-restore-rollout.test.ts`,
+    `test/lib/editor-whole-record-restore.test.ts`), which do run.
+
+    `testMatch` is `*.e2e.ts` rather than `*.spec.ts` because `vitest.config.ts` includes
+    `test/**{test,spec}.{js,ts}` and would collect a `.spec.ts` sitting in `test/e2e/` into the vitest run as
+    well, in a happy-dom environment where Playwright's `page` fixtures do not exist. The dev run won the
+    webServer question - the user's words: "i guess we can just do npm run dev unless there is a compeling resaon
+    otherwise" - and `npm run build && npm run preview` was a server this laptop cannot start anyway (AGENTS bans
+    `npm run build`: `adapter-vercel` uses symlinks, Windows without Developer Mode dies with `EPERM`), so the
+    config now waits on `npm run dev` at `http://localhost:5173` and names the same string in
+    `use: { baseURL: ... }`. Measured in three throwaway Playwright runs under `scratch/` (gitignored, not part of
+    the suite, Playwright 1.64.1 against SvelteKit 2.5.1): Playwright starts the dev server and a `request`
+    fixture gets 200 for `/` and for `/the-souljuicer`; a run with `webServer.url` set but **no** `use.baseURL`
+    fails with "TypeError: apiRequestContext.get: Invalid URL", so `baseURL` is required rather than decoration;
+    and a run naming `port: 5173` instead of `url` also passed (1 passed, 5.1s), so the dev server's IPv6-only
+    bind - `netstat` reports `TCP [::1]:5173 LISTENING` and `curl -4 http://127.0.0.1:5173/` answers 000 - does
+    not break Playwright's wait even though it breaks plain IPv4 curl.
+
+    The gap that blocks a browser test, measured rather than inferred: a `page` fixture cannot run yet. The
+    failure names `C:\Users\chris\AppData\Local\ms-playwright\chromium_headless_shell-1248\chrome-headless-shell-win64\chrome-headless-shell.exe`
+    as missing, because this machine holds chromium 1194, 1208 and 1243 from other Playwright installs while
+    1.64.1 wants 1248. The first real spec therefore needs `npx playwright install chromium`, which is a ~100 MB
+    browser download rather than an npm dependency, and AGENTS.md's dependency rule says nothing about it - so it
+    is a user authorization to give, not a card's to assume. That run will also meet the unlock step: the dev
+    server logs `Edit link hidden: no-session. The editor is enabled and configured, but this request carries no
+unlocked editor_session cookie. Visit /_editor/unlock and post the edit key to mint one`, so T16, `T11` and
+    `T12` each have to mint an `editor_session` cookie through `/_editor/unlock` before any editor affordance is
+    visible in a page.
+
 16. **`npm run lint` is clean, and it finally does lint `.svelte`.** `eslint.config.js` ignores `scratch/` (added
     by `T10`) and `**/*.clickthrough.ts`, and since card `T17` it carries `eslint-plugin-svelte` 3.24.1: the
     plugin's `flat/recommended` is appended _after_ the JS/TS blocks so its parser wins for `.svelte`, its
