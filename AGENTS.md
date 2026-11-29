@@ -109,10 +109,19 @@ click-through's findings, added by `T10`. `T13`'s probe and
 10. Resource shapes — per-entry resources have `upsert*` **and** `remove*` helpers you can reuse:
     poems, web-experience, `the-quintuplapus`, `the-souljuicer`. Whole-record resources (one editor
     value, no entry id): landing, layout, terms-of-service.
-11. Repo size when you want scale, not reading (`git ls-files`, re-measured 2026-11-28 by `T10`): 124 source
-    TS/Svelte/JS files; 75 test files / 23,091 lines; 270 tracked files / 66,106 lines. A full `npx vitest run` is 69
-    test files / 1,075 tests, all passing. Big files you must not
-    fully read: `test/lib/dataStore.mirror.test.ts` (1,030), `src/lib/dataStore.server.ts` (821),
+11. Repo size when you want scale, not reading (`git ls-files`, re-measured 2026-11-29 by `T17`): 126 source
+    TS/Svelte/JS files in `src/` (54 of them `.svelte`); 74 tracked `test/**/*.test.ts` files, 23,940 lines across
+    everything under `test/`; 284 tracked files / 72,916 lines. A full `npx vitest run` is **72 test files /
+    1,119 tests, 1 failing** - not the 69 files / 1,075 tests, all passing, `T10` measured here. The failure is not
+    a `T17` product and `T17` measured that as well as the totals: `test/lib/upload-history-tiny.test.ts` pins the
+    dry-run lines of a local tree that no longer has that shape (it asserts `Planned uploads (64):` where today's
+    dry run reads `Local snapshots walked: 78 ... Planned uploads (67):`), and it fails identically with every
+    `T17` change stashed. The tree moved under it on 2026-11-29 11:57, when `T15`'s live pull wrote three tiered
+    snapshots into gitignored `src/data/history/` - `draft/poems/1793775110415.json` 30,193 B,
+    `draft/web-experience/1790024094694.json` 53,666 B, `draft/terms-of-service/1790467200000.json` 676 B - so the
+    local history tree is 78 files (61 flat + 17 tiered), not the 75 fact 5 still quotes. Fixing fact 5 and that
+    test together falls to the card that re-measures the bucket facts in the same sweep, not to a lint card.
+    Big files you must not fully read: `test/lib/dataStore.mirror.test.ts` (1,030), `src/lib/dataStore.server.ts` (821),
     `test/lib/typing-page.test.ts` (934), `scripts/pull-content.mjs` (875),
     `test/lib/dataStore.s3.test.ts` (851), `test/lib/upload-history.test.ts` (605),
     `test/lib/pull-content.test.ts` (571), `scripts/upload-history.mjs` (529),
@@ -152,23 +161,58 @@ click-through's findings, added by `T10`. `T13`'s probe and
     too: a refused save carries the editor's text in `fail`'s `values` inside the page payload rather than in the rendered
     inputs, and a `?restored=` page renders **no** status text in server HTML while carrying `"Restore complete"` or
     `"Nothing restored"` in the payload. Only a browser sees any of it.
-15. **`npm test` is `playwright test`, and as configured it cannot run.** `playwright.config.ts` (10 lines) supplies only
-    `webServer: { command: "npm run build && npm run preview", port: 4173 }` - no `testDir`, no `testMatch` - so Playwright
-    tries to load the vitest suites in `test/**/*.test.ts` and dies on them: "Vitest mocker was not initialized in this
-    environment. vi.queueMock() is forbidden.", then "Error: No tests found" (measured with `npx playwright test --list`,
-    2026-11-28). The 16 specs in `test/e2e/` are real but unrunnable until `testDir`/`testMatch` are set, and
-    `package.json` has no separate `test:e2e` script. The restore click-throughs T6/T7/T8 wrote about are currently
-    covered only by the jsdom suites (`test/lib/poems-restore-ui.test.ts`, `test/lib/editor-restore-rollout.test.ts`,
-    `test/lib/editor-whole-record-restore.test.ts`), which do run.
-16. **`npm run lint` is clean, and it says nothing about `.svelte`.** `eslint.config.js` ignores `scratch/` (added by `T10`);
-    before that a whole-repo `npm run lint` reported 21 eslint errors and every one of them was in a gitignored
-    `scratch/*.clickthrough.ts` probe script (unused imports and one `any`), while `prettier --check .` was clean on the
-    same tree. `eslint .` reports **no** diagnostics for any `.svelte` file - the config has no `.svelte` rule set, so those
-    files are silently unlinted, and the "16 warnings" earlier cards reported appear only when `.svelte` paths are named on
-    the command line ("File ignored because no matching configuration was supplied"). `svelte-check` is what covers them:
-    `npx svelte-check --tsconfig ./tsconfig.json` reports 0 errors / 0 warnings, and needs allow up to ~3 minutes cold
-    (~747ms warm). `npm run check:encoding` passes; `npm run check:encoding:all` reports **7** mojibake hits, all of them
-    in `src/data/history/poems/*.json` legacy snapshots (gitignored), left by a 2023 copy run.
+15. **`npm test` is `playwright test`, and it now searches its own directory - which is empty.**
+    `playwright.config.ts` used to supply only `webServer: { command: "npm run build && npm run preview", port:
+4173 }` - no `testDir`, no `testMatch` - so Playwright searched from the repo root, loaded the vitest suites in
+    `test/**/*.test.ts` as Playwright specs and died on them: "Vitest mocker was not initialized in this
+    environment. vi.queueMock() is forbidden.", then "Error: No tests found" (measured with `npx playwright test
+--list` on 2026-11-28, and measured again word-for-word on 2026-11-29 immediately before the config changed).
+    Card `T17` gave it `testDir: "./test/e2e"` + `testMatch: "**/*.e2e.ts"`, and the same command now reports
+    `Total: 0 tests in 0 files` with `Error: No tests found`, exiting 1 - because **the repo tracks no Playwright
+    specs at all**. The "16 specs in `test/e2e/`" this fact used to quote was wrong in the direction of existence:
+    `test/e2e/` is not a directory, `git ls-files` finds no `*.spec.ts` anywhere in the tree, and
+    `find test src -name "*.spec.ts"` returns nothing. So what got fixed is the runner's search, not a suite: the
+    vitest-mocker failure is unreachable from a Playwright run, `package.json` still has no separate `test:e2e`
+    script, and the restore click-throughs T6/T7/T8 wrote about are still covered only by the jsdom/happy-dom
+    suites (`test/lib/poems-restore-ui.test.ts`, `test/lib/editor-restore-rollout.test.ts`,
+    `test/lib/editor-whole-record-restore.test.ts`), which do run. Two decisions wait in `playwright.config.ts`'
+    own comments for whoever writes the first spec: `testMatch` is `*.e2e.ts` rather than `*.spec.ts` because
+    `vitest.config.ts` includes `test/**{test,spec}.{js,ts}` and would collect a `.spec.ts` sitting in
+    `test/e2e/` into the vitest run as well, in a happy-dom environment where Playwright's `page` fixtures do not
+    exist; and `webServer` stays at `npm run build && npm run preview` even though AGENTS.md bans `npm run build`
+    on this laptop (`adapter-vercel` uses symlinks, Windows without Developer Mode dies with `EPERM`), so writing
+    a spec also means choosing between a :4173 preview and `npm run dev` on :5173 - a choice nothing in this repo
+    can make while the directory it points at holds no tests.
+16. **`npm run lint` is clean, and it finally does lint `.svelte`.** `eslint.config.js` ignores `scratch/` (added
+    by `T10`) and `**/*.clickthrough.ts`, and since card `T17` it carries `eslint-plugin-svelte` 3.24.1: the
+    plugin's `flat/recommended` is appended _after_ the JS/TS blocks so its parser wins for `.svelte`, its
+    `flat/prettier` after that so every formatting rule Prettier disagrees with is switched off rather than argued
+    with, and `<script lang="ts">` gets `tseslint.parser` with `extraFileExtensions: [".svelte"]`. Before `T17` the
+    config had no rule set matching `.svelte` files at all, so all 54 tracked components were silently unlinted and
+    `eslint .` reported nothing for them. The first run of the new setup measured **88 problems in 29 files**, and
+    `T17` accounted for every one of them: **13 fixed in source** (3 `svelte/no-useless-mustaches`, 7
+    `@typescript-eslint/no-unused-vars` - an unused `HeadlinesKeys` type alias in `_modules/Header.svelte`, unused
+    parameters on `Fullscreen/index.svelte`'s default prop values, dead destructures of required-but-unread props
+    in `Article/Shell.svelte`, `editing/core/EditorShell.svelte` and `form/ImageUploadSection.svelte` - and 3
+    `@typescript-eslint/no-explicit-any` in `BuildConfirm.svelte` and `Fullscreen/index.svelte`); **2 kept with an
+    in-source `eslint-disable` that names why** (`Article/Shell.svelte`'s `isAbsolute` and `Fullscreen/index.svelte`'
+    `imageHeight`: both are values a handler writes and nothing reads, and deleting a write is the component's call
+    to make, not a lint card's); **5 held down to warnings** by file-scoped carve-outs - two
+    `svelte/valid-prop-names-in-kit-pages` sites in `src/routes/+layout.svelte` (`headerHeight`/`footerHeight` are
+    `$bindable()` filled by `bind:` on `<Header>`/`<Footer>` and carried to pages through layout context, which is
+    not what the rule thinks they are), the deprecated `<window onresize=...>` at `Article/Shell.svelte:54`, the
+    children snippet at `editing/HistoryDialog.svelte:172` (the file card `T12` owns), and `logo: any` at
+    `_modules/Header.svelte:11`, whose real type lives in `src/routes/+layout.server.ts:26`; and **68 switched
+    off** as three repo-scale rules whose every site needs a source rewrite this card map refuses -
+    `svelte/no-navigation-without-resolve` 51 sites in 25 files (including `src/lib/history.ts:26`, which is a
+    `.ts` file the rule reached), `svelte/require-each-key` 10 sites (6 of them the editor entry lists),
+    `svelte/prefer-writable-derived` 7 sites (including the `isDirty` seam of `editing/core/EditorShell.svelte` that
+    `T16` names as finished work). Each carries a measured comment in `eslint.config.js`, and AGENTS quotes them so
+    a later card can pick the debt up rather than rediscover it. As of 2026-11-29 `npx eslint .` reports **0 errors
+    / 5 warnings**, `npx prettier --check .` is clean (it was clean before `T17` too, and on the same tree),
+    `npx svelte-check --tsconfig ./tsconfig.json` reports 0 errors / 0 warnings and needs up to ~3 minutes cold
+    (~747ms warm), `npm run check:encoding` passes, and `npm run check:encoding:all` reports **7** mojibake hits,\n all of them in `src/data/history/poems/*.json` legacy snapshots (gitignored), left by a 2023 copy run
+    (re-counted 2026-11-29: still 7, same seven files).
 
 ## Decisions already made — do not relitigate
 
@@ -194,7 +238,13 @@ click-through's findings, added by `T10`. `T13`'s probe and
 - The pull script maps the bucket's legacy tier onto the flat local legacy dir instead of 1:1, and says so
   (fact 12). Pulling 7 live objects out of `data/` into git-tracked `src/data/live/` is a content change to
   review as a diff, and so is your call to make — not something a script decides for you.
-- No new npm dependencies. If forced to install: `npm install --legacy-peer-deps` and add an
+- **Exactly one npm dependency has been added, and it is dev-only: `eslint-plugin-svelte` 3.24.1**, pinned exact,
+  added by `T17` on the user's own words ("3) i allow the eslint-plugin-svelte, if you can get the playwright tests
+  working thats fine too."). Its peer range (`eslint ^8.57.1 || ^9.0.0 || ^10.0.0`,
+  `svelte ^3.37.0 || ^4.0.0 || ^5.0.0`) matched this repo's `eslint ^10.14.0` / `svelte ^5.57.3` exactly, so
+  `npm install --save-dev --save-exact eslint-plugin-svelte@3.24.1` needed no `--legacy-peer-deps` and no
+  `overrides` entry; `package-lock.json` gained 269 lines and lost nothing.
+- Otherwise, no new npm dependencies. If forced to install: `npm install --legacy-peer-deps` and add an
   `overrides` entry. Never `npm install` bare (it rewrites `package-lock.json` and dies).
 
 ## Discipline (this is what keeps a session under 128k)

@@ -17,7 +17,6 @@
   let {
     activeTitle,
     defaultHeadline,
-    wrapBasis = 100,
     expanded = $bindable(false),
     navContent,
     mainContent,
@@ -33,6 +32,8 @@
   let windowWidth: number = $state(0);
   let scrollY: number = $state(0);
 
+  /* eslint-disable-next-line @typescript-eslint/no-unused-vars -- assigned by the window onresize handler
+  below and read nowhere in this component. Deleting that write is a layout change, not a lint fix. */
   let isAbsolute: boolean = $state(false);
 
   const checkIsAbsolute = () => {

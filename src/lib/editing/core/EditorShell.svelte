@@ -29,7 +29,6 @@
     defaultHeadline,
     wrapBasis = 100,
     editorTitle,
-    editorDescription,
     actionHref = null,
     actionLabel = "View post",
     formMessage,
