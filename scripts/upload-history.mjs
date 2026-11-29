@@ -63,6 +63,226 @@ export const HISTORY_TIERS = ["draft", "live", "legacy"];
 /** The root production has always used, and the root `createS3DataStore` defaults to. */
 export const DEFAULT_BACKFILL_PREFIX = "data";
 
+/**
+ * Card T14 - the tiny-snapshot gate.
+ *
+ * Size is the trigger, shape is the evidence, a person is the authority. A local snapshot under this many
+ * bytes is reported and not uploaded unless the run names it with `--tiny=<name>/<timestamp>` (repeatable) or
+ * `--tiny=all`. Nothing here pretends to be the app's schema: this script runs in plain Node with no `#lib`
+ * aliases and no resource codecs, so its shape line reports what it observed in the bytes it read. The honest
+ * sentence is "a snapshot this small is a scratch artifact until a person says otherwise". The store's own
+ * landing schema would refuse a body carrying `name` and `data` with no `timestamp` key, and the
+ * web-experience codec would refuse a bare `[]`, but this script does not claim to have run either check.
+ */
+export const TINY_SNAPSHOT_BYTES = 200;
+
+/** The shape of a snapshot's bytes, described rather than judged. */
+export const snapshotShapeOf = (body) => {
+  const isPlainObject =
+    body !== null && typeof body === "object" && !Array.isArray(body);
+  const dataValue = isPlainObject ? body.data : undefined;
+  const isArray = Array.isArray(dataValue);
+  const isDataObject =
+    dataValue !== null && typeof dataValue === "object" && !isArray;
+
+  return {
+    topKeys: isPlainObject ? Object.keys(body) : [],
+    hasTimestamp: isPlainObject
+      ? Object.prototype.hasOwnProperty.call(body, "timestamp")
+      : false,
+    dataKind: isArray ? "array" : isDataObject ? "object" : typeof dataValue,
+    dataLength: isArray ? dataValue.length : null,
+    dataKeys: isDataObject ? Object.keys(dataValue).length : null,
+    dataIsEmpty: isArray
+      ? dataValue.length === 0
+      : isDataObject
+        ? Object.keys(dataValue).length === 0
+        : dataValue === undefined,
+  };
+};
+
+const describeDataShape = (shape) => {
+  if (shape.dataKind === "undefined") return "no data key at all";
+  if (shape.dataKind === "array")
+    return [
+      "data is a",
+      String(shape.dataLength),
+      "item array",
+      shape.dataIsEmpty ? "(empty)" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+  if (shape.dataKind === "object")
+    return [
+      "data is a",
+      String(shape.dataKeys),
+      "key object",
+      shape.dataIsEmpty ? "(empty)" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+  return ["data is", shape.dataKind].join(" ");
+};
+
+/** Drop the .json suffix a naming flag may or may not carry. */
+const stripJson = (value) =>
+  value.endsWith(".json") ? value.slice(0, -"json".length - 1) : value;
+
+/**
+ * A --tiny value names a snapshot. Three exact forms:
+ *   <name>/<timestamp>          every tier's copy of that version - draft, live and legacy are separate
+ *                               objects, so naming a version names all of them, and the run prints each row
+ *   <tier>/<name>/<timestamp>   one copy, tier qualified: the form to use when a person means exactly one
+ *   <timestamp>                  every version carrying that stamp
+ * Anything else is malformed and is reported as ignored rather than guessed at.
+ */
+const isTinyName = (value) => {
+  const cleaned = stripJson(String(value ?? "").trim());
+  const parts = cleaned.split("/");
+  const last = parts[parts.length - 1] ?? "";
+
+  if (!/^[0-9]+$/.test(last)) return false;
+
+  if (parts.length === 1) return parts[0].length > 0;
+  if (parts.length === 2) return parts[0].length > 0;
+  if (parts.length === 3)
+    return HISTORY_TIERS.includes(parts[0]) && parts[1].length > 0;
+
+  return false;
+};
+
+/** --tiny values, sorted into named snapshots, `all`, and anything malformed. Nothing is guessed. */
+export const parseTinyFlags = (args = []) => {
+  const values = args
+    .filter((arg) => arg === "--tiny" || arg.startsWith("--tiny="))
+    .map((arg) => (arg === "--tiny" ? "" : arg.slice("--tiny=".length).trim()));
+
+  return {
+    tinyAll: values.includes("all"),
+    tinyNamed: values.filter((value) => isTinyName(value)).map(stripJson),
+    malformed: values.filter(
+      (value) =>
+        value !== "all" && value.trim().length > 0 && !isTinyName(value),
+    ),
+    hasFlag: values.length > 0,
+  };
+};
+
+/**
+ * Gate one snapshot. The reason comes back either way, promoted or not, because the point of the card is
+ * that the reason is printed instead of decided in silence.
+ */
+export const tinyGateDecision = (
+  { size, shape, tier, name, timestamp },
+  { tinyAll = false, tinyNamed = [] } = {},
+) => {
+  const tierLabel = [tier, name, timestamp].join("/");
+  const nameLabel = [name, timestamp].join("/");
+  const labels = [tierLabel, nameLabel, String(timestamp)];
+  const named = tinyNamed.find((entry) => labels.includes(entry));
+  const promoted = tinyAll === true || named !== undefined;
+  const label = named ?? tierLabel;
+
+  const keysText =
+    shape.topKeys.length > 0 ? shape.topKeys.join(", ") : "(none)";
+  const shapeText = [
+    "top-level keys: " + keysText,
+    "timestamp key " + (shape.hasTimestamp ? "present" : "absent"),
+    describeDataShape(shape),
+  ].join("; ");
+  const why = promoted
+    ? "named with " +
+      (tinyAll ? "--tiny=all" : ["--tiny=", label].join("")) +
+      ", so it is planned"
+    : [
+        size,
+        "B is under the",
+        TINY_SNAPSHOT_BYTES,
+        "B line; a snapshot this small is a scratch artifact until a person says otherwise, and this run did not name it",
+      ].join(" ");
+
+  return {
+    promoted,
+    label,
+    reason: String(size) + " B; " + shapeText + ". " + why + ".",
+  };
+};
+
+/**
+ * Match every tiny file against its own plan row and decide its fate. Pure over the input a caller already
+ * has - `walkSnapshots` hands over `{ path, size, body }` - so a test can gate a fake tree with no bucket
+ * and no credentials.
+ */
+export const gateTinySnapshots = (files, plan, flags = {}) => {
+  const rowByPath = new Map();
+
+  for (const row of plan ?? []) rowByPath.set(row.localPath, row);
+
+  const entries = [];
+
+  for (const file of files ?? []) {
+    const size = typeof file?.size === "number" ? file.size : 0;
+
+    if (size >= TINY_SNAPSHOT_BYTES) continue;
+
+    const row = rowByPath.get(file.path);
+
+    // A row the plan already refused is reported by the plan; do not report it twice.
+    if (!row || row.skipped) continue;
+
+    let body;
+
+    try {
+      body = JSON.parse(String(file.body ?? ""));
+    } catch {
+      continue;
+    }
+
+    const decision = tinyGateDecision(
+      {
+        size,
+        shape: snapshotShapeOf(body),
+        tier: row.tier,
+        name: row.name,
+        timestamp: row.timestamp,
+      },
+      flags,
+    );
+
+    entries.push({
+      row,
+      size,
+      label: decision.label,
+      promoted: decision.promoted,
+      reason: decision.reason,
+    });
+  }
+
+  return {
+    entries,
+    gated: entries.filter((entry) => !entry.promoted),
+    promoted: entries.filter((entry) => entry.promoted),
+  };
+};
+
+/** The dry-run closing line, honest about what the tiny gate did to the plan. */
+export const dryRunClosingLine = ({
+  planned,
+  already,
+  refused,
+  tinyGated,
+  walked,
+}) =>
+  [
+    "Dry run done.",
+    planned + " would be uploaded,",
+    already + " already there,",
+    refused + " refused (" + tinyGated + " of them tiny scratch copies),",
+    walked + " walked.",
+    "Pass --apply to write.",
+  ].join(" ");
+
 const HISTORY_ROOT = "src/data/history";
 export const TIMESTAMP_RX = /^[1-9]\d*$/u;
 // Exported so `scripts/pull-content.mjs` reuses the same rules instead of writing its own.
@@ -367,6 +587,9 @@ const main = async () => {
         "  (no flags)   print the plan and what is already in the bucket, write nothing",
         "  --apply      PUT the snapshots the bucket does not have yet",
         "  --prefix=X   write that root instead of CONTENT_S3_PREFIX / the default root",
+        "  --tiny=<name>/<timestamp>   name one tiny (under 200 B) snapshot so it is planned instead of reported",
+        "  --tiny=<tier>/<name>/<timestamp>   name one tier's copy only (draft, live or legacy)",
+        "  --tiny=all                    plan every tiny snapshot, printing each one's bytes and shape first",
         "",
         "  npm run upload:history                 # dry run against the root .env.local configures",
         "  node --env-file=.env.local scripts/upload-history.mjs --prefix=data --apply",
@@ -392,8 +615,25 @@ const main = async () => {
 
   const files = walkSnapshots(HISTORY_ROOT);
   const plan = historyUploadPlan(files, { prefix: configuredPrefix });
-  const rows = plan.filter((row) => !row.skipped);
+  const tinyFlags = parseTinyFlags(args);
+  const tiny = gateTinySnapshots(files, plan, tinyFlags);
+  const gatedPaths = new Set(tiny.gated.map((entry) => entry.row.localPath));
+  const rows = plan.filter(
+    (row) => !row.skipped && !gatedPaths.has(row.localPath),
+  );
   const skips = plan.filter((row) => row.skipped);
+  const reported = [
+    ...skips.map((row) => ({
+      kind: "plan",
+      localPath: row.localPath,
+      reason: row.reason,
+    })),
+    ...tiny.gated.map((entry) => ({
+      kind: "tiny",
+      localPath: entry.row.localPath,
+      reason: entry.reason,
+    })),
+  ];
   const counts = { legacy: 0, draft: 0, live: 0 };
 
   for (const row of rows) counts[row.tier] += 1;
@@ -423,6 +663,10 @@ const main = async () => {
     }`,
   );
 
+  console.log(
+    `Tiny gate: ${tiny.entries.length} local snapshot(s) are under ${TINY_SNAPSHOT_BYTES} B - ${tiny.gated.length} reported and not uploaded, ${tiny.promoted.length} named by ${tinyFlags.tinyAll ? "--tiny=all" : tinyFlags.tinyNamed.length > 0 ? tinyFlags.tinyNamed.map((name) => "--tiny=" + name).join(", ") : "(no --tiny flag)"}. A size line is a gate, not a verdict: name one exactly, or say --tiny=all.`,
+  );
+
   if (configuredPrefix === DEFAULT_BACKFILL_PREFIX) {
     console.log(
       `Note: "${DEFAULT_BACKFILL_PREFIX}" is the root a public page reads. Objects written here are ` +
@@ -434,11 +678,34 @@ const main = async () => {
     `Tiers: legacy ${counts.legacy}, draft ${counts.draft}, live ${counts.live}`,
   );
 
-  if (skips.length > 0) {
-    console.log(`\nReported, not uploaded (${skips.length}):`);
+  if (reported.length > 0) {
+    console.log(`\nReported, not uploaded (${reported.length}):`);
 
-    for (const row of skips)
-      console.log(`  SKIP ${row.localPath}: ${row.reason}`);
+    for (const row of reported)
+      console.log(`  SKIP (${row.kind}) ${row.localPath}: ${row.reason}`);
+  }
+
+  if (tiny.entries.length > 0) {
+    console.log(
+      `\nTiny snapshots (${tiny.entries.length} under ${TINY_SNAPSHOT_BYTES} B): ${tiny.gated.length} reported and not uploaded, ${tiny.promoted.length} named and planned.`,
+    );
+    console.log(
+      "  Name one exactly: --tiny=<name>/<timestamp> (all tiers) or --tiny=<tier>/<name>/<timestamp> (one copy)    Accept all of them, in the open: --tiny=all",
+    );
+
+    for (const entry of tiny.promoted)
+      console.log(
+        `  TINY, NAMED ${entry.row.key}  <=  ${entry.row.localPath}: ${entry.reason}`,
+      );
+  }
+
+  if (tinyFlags.malformed.length > 0) {
+    console.log(
+      `\nIgnored --tiny values (${tinyFlags.malformed.length}): they do not name a snapshot. Need --tiny=<name>/<timestamp>, --tiny=<tier>/<name>/<timestamp> or --tiny=all.`,
+    );
+
+    for (const value of tinyFlags.malformed)
+      console.log(`  NOT NAMED --tiny=${value}`);
   }
 
   const warnings = rows.filter((row) => row.warning);
@@ -519,7 +786,13 @@ const main = async () => {
   console.log(
     apply
       ? `Done. Uploaded ${written}, left ${already} alone.`
-      : `Dry run done. ${rows.length - already} would be uploaded, ${already} already there, ${skips.length} refused, ${files.length} walked. Pass --apply to write.`,
+      : dryRunClosingLine({
+          planned: rows.length - already,
+          already,
+          refused: reported.length,
+          tinyGated: tiny.gated.length,
+          walked: files.length,
+        }),
   );
 };
 
