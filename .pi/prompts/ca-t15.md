@@ -135,3 +135,18 @@ fits what it had to fix to get a step through — and its body must quote the au
 - What was **not** authorized and is therefore still sitting there: the two dev-root 74-byte objects, the ten gated
   local snapshots, and what `T12`'s badge currently marks as unreadable.
 - The full commands block, ready to run, with the reversal warning on each delete.
+
+## Authorization received 2026-11-28 (recorded by the `T10` closeout session, after the card was written)
+
+Quote these three lines from the user in this card's report; they are the card's own authorization:
+
+> "1) i authorize your steps for hte backfill"
+> "2) you can delete the junk"
+> "3) i allow the eslint-plugin-svelte, if you can get the playwright tests working thats fine too."
+
+Decision 3 is not this card's job - card `T17` (`.pi/prompts/ca-t17.md`) runs on it. Decisions 1 and 2 are this
+card's. Order: `T14` first (the 10 unreadable sub-200-byte snapshots must be gated out of the plan), then the dry
+run, then `upload-history.mjs --prefix=data --apply`, then `pull-content.mjs --prefix=data --apply`, then the two
+`dev-data/` deletions (`dev-data/draft/poems.json` 74 B, `dev-data/history/draft/poems/400.json` 74 B - the repo has
+no delete tool today, so name the keys in the report and add one), then re-seed the dev drafts so `/poems/edit`
+stops returning 500. Full text of all three decisions: `docs/handoffs/AUTHORIZATIONS.md`.

@@ -6,11 +6,14 @@ Branch `feature/s3-json-data-store`. The durability/restore work is split into c
 listed there as done must not be re-run. Verified 2026-11-22; refresh this file if a fact below stops
 being true.
 
-Cards `T11`–`T15` are follow-ons written 2026-11-28, after `T10` was reached: `T11` guards a `?/delete` and a
+Cards `T11`–`T17` are follow-ons written 2026-11-28, after `T10` was reached (`T16` by the closeout itself, from fact 13
+below): `T11` guards a `?/delete` and a
 `?/release` out of a draft the editor never saw (the two draft-writing actions `T9`'s 409 does not decide), `T12`
 names the saved versions a restore cannot read before an editor is asked to pick one, `T13` adds a tracked read-only
 `scripts/s3-inventory.mjs` probe, `T14` gates unreadable tiny history snapshots out of the backfill plan, and `T15`
-runs the applied steps (`--apply`) only with the user's authorization quoted in its own invocation. **`T10` is still
+runs the applied steps (`--apply`) only with the user's authorization quoted in its own invocation, and `T16` stops an
+editor page view from re-stamping a draft it did not change (fact 13), and `T17` lints the `.svelte` files and gives
+`playwright.config.ts` a `testDir`, both authorized by the user on 2026-11-28. **`T10` is still
 the closeout and still runs first** — its report outranks these cards' prose. Facts 3, 4 and 5 below were re-measured
 on 2026-11-28 by `T10`: the roots are `dev-data/` 17 objects (3 of them `history/draft/…`, 2 of them 74-byte probe
 drafts), `data/` 21 objects, and the local snapshot tree is 75 files with a 74-upload plan. Facts 13-16 below are the
