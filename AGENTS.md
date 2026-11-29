@@ -121,15 +121,25 @@ click-through's findings, added by `T10`. `T13`'s probe and
 11. Repo size when you want scale, not reading (`git ls-files`, re-measured 2026-11-29 by `T17`): 126 source
     TS/Svelte/JS files in `src/` (54 of them `.svelte`); 74 tracked `test/**/*.test.ts` files, 23,940 lines across
     everything under `test/`; 284 tracked files / 72,916 lines. A full `npx vitest run` is **72 test files /
-    1,119 tests, 1 failing** - not the 69 files / 1,075 tests, all passing, `T10` measured here. The failure is not
-    a `T17` product and `T17` measured that as well as the totals: `test/lib/upload-history-tiny.test.ts` pins the
-    dry-run lines of a local tree that no longer has that shape (it asserts `Planned uploads (64):` where today's
-    dry run reads `Local snapshots walked: 78 ... Planned uploads (67):`), and it fails identically with every
-    `T17` change stashed. The tree moved under it on 2026-11-29 11:57, when `T15`'s live pull wrote three tiered
-    snapshots into gitignored `src/data/history/` - `draft/poems/1793775110415.json` 30,193 B,
-    `draft/web-experience/1790024094694.json` 53,666 B, `draft/terms-of-service/1790467200000.json` 676 B - so the
-    local history tree is 78 files (61 flat + 17 tiered), not the 75 fact 5 still quotes. Fixing fact 5 and that
-    test together falls to the card that re-measures the bucket facts in the same sweep, not to a lint card.
+    1,119 tests, none failing** (serial run on 2026-11-29, 11.05s) - not the 69 files / 1,075 tests, all
+    passing, `T10` measured here. `T17` measured 72 / 1,119 with 1 failing, and `T17` proved that failure was
+    not its own product by stashing every `T17` change and re-running the file, which failed identically.
+    `test/lib/upload-history-tiny.test.ts` pinned `Planned uploads (64):` and `…, 75 walked` against a local
+    tree that had grown, and today's dry run reports `Local snapshots walked: 78 … Planned uploads (67):` plus
+    `Dry run done. 0 would be uploaded, 67 already there, 11 refused (10 of them tiny scratch copies), 78
+walked`. The tree moved on 2026-11-29 11:57 when `T15`'s live pull wrote three tiered snapshots into
+    gitignored `src/data/history/` - `draft/poems/1793775110415.json` 30,193 B,
+    `draft/web-experience/1790024094694.json` 53,666 B, `draft/terms-of-service/1790467200000.json` 676 B - so
+    64 + 3 = 67 and 75 + 3 = 78, arithmetic rather than drift, and the local tree is 78 files (61 flat + 17
+    tiered), not the 75 fact 5 still quotes. The two pins were re-pinned to 67 and 78, and the arithmetic went
+    into that test file's own comments first: the question asked of the user was which side to move - the
+    harness, or `scripts/pull-content.mjs`' tier mapping - and the answer was "please proceed to the next
+    step", which is why the harness moved and the script did not. A card may not decide that on its own, and
+    `scripts/pull-content.mjs` remains untouched. Fact 5's numbers are still stale and belong to `T18`, which
+    re-measures the bucket facts in one sweep. One more thing that test does not do silently: the dry run it
+    runs lists the bucket (`scripts/upload-history.mjs:515`) and GETs objects it plans to skip (`:536`), so AGENTS's
+    "the dry run prints counts only" means writes nothing, not touches nothing - worth knowing before a session
+    calls a dry run a bucket-free act.
     Big files you must not fully read: `test/lib/dataStore.mirror.test.ts` (1,030), `src/lib/dataStore.server.ts` (821),
     `test/lib/typing-page.test.ts` (934), `scripts/pull-content.mjs` (875),
     `test/lib/dataStore.s3.test.ts` (851), `test/lib/upload-history.test.ts` (605),
