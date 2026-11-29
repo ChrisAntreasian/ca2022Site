@@ -6,17 +6,26 @@ Branch `feature/s3-json-data-store`. The durability/restore work is split into c
 listed there as done must not be re-run. Verified 2026-11-22; refresh this file if a fact below stops
 being true.
 
-Cards `T11`–`T17` are follow-ons written 2026-11-28, after `T10` was reached (`T16` by the closeout itself, from fact 13
-below): `T11` guards a `?/delete` and a
+Cards `T11`-`T18` are follow-ons written 2026-11-28, after `T10` was reached (`T16` by the closeout itself, from fact 13
+below; `T18` written 2026-11-29 by `T17`'s closing session at the user's ask, and **not run yet**): `T11` guards a `?/delete` and a
 `?/release` out of a draft the editor never saw (the two draft-writing actions `T9`'s 409 does not decide), `T12`
 names the saved versions a restore cannot read before an editor is asked to pick one, `T13` adds a tracked read-only
 `scripts/s3-inventory.mjs` probe, `T14` gates unreadable tiny history snapshots out of the backfill plan, and `T15`
 runs the applied steps (`--apply`) only with the user's authorization quoted in its own invocation, and `T16` stops an
 editor page view from re-stamping a draft it did not change (fact 13), and `T17` lints the `.svelte` files and gives
-`playwright.config.ts` a `testDir`, both authorized by the user on 2026-11-28. **`T10` is still
+`playwright.config.ts` a `testDir`, both authorized by the user on 2026-11-28. `T18` is the card that rewrites
+facts 3, 4, 5 and the summary sentence below against a same-session read-only inventory, and that records the two
+things a git-only reader cannot see - the false sentence in `547c34f`'s message and the gitignore that hides the
+handoff ledgers. **`T10` is still
 the closeout and still runs first** — its report outranks these cards' prose. Facts 3, 4 and 5 below were re-measured
 on 2026-11-28 by `T10`: the roots are `dev-data/` 17 objects (3 of them `history/draft/…`, 2 of them 74-byte probe
-drafts), `data/` 21 objects, and the local snapshot tree is 75 files with a 74-upload plan. Facts 13-16 below are the
+drafts), `data/` 21 objects, and the local snapshot tree is 75 files with a 74-upload plan - **every one of those
+numbers is stale in the direction of growth, and `T18` is where they get rewritten rather than re-quoted**: on
+2026-11-29 `T17`'s closing session measured `dev-data/` at 17 objects / 471.7 kB (unchanged), `data/` at **81
+objects / 3096.7 kB, 60 of them `history/legacy/...`** - so fact 4's "no legacy tier" is false now - and the local
+snapshot tree at **78 files (61 flat + 17 tiered)**, not 75, because `T15`'s applied pull wrote three tiered copies
+on 2026-11-29 11:57 (fact 11 names them). Re-measure with `scripts/s3-inventory.mjs` before quoting any bucket
+number, and say which root each number came from. Facts 13-16 below are the
 click-through's findings, added by `T10`. `T13`'s probe and
 `T10`'s refresh are where those numbers get rewritten rather than re-quoted.
 
