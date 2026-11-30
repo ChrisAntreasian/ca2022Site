@@ -19,7 +19,10 @@ changed in that run, and fact 20 records what the same session broke and repaire
 facts 3, 4, 5 and the summary sentence below against a same-session read-only inventory, and recorded the two things a
 git-only reader cannot see - the false sentence in `547c34f`'s message and the gitignore that hides the handoff
 ledgers, now fact 17. `T19` (authored 2026-11-30, **not run**) is the card that puts the first file in
-`test/e2e/`: the editor gate driven in a real browser, the one chain a unit suite cannot reach. The same session
+`test/e2e/`: the editor gate driven in a real browser, the one chain a unit suite cannot reach. `T20` (authored
+2026-11-30, **not run**) is the card that makes `test/lib/dataStore.mirror.test.ts` and `test/lib/dataStore.s3.test.ts`
+runnable in one vitest invocation instead of one file per invocation, and puts an assertion in the suite that a run must
+not write into the real `src/data/` - fact 20 names the damage it was written to prevent. The same session
 fixed the five held lint warnings (fact 16), repaired the seven legacy snapshots (fact 18) and reshaped
 `npm test` (fact 15). **`T10` is still
 the closeout and still runs first** — its report outranks these cards' prose. What facts 3, 4 and 5 carry now is a
@@ -382,17 +385,23 @@ request carries no unlocked editor_session cookie. Visit /_editor/unlock and pos
       consequence is the fact: git history on this branch is the only durable record the bucket runs have, and one of
       those messages is false in exactly the way (a) describes.** Any session that quotes a bucket number out of a
       commit message instead of out of `scripts/s3-inventory.mjs` is repeating `T15`'s mistake.
-      (c) The other half of the same question, measured 2026-11-30 on the user's concern about tracking a hidden
-      directory ("i see we are tracking .pi hidden directory in git, i feel like we should not be doing that").
-      `git ls-files .pi` returns **21 files and nothing else is on disk under `.pi`**: the 20 card files
-      `.pi/prompts/ca-t0.md`…`ca-t19.md` and `.pi/settings.json`, which holds nothing but agent compaction budgets
-      (`enabled: true`, `reserveTokens: 35000`, `keepRecentTokens: 10000`). Both landed in the one commit `66d1a7a`
-      that wrote this file. Nothing a session produces as a by-product - transcript, plan draft, scratch script - is
-      tracked today, and `.gitignore` has **no `.pi` entry at all**, so the guard against that happening later does
-      not exist yet. Whether the card map itself belongs in git is the user's call and no session has made it:
-      AGENTS's own opening line ("run them as `/ca-t5`") and pi's project-prompt convention both point at
-      `.pi/prompts/`, so untracking it would leave a fresh clone with no `/ca-t*` commands and no map - which is the
-      opposite of (b)'s conclusion, and the reason this fact records the measurement instead of a change.
+      (c) The other half of the same question, executed 2026-11-30 after being measured on the user's concern
+      ("i see we are tracking .pi hidden directory in git, i feel like we should not be doing that", and on 2026-11-30
+      "gitignore the .pi file and prompt cards and remove the directory from remote"). What was tracked, and what is
+      tracked now, measured: `git ls-files .pi` used to return **21 files** - the 20 card files
+      `.pi/prompts/ca-t0.md`…`ca-t19.md` plus `.pi/settings.json`, which held nothing but agent compaction budgets
+      (`enabled: true`, `reserveTokens: 35000`, `keepRecentTokens: 10000`) - all of them added in the one commit
+      `66d1a7a` that wrote this file. `git rm -r --cached .pi` took all 21 out of the index and `.gitignore` now has the
+      `**pi/` entry that did not exist before, so nothing a session produces under `.pi` can sneak back in: nothing a
+      session produces as a by-product - transcript, plan draft, scratch script - has ever been tracked either. The
+      files themselves are still on disk under `.pi/prompts/` and still read as `/ca-t5`-style prompts here, and
+      history was **not** rewritten, so the card bodies remain readable in `66d1a7a` and later commits. Nothing
+      sensitive was found in `.pi` in the 2026-11-30 measurement, which is why leaving history alone is safe.
+      **The consequence is the fact, and it is the opposite of (b):** a fresh clone of this branch now has no card
+      files and no `/ca-t*` commands at all, and `git ls-files .pi` returns 0 - so AGENTS.md (this file, tracked) is
+      the only durable map of the card order, and the card bodies exist only on the laptop that wrote them. A session
+      that needs a card it cannot find reads this file's card map and asks the user, because the ledger in
+      `docs/handoffs/` is ignored too (that half is (b)).
 
 18. **The seven legacy mojibake snapshots were repaired, not deleted** (2026-11-30; the user's words: "the
     mojibake hit legacy history files are throwaway scratch, we won't lose anything"). Seven gitignored files in
@@ -539,6 +548,16 @@ HEAD:src/data/draft/<key>.json > src/data/draft/<key>.json` redirect **truncated
   `svelte ^3.37.0 || ^4.0.0 || ^5.0.0`) matched this repo's `eslint ^10.14.0` / `svelte ^5.57.3` exactly, so
   `npm install --save-dev --save-exact eslint-plugin-svelte@3.24.1` needed no `--legacy-peer-deps` and no
   `overrides` entry; `package-lock.json` gained 269 lines and lost nothing.
+- **`.pi` is out of git now, on the user's own words of 2026-11-30** ("gitignore the .pi file and prompt cards and
+  remove the directory from remote"). `git rm -r --cached .pi` took the 21 files it tracked out of the index and
+  `.gitignore` gained the `**pi/` entry fact 17(c) says was missing; history was not rewritten and the card files
+  stayed on disk, so `/ca-t*` still runs here and nothing was destroyed. The cost is recorded in fact 17(c): a fresh
+  clone has no cards, so this file is the only durable card map.
+- **A card for the suite-sharing hazard, on the user's ask of 2026-11-30** ("if you think dataStore sharing failure
+  should get its own card lets make it"): `T20` is authored, not run, and its Design holds to two routes chosen by
+  measurement (config isolation, or removing `process.chdir` from the two files that use it) plus an `afterAll`
+  assertion that the data tree gained nothing. It may not soften a 409, delete a test, raise a timeout, or touch
+  `src/**`.
 - Otherwise, no new npm dependencies. If forced to install: `npm install --legacy-peer-deps` and add an
   `overrides` entry. Never `npm install` bare (it rewrites `package-lock.json` and dies).
 

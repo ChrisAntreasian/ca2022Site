@@ -27,3 +27,10 @@ src/data/draft/
 *.log
 e2e.ps1
 e2e-prod.ps1
+
+# The agent's own working folder: pi's project prompt templates - the card map, `.pi/prompts/ca-t*.md`, read as
+# `/ca-t5` - and pi's project settings file. The 21 files this folder used to track (20 card prompts plus
+# .pi/settings.json) were removed from the index on 2026-11-30 at the user's ask; history was not rewritten, so the
+# card bodies are still readable in commit 66d1a7a. Consequence, recorded in AGENTS fact 17(c): a fresh clone has no
+# card files and no /ca-t* commands, and AGENTS.md is the only durable card map.
+.pi/
