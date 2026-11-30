@@ -352,13 +352,24 @@ request carries no unlocked editor_session cookie. Visit /_editor/unlock and pos
     **This card does not fix `547c34f`: pushed history on a branch like this is not rewritten from a card.** Trust the
     probe over the commit message.
     (b) The run ledgers AGENTS.md tells you to read - `docs/handoffs/PROGRESS.md` and `docs/handoffs/AUTHORIZATIONS.md`
-    - are **gitignored** (`.gitignore:10` is `/docs`, and it predates this branch; `git check-ignore -v
-docs/handoffs/PROGRESS.md` proves it), and `git log --all -- docs/handoffs` returns empty: they have never been
-      tracked on any branch. The user decided on 2026-11-29 they stay ignored ("it should be ignored if that is the
-      current convention"), so un-ignoring them needs its own quoted authorization. **The consequence is the fact: git
-      history on this branch is the only durable record the bucket runs have, and one of those messages is false in
-      exactly the way (a) describes.** Any session that quotes a bucket number out of a commit message instead of out of
-      `scripts/s3-inventory.mjs` is repeating `T15`'s mistake.
+    - are **gitignored** (`.gitignore:10` is `/docs`, and it predates this branch;
+      `git check-ignore -v docs/handoffs/PROGRESS.md` proves it), and `git log --all -- docs/handoffs` returns empty:
+      they have never been tracked on any branch. The user decided on 2026-11-29 they stay ignored ("it should be
+      ignored if that is the current convention"), so un-ignoring them needs its own quoted authorization. **The
+      consequence is the fact: git history on this branch is the only durable record the bucket runs have, and one of
+      those messages is false in exactly the way (a) describes.** Any session that quotes a bucket number out of a
+      commit message instead of out of `scripts/s3-inventory.mjs` is repeating `T15`'s mistake.
+      (c) The other half of the same question, measured 2026-11-30 on the user's concern about tracking a hidden
+      directory ("i see we are tracking .pi hidden directory in git, i feel like we should not be doing that").
+      `git ls-files .pi` returns **21 files and nothing else is on disk under `.pi`**: the 20 card files
+      `.pi/prompts/ca-t0.md`…`ca-t19.md` and `.pi/settings.json`, which holds nothing but agent compaction budgets
+      (`enabled: true`, `reserveTokens: 35000`, `keepRecentTokens: 10000`). Both landed in the one commit `66d1a7a`
+      that wrote this file. Nothing a session produces as a by-product - transcript, plan draft, scratch script - is
+      tracked today, and `.gitignore` has **no `.pi` entry at all**, so the guard against that happening later does
+      not exist yet. Whether the card map itself belongs in git is the user's call and no session has made it:
+      AGENTS's own opening line ("run them as `/ca-t5`") and pi's project-prompt convention both point at
+      `.pi/prompts/`, so untracking it would leave a fresh clone with no `/ca-t*` commands and no map - which is the
+      opposite of (b)'s conclusion, and the reason this fact records the measurement instead of a change.
 
 18. **The seven legacy mojibake snapshots were repaired, not deleted** (2026-11-30; the user's words: "the
     mojibake hit legacy history files are throwaway scratch, we won't lose anything"). Seven gitignored files in
@@ -445,6 +456,17 @@ tiny scratch copies), 78 walked`, which also measures what the script decides on
   thing no unit suite reaches is the `editor_session` cookie chain - `/_editor/unlock` posting `editKey`,
   `+layout.server.ts` deciding `editorEnabled`, `<Header>` rendering the Edit link or not. Do not grow a page-smoke
   suite sideways out of that decision.
+- **`T19`'s key question is answered, on the user's own words of 2026-11-30 ("2) ok use a throwaway").** The CI job
+  and the spec use a throwaway test `EDITOR_EDIT_KEY` that `T19` invents - never copied from `.env.local`, never
+  copied from a deployment environment, written into the CI job's `env:` block in the open and mirrored in this
+  laptop's `.env.local` so both sides resolve the same value. It is public by design and grants nothing, because
+  the key the site itself uses lives in the deployment's own environment settings, which no card in this project
+  reads, copies or changes; if a throwaway ever turns up near an editor it does not own, rotate the throwaway and
+  not the deployment key.
+- **The Windows build blocker is deferred, on the user's own words of 2026-11-30 ("1 ok lets move forward for now
+  and resolve that at the end").** Fact 19 is the record, CI's `build` job is the gate in the meantime, and no
+  session opens an elevated shell, changes Developer Mode or starts Docker Desktop unless the user asks for that
+  step - none of those three has been attempted here, and the local build is still measured red on this machine.
 - **Exactly one npm dependency has been added, and it is dev-only: `eslint-plugin-svelte` 3.24.1**, pinned exact,
   added by `T17` on the user's own words ("3) i allow the eslint-plugin-svelte, if you can get the playwright tests
   working thats fine too."). Its peer range (`eslint ^8.57.1 || ^9.0.0 || ^10.0.0`,

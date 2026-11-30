@@ -52,14 +52,14 @@ _editor/unlock/+page.server.ts  POST ?/unlock  editKey  ->  verifyEditorEditKey 
 
 ## What is already measured (re-measure it; do not quote it as if this card did the measuring)
 
-- `src/routes/_editor/unlock/+page.svelte`: `:24` `<p class="message" role="alert">`, `:27` `method="POST"
-action="?/unlock"`, `:29-31` `name="editKey"` with `label="Edit key"`.
-- `src/routes/_editor/unlock/+page.server.ts` (73 lines): `:28` `fail(403, { message: "The editor is not
-available." })` when the page itself is not available; `:36` `fail(401, { message: "That edit key was not
-accepted." })`, with the file's own `:32-33` comment explaining "One generic message for a wrong key and a
-  missing one, so the page cannot be used to probe whether a key is configured at all"; `:39-43` the
-  `cookies.set` call, naming `editorSessionCookieName` at `:40`; `:45-48` a `redirectTo` read from the form,
-  passed through `isSafeRedirectTarget` and then `throw redirect(303, target)` with `/poems` as the fallback; and
+- `src/routes/_editor/unlock/+page.svelte`: `:24` `<p class="message" role="alert">`, `:27` the form's
+  `method="POST" action="?/unlock"`, `:29-31` `name="editKey"` with `label="Edit key"`.
+- `src/routes/_editor/unlock/+page.server.ts` (73 lines): `:28` the 403 `fail` whose message is
+  `"The editor is not available."`; `:36` the 401 `fail` whose message is `"That edit key was not accepted."`,
+  with the file's own `:32-33` comment explaining "One generic message for a wrong key and a missing one, so the
+  page cannot be used to probe whether a key is configured at all"; `:39-43` the `cookies.set` call, naming
+  `editorSessionCookieName` at `:40`; `:45-48` a `redirectTo` read from the form, passed through
+  `isSafeRedirectTarget` and then `throw redirect(303, target)` with `/poems` as the fallback; and
   `isSafeRedirectTarget` itself at `:58-73`, rejecting `//host`, `/\host`, any `//`, and control characters
   (`:70`). The unlock `+page.svelte` is 73 lines too.
 - `src/lib/editing/core/session.server.ts` (251 lines by `wc -l`): `:17` `SESSION_COOKIE = "editor_session"`,
@@ -104,8 +104,8 @@ accepted." })`, with the file's own `:32-33` comment explaining "One generic mes
 - `git grep -n data-testid` reports two hits, both in `test/lib/Article/Article.test.ts:127`/`:135`, where a unit
   fixture renders its own markup. No tracked component today carries an e2e-ready test id, and this card is not
   the card that invents some.
-- CI, measured from `.github/workflows/ci.yml` (75 lines): two jobs, `quality` (`name: Typecheck, unit tests,
-lint`, steps `npm ci` / `npm run check` / `npm run test:unit` / `npm run lint` / `npm run check:encoding`) and
+- CI, measured from `.github/workflows/ci.yml` (75 lines): two jobs, `quality` (`name: Typecheck, unit tests, lint`,
+  steps `npm ci` / `npm run check` / `npm run test:unit` / `npm run lint` / `npm run check:encoding`) and
   `build` (`name: Production build (Linux)`, `run: npm run build`). The trigger block is `push` to
   `[master, feature/s3-json-data-store]`, `pull_request` to `[master]`, and `workflow_dispatch`; there is **no
   `paths-ignore`**, and `concurrency.cancel-in-progress: true` (line 14) cancels a superseded run on the same
@@ -138,8 +138,17 @@ then give `webServer.env` the `EDITOR_EDIT_KEY` it resolved, and read `process.e
 CI the value comes from the job's own `env:` block (step 4) and is a **test value written down in the open**, never
 the deploy key.
 
+**Decided on 2026-11-30, on the user's own words: "ok use a throwaway."** So shape it this way and no other: the
+throwaway is a string `T19` invents (any random value that is not this project's, never copied from `.env.local`
+and never copied from any deployment environment), carried as the Actions variable `EDITOR_EDIT_KEY` on
+`feature/s3-json-data-store`, written into the CI job's `env:` block in the open, and mirrored in this laptop's
+`.env.local` so local and CI resolve the same thing. It is public by design and grants nothing: the key the
+site itself uses lives in the deployment's own environment settings, which this card does not read, does not
+copy, and does not change, and AGENTS must record that separation so a later session does not mistake one for
+the other. If the throwaway ever meets an editor it does not own, rotate the throwaway and not the deployment key.
+
 Before the shape is trusted, measure which source Kit's private-env read resolves when parent process env and
-`.env.local` disagree — `content.server.ts:108-114` says they used to resolve in the wrong order for
+`.env.local` disagree — `content.server.ts:109-112` says they used to resolve in the wrong order for
 `process.env`, and this card needs to know what `webServer.env` is worth against a `.env.local` the app loads by
 itself. Probe with the log the app already writes: `ENABLE_CONTENT_EDITOR=false npm run dev`, one request in, and
 read which gate `session.server.ts:184` reports — `flag-off` means the parent's value won, `missing-edit-key` means
@@ -182,8 +191,8 @@ the count moved, the isolation did not hold, and the card stops and reports inst
    unlocked one with the cookie carried by hand (`node --env-file=.env.local scratch/probe-lockout.mjs` and
    `scratch/probe-live-editor.mjs` did exactly that in an earlier session; both are gitignored scratch). Write down
    what each response actually renders. The card asserts **presence or absence of the editor affordance**, and its
-   selector comes from those responses: starting at `src/routes/_modules/Header.svelte:122-124` (`{#if
-editorEnabled}` → `href="/layout/edit"`) and the per-page `editHref` each content page computes
+   selector comes from those responses: starting at `src/routes/_modules/Header.svelte:122-124` (`{#if editorEnabled}`
+   → `href="/layout/edit"`) and the per-page `editHref` each content page computes
    (`src/routes/+page.svelte:18`, `src/routes/the-souljuicer/[...aid]/+page.svelte:15`,
    `src/routes/terms-of-service/+page.svelte:11`, `src/routes/the-quintuplapus/[...aid]/+page.svelte:20`). If a
    page renders a visible `href`, assert the `href`; if the affordance has no `href`, assert the element, and say
@@ -210,11 +219,13 @@ editorEnabled}` → `href="/layout/edit"`) and the per-page `editHref` each cont
      No `?/save`, no `?/release`, no `?/delete`, no editor form submission, no history-dialog click-through. That is
      the unit suites' ground, and a browser suite writing a draft is a content change this card has no authorization
      to make.
-5. Land the CI job in `.github/workflows/ci.yml`, as a third job with id `e2e` and `name: Playwright end-to-end
-(Linux)` after `build`: `ubuntu-latest`, `actions/checkout@v4`, `actions/setup-node@v4` with `node-version: 22`
+5. Land the CI job in `.github/workflows/ci.yml`, as a third job with id `e2e` and
+   `name: Playwright end-to-end (Linux)` after `build`: `ubuntu-latest`, `actions/checkout@v4`,
+   `actions/setup-node@v4` with `node-version: 22`
    and `cache: npm`, `npm ci`, `npx playwright install --with-deps chromium`, `npm run test:e2e`, `needs: quality`
    (the measured id of the first job, not a name you liked), and an `env:` block carrying the values steps 2 and 4
-   chose — including the written-down test `EDITOR_EDIT_KEY` and the isolation values. Say in the job's comment
+   chose — including the written-down throwaway `EDITOR_EDIT_KEY` decided in (a) and the isolation values. Say in the
+   job's comment
    that CI has no `.env.local` and no S3 credentials, so on CI the isolation is the default and this laptop is the
    one that has to be told. Both jobs run on `push` to `feature/s3-json-data-store` and on a PR to `master`, and
    there is no `paths-ignore` to soften that: a push to a card-doc file runs the browser job too, and
