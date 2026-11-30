@@ -42,13 +42,25 @@ import type { PlaywrightTestConfig } from "@playwright/test";
 //   curl against IPv4 fails while Playwright's wait succeeds. `url` is kept because it names the address the
 //   server answers on and because it is the same string as `use.baseURL`, not because `port` was measured to fail.
 //
-// The gap a card map should not paper over: a `page` fixture cannot run yet. Measured failure -
+// The gap a card map should not paper over was this: a `page` fixture could not run. Measured failure -
 // "browserType.launch: Executable doesn't exist at
 // C:\Users\chris\AppData\Local\ms-playwright\chromium_headless_shell-1248\...\chrome-headless-shell.exe" -
 // because the machine holds chromium 1194, 1208 and 1243 from other Playwright installs and 1.64.1 wants 1248.
-// The first real spec needs `npx playwright install chromium`, which is a ~100 MB download rather than an npm
-// dependency, and AGENTS.md's dependency rule says nothing about it. It is the user's call to authorize, not a
-// card's to make on its own, and it is recorded in AGENTS.md fact 15.
+// That gap is closed: `npx playwright install chromium` ran on 2026-11-29 on the user's authorization ("I am
+// authorizing the chromium playwright install"), chromium 1248 and chromium_headless_shell-1248 landed in
+// `C:\Users\chris\AppData\Local\ms-playwright\`, and a throwaway `page`-fixture spec under `scratch/` (gitignored,
+// never committed) measured `page.goto("/the-souljuicer")` at 200 with `h1` visible, 1 passed in 11.9s, dev server
+// shut down afterwards with nothing left on :5173. AGENTS.md fact 15 carries those numbers.
+//
+// What has not changed is the other half of the gap: this directory still holds no spec file, so
+// `npm run test:e2e` reports "Error: No tests found" and exits 1 - and it is its own script name now, because
+// `npm test` became `vitest run` on 2026-11-30 (fact 15). Card `T19` is the card that lands the first
+// `test/e2e/*.e2e.ts`, and it owns the one question this file has not answered: how a spec obtains
+// `EDITOR_EDIT_KEY`. The dev server has it - `.env.local` carries it, and `src/env.ts` + `defineEnvVars` read it
+// at runtime through `$app/env/private`, which is why `src/lib/editing/core/session.server.ts:177` can warn "Vite
+// reads .env files only at startup". Playwright's own Node process does not inherit them, so the card has to give
+// the spec the value the server will accept - and a key copied from `.env.local` into a committed file is not how
+// any card here is allowed to do it.
 
 const config: PlaywrightTestConfig = {
   testDir: "./test/e2e",

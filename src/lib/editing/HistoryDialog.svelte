@@ -169,144 +169,134 @@
       ? `Restore the whole ${wholeRecordNoun} saved ${record.dateLabel} ${record.tierLabel}?`
       : "Restore a saved version"}
 >
-  {#snippet children()}
-    {#if note}
-      <p class="restore-note">{note}</p>
-    {/if}
+  {#if note}
+    <p class="restore-note">{note}</p>
+  {/if}
 
-    {#if target}
-      <p class="restore-lead">
-        Pick the {entryNoun} to put back. Everything else in the current draft stays
-        as it is, and the draft this restore replaces is filed in history before it
-        is written over.
-      </p>
+  {#if target}
+    <p class="restore-lead">
+      Pick the {entryNoun} to put back. Everything else in the current draft stays
+      as it is, and the draft this restore replaces is filed in history before it
+      is written over.
+    </p>
 
-      <ul class="restore-list">
-        {#each target.entries as entry (`${entry.id}`)}
-          <li class="restore-item">
-            <span class="restore-item__id">#{entry.id}</span>
-            <span class="restore-item__title">{entry.title}</span>
-            <span class="restore-item__mark">
-              {entry.willReplace
-                ? "will replace"
-                : "will bring back (deleted since)"}
+    <ul class="restore-list">
+      {#each target.entries as entry (`${entry.id}`)}
+        <li class="restore-item">
+          <span class="restore-item__id">#{entry.id}</span>
+          <span class="restore-item__title">{entry.title}</span>
+          <span class="restore-item__mark">
+            {entry.willReplace
+              ? "will replace"
+              : "will bring back (deleted since)"}
+          </span>
+          {#if entry.id > 0}
+            <form class="restore-form" method="POST" action={actionHref}>
+              <input type="hidden" name="scope" value={target.scope} />
+              <input type="hidden" name="timestamp" value={target.timestamp} />
+              <input type="hidden" name="entryId" value={entry.id} />
+              <input type="hidden" name="draftVersion" value={draftVersion} />
+              {@render restoreOptIn()}
+              <Button type="submit" variant="submit">Restore</Button>
+            </form>
+          {:else}
+            <span class="restore-item__unusable">
+              this saved copy carries no id a restore can use
             </span>
-            {#if entry.id > 0}
-              <form class="restore-form" method="POST" action={actionHref}>
-                <input type="hidden" name="scope" value={target.scope} />
-                <input
-                  type="hidden"
-                  name="timestamp"
-                  value={target.timestamp}
-                />
-                <input type="hidden" name="entryId" value={entry.id} />
-                <input type="hidden" name="draftVersion" value={draftVersion} />
-                {@render restoreOptIn()}
-                <Button type="submit" variant="submit">Restore</Button>
-              </form>
-            {:else}
-              <span class="restore-item__unusable">
-                this saved copy carries no id a restore can use
-              </span>
-            {/if}
+          {/if}
+        </li>
+      {/each}
+    </ul>
+
+    <div class="restore-foot">
+      <a class="restore-link" href={versionsHref}>Choose a different version</a>
+      <Button href={closeHref} variant="action">Close</Button>
+    </div>
+  {:else if record}
+    <p class="restore-lead">{record.comparison}</p>
+
+    {#if record.items.length === 0}
+      <p class="restore-empty">
+        This version held no part of the {wholeRecordNoun} this editor writes.
+      </p>
+    {:else}
+      <ul class="restore-list">
+        {#each record.items as item (item.label)}
+          <li class="restore-item">
+            <span class="restore-item__id">{item.label}</span>
+            <span class="restore-item__title">{item.value}</span>
           </li>
         {/each}
       </ul>
-
-      <div class="restore-foot">
-        <a class="restore-link" href={versionsHref}
-          >Choose a different version</a
-        >
-        <Button href={closeHref} variant="action">Close</Button>
-      </div>
-    {:else if record}
-      <p class="restore-lead">{record.comparison}</p>
-
-      {#if record.items.length === 0}
-        <p class="restore-empty">
-          This version held no part of the {wholeRecordNoun} this editor writes.
-        </p>
-      {:else}
-        <ul class="restore-list">
-          {#each record.items as item (item.label)}
-            <li class="restore-item">
-              <span class="restore-item__id">{item.label}</span>
-              <span class="restore-item__title">{item.value}</span>
-            </li>
-          {/each}
-        </ul>
-      {/if}
-
-      <p class="restore-lead">
-        The whole {wholeRecordNoun} is restored at once: there is no part of it to
-        pick out of the version, because a version of a whole record is one record.
-      </p>
-
-      <p class="restore-lead">
-        A restore writes a new working draft, never a published copy. The {wholeRecordNoun}
-        you are editing now is filed in history as it stands before the new draft
-        is written, so the copy you are about to replace stays one click away.
-      </p>
-
-      <form class="restore-form" method="POST" action={actionHref}>
-        <input type="hidden" name="scope" value={record.scope} />
-        <input type="hidden" name="timestamp" value={record.timestamp} />
-        <input type="hidden" name="draftVersion" value={draftVersion} />
-        {@render restoreOptIn()}
-        <Button type="submit" variant="submit"
-          >{`Restore the whole ${wholeRecordNoun}`}</Button
-        >
-      </form>
-
-      <div class="restore-foot">
-        <a class="restore-link" href={versionsHref}
-          >Choose a different version</a
-        >
-        <Button href={closeHref} variant="action">Close</Button>
-      </div>
-    {:else}
-      <p class="restore-lead">
-        {#if isWholeRecord}
-          Pick the version to put the whole {wholeRecordNoun} back into your draft
-          from. Five are listed, newest first; each one is labelled with the tier
-          it was found in.
-        {:else}
-          Pick the version to restore one {entryNoun} from. Five are listed, newest
-          first; each one is labelled with the tier it was found in.
-        {/if}
-      </p>
-
-      {#if isWholeRecord}
-        <p class="restore-warn">
-          Restoring one of these versions replaces the {wholeRecordNoun} you are editing
-          now, whole - every section and field it holds - with the version you pick.
-          Nothing published is touched, and the copy you are replacing is filed in
-          history first.
-        </p>
-      {/if}
-
-      {#if versions.length === 0}
-        <p class="restore-empty">
-          No saved versions were found for this file yet.
-        </p>
-      {:else}
-        <ul class="restore-list">
-          {#each versions as version (`${version.timestamp}:${version.scope}`)}
-            <li class="restore-item">
-              <a class="restore-version" href={version.href}>
-                <span class="restore-item__title">{version.dateLabel}</span>
-                <span class="restore-item__mark">{version.tierLabel}</span>
-              </a>
-            </li>
-          {/each}
-        </ul>
-      {/if}
-
-      <div class="restore-foot">
-        <Button href={closeHref} variant="action">Close</Button>
-      </div>
     {/if}
-  {/snippet}
+
+    <p class="restore-lead">
+      The whole {wholeRecordNoun} is restored at once: there is no part of it to pick
+      out of the version, because a version of a whole record is one record.
+    </p>
+
+    <p class="restore-lead">
+      A restore writes a new working draft, never a published copy. The {wholeRecordNoun}
+      you are editing now is filed in history as it stands before the new draft is
+      written, so the copy you are about to replace stays one click away.
+    </p>
+
+    <form class="restore-form" method="POST" action={actionHref}>
+      <input type="hidden" name="scope" value={record.scope} />
+      <input type="hidden" name="timestamp" value={record.timestamp} />
+      <input type="hidden" name="draftVersion" value={draftVersion} />
+      {@render restoreOptIn()}
+      <Button type="submit" variant="submit"
+        >{`Restore the whole ${wholeRecordNoun}`}</Button
+      >
+    </form>
+
+    <div class="restore-foot">
+      <a class="restore-link" href={versionsHref}>Choose a different version</a>
+      <Button href={closeHref} variant="action">Close</Button>
+    </div>
+  {:else}
+    <p class="restore-lead">
+      {#if isWholeRecord}
+        Pick the version to put the whole {wholeRecordNoun} back into your draft from.
+        Five are listed, newest first; each one is labelled with the tier it was found
+        in.
+      {:else}
+        Pick the version to restore one {entryNoun} from. Five are listed, newest
+        first; each one is labelled with the tier it was found in.
+      {/if}
+    </p>
+
+    {#if isWholeRecord}
+      <p class="restore-warn">
+        Restoring one of these versions replaces the {wholeRecordNoun} you are editing
+        now, whole - every section and field it holds - with the version you pick.
+        Nothing published is touched, and the copy you are replacing is filed in history
+        first.
+      </p>
+    {/if}
+
+    {#if versions.length === 0}
+      <p class="restore-empty">
+        No saved versions were found for this file yet.
+      </p>
+    {:else}
+      <ul class="restore-list">
+        {#each versions as version (`${version.timestamp}:${version.scope}`)}
+          <li class="restore-item">
+            <a class="restore-version" href={version.href}>
+              <span class="restore-item__title">{version.dateLabel}</span>
+              <span class="restore-item__mark">{version.tierLabel}</span>
+            </a>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    <div class="restore-foot">
+      <Button href={closeHref} variant="action">Close</Button>
+    </div>
+  {/if}
 </UnsavedChangesDialog>
 
 <style>

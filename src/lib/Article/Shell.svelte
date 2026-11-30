@@ -43,6 +43,9 @@
     isAbsolute = scrollY + windowHeight - subnavHeight > measureHeight;
   };
 
+  // A raw `<window onresize=...>` is the deprecated v4 spelling of the special element and
+  // `svelte/no-raw-special-elements` warns on it; `<svelte:window onresize=...>` is the v5 spelling, and it points
+  // at the same `checkIsAbsolute` this component already runs on navigation and on mount.
   afterNavigate(checkIsAbsolute);
   onMount(checkIsAbsolute);
 
@@ -51,7 +54,7 @@
   });
 </script>
 
-<window onresize={checkIsAbsolute}></window>
+<svelte:window onresize={checkIsAbsolute} />
 
 <section
   class="w-sidebar"

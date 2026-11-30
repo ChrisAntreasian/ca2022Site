@@ -17,7 +17,10 @@ editor page view from re-stamping a draft it did not change (fact 13), and `T17`
 `playwright.config.ts` a `testDir`, both authorized by the user on 2026-11-28. `T18` rewrote
 facts 3, 4, 5 and the summary sentence below against a same-session read-only inventory, and recorded the two things a
 git-only reader cannot see - the false sentence in `547c34f`'s message and the gitignore that hides the handoff
-ledgers, now fact 17. **`T10` is still
+ledgers, now fact 17. `T19` (authored 2026-11-30, **not run**) is the card that puts the first file in
+`test/e2e/`: the editor gate driven in a real browser, the one chain a unit suite cannot reach. The same session
+fixed the five held lint warnings (fact 16), repaired the seven legacy snapshots (fact 18) and reshaped
+`npm test` (fact 15). **`T10` is still
 the closeout and still runs first** — its report outranks these cards' prose. What facts 3, 4 and 5 carry now is a
 `T18` measurement of 2026-11-29, not `T10`'s 2026-11-28 one: `dev-data/` **17 objects / 471.7 kB** (7 draft, 7 live,
 3 `history/draft`, **0 objects under 200 B** - the "2 of them 74-byte probe drafts" `T10` quoted are not in the bucket,
@@ -209,7 +212,8 @@ copies), 78 walked` still match, so nothing moved on either side and the confirm
     too: a refused save carries the editor's text in `fail`'s `values` inside the page payload rather than in the rendered
     inputs, and a `?restored=` page renders **no** status text in server HTML while carrying `"Restore complete"` or
     `"Nothing restored"` in the payload. Only a browser sees any of it.
-15. **`npm test` is `playwright test`, and it now searches its own directory - which is empty.** It used to
+15. **`npm test` is the suite that passes; `npm run test:e2e` is `playwright test`, and Playwright's own
+    directory is still empty.** It used to
     supply only `webServer: { command: "npm run build && npm run preview", port: 4173 }` - no `testDir`, no
     `testMatch` - so Playwright searched from the repo root, loaded the vitest suites in `test/**/*.test.ts` as
     Playwright specs and died on them: "Vitest mocker was not initialized in this environment.
@@ -220,10 +224,17 @@ copies), 78 walked` still match, so nothing moved on either side and the confirm
     all**. The "16 specs in `test/e2e/`" this fact used to quote was wrong in the direction of existence:
     `test/e2e/` is not a directory, `git ls-files` finds no `*.spec.ts` anywhere, and
     `find test src -name "*.spec.ts"` returns nothing. What got fixed is the runner's search, not a suite: the
-    vitest-mocker failure is unreachable from a Playwright run, `package.json` has no separate `test:e2e` script,
+    vitest-mocker failure is unreachable from a Playwright run, `package.json` had no separate `test:e2e` script,
     and the restore click-throughs T6/T7/T8 wrote about are still covered only by the jsdom/happy-dom suites
     (`test/lib/poems-restore-ui.test.ts`, `test/lib/editor-restore-rollout.test.ts`,
-    `test/lib/editor-whole-record-restore.test.ts`), which do run.
+    `test/lib/editor-whole-record-restore.test.ts`), which do run. That last half-sentence is what `npm test`
+    means now, because the scripts changed on 2026-11-30 on the user's words "i would like npm test to mean the
+    green thing": `package.json` reads `test: "vitest run"`, `test:unit: "vitest run"`,
+    `test:e2e: "playwright test"`, and both new commands were measured on this machine on the same tree - `npm test`
+    exits 0 with 72 files / 1119 tests, `npm run test:e2e` exits 1 on "Error: No tests found" (measured again the
+    same way on 2026-11-30, and it is the exit code that made `npm test` look red while every unit suite was
+    passing next to it). CI needed no edit for this: `.github/workflows/ci.yml` runs `npm run test:unit`, the same
+    vitest invocation either way. Card `T19` is what puts a file in that empty directory.
 
     `testMatch` is `*.e2e.ts` rather than `*.spec.ts` because `vitest.config.ts` includes
     `test/**{test,spec}.{js,ts}` and would collect a `.spec.ts` sitting in `test/e2e/` into the vitest run as
@@ -276,17 +287,54 @@ request carries no unlocked editor_session cookie. Visit /_editor/unlock and pos
     `$bindable()` filled by `bind:` on `<Header>`/`<Footer>` and carried to pages through layout context, which is
     not what the rule thinks they are), the deprecated `<window onresize=...>` at `Article/Shell.svelte:54`, the
     children snippet at `editing/HistoryDialog.svelte:172` (the file card `T12` owns), and `logo: any` at
-    `_modules/Header.svelte:11`, whose real type lives in `src/routes/+layout.server.ts:26`; and **68 switched
+    `_modules/Header.svelte:11`, whose real type lives in `src/routes/+layout.server.ts:26` - **all five were fixed
+    in source on 2026-11-30, the four carve-outs are gone from `eslint.config.js`, and what each one took is the
+    paragraph that starts "What the five held warnings took" below**; and **68 switched
     off** as three repo-scale rules whose every site needs a source rewrite this card map refuses -
     `svelte/no-navigation-without-resolve` 51 sites in 25 files (including `src/lib/history.ts:26`, which is a
     `.ts` file the rule reached), `svelte/require-each-key` 10 sites (6 of them the editor entry lists),
     `svelte/prefer-writable-derived` 7 sites (including the `isDirty` seam of `editing/core/EditorShell.svelte` that
     `T16` names as finished work). Each carries a measured comment in `eslint.config.js`, and AGENTS quotes them so
-    a later card can pick the debt up rather than rediscover it. As of 2026-11-29 `npx eslint .` reports **0 errors
-    / 5 warnings**, `npx prettier --check .` is clean (it was clean before `T17` too, and on the same tree),
+    a later card can pick the debt up rather than rediscover it. As of 2026-11-30 `npx eslint .` reports **0 errors
+    / 0 warnings**, `npx prettier --check .` is clean (it was clean before `T17` too, and on the same tree),
     `npx svelte-check --tsconfig ./tsconfig.json` reports 0 errors / 0 warnings and needs up to ~3 minutes cold
-    (~747ms warm), `npm run check:encoding` passes, and `npm run check:encoding:all` reports **7** mojibake hits,\n all of them in `src/data/history/poems/*.json` legacy snapshots (gitignored), left by a 2023 copy run
-    (re-counted 2026-11-29: still 7, same seven files).
+    (~747ms warm), and both encoding checks pass - fact 18 records what did it.
+
+    **What the five held warnings took** (2026-11-30, the user's words: "and i think the held lint warnings should
+    be fixed"). `src/routes/+layout.svelte`: `headerHeight` and `footerHeight` are `$state` locals written by
+    `bind:clientHeight` on `<Header>`/`<Footer>` and handed to pages through the `contextHeightKey` context, which
+    is what they always were - taking them out of `interface Props` is what satisfies
+    `svelte/valid-prop-names-in-kit-pages`, and no binding changed. `Article/Shell.svelte`:
+    `<window onresize=...>` became `<svelte:window onresize=...>`, same handler, same component. There the v5
+    spelling is legal markup; the `//`-style explanation lives in the component's `<script>`, because Svelte does
+    not let a JS comment sit in its markup. `editing/HistoryDialog.svelte`: the `{#snippet children()}` wrapper
+    around the restore dialog's body is gone - `UnsavedChangesDialog`'s own `children?: Snippet` renders the same
+    nodes either way - which is what `svelte/no-useless-children-snippet` had been asking for; 34 substantive
+    lines, 236 with the re-indent Prettier had to do afterwards, verified with `git diff -w`.
+    `_modules/Header.svelte` needed a type, not a rewrite: `src/routes/+layout.server.ts` declared its own
+    `LayoutFile` with `attributes.image: string`, while `src/lib/editing/resources/layout/layout.ts`'s
+    `layoutFileC` and the served JSON both hold the media envelope `safeImageString` consumes - measured against
+    the tracked `src/data/live/layout.json`, whose `data.data[0].attributes.image` is
+    `{data:{id,attributes:{name,alternativeText,caption,width,height,formats:{thumbnail:{…}},url,…}}}`. Typing
+    that load's `image` as `StrapiImageData` (`#lib/typing/art.ts:41`, the type `#lib/image.ts:4`'s
+    `safeImageString` wants) let
+    `logo: any` become `logo: StrapiImageData` and `@typescript-eslint/no-explicit-any` stay on repo-wide. One trap
+    for anyone who types a route load: `svelte-check` reads the generated copies in
+    `.svelte-kit/types/src/routes/proxy+*.ts`, and only `npm run dev`, `npm run build` or `npx svelte-kit sync`
+    rewrites them - a stale copy made this correct change look like a type error in `+layout.svelte` until
+    `npx svelte-kit sync` ran. After the five fixes: `npx eslint .` 0 / 0, prettier clean, svelte-check 0 / 0, and
+    the full suite 72 files / 1119 tests, twice, run alone. One earlier full-suite run reported 1 failed test of
+    1119 and was never reproduced - the only difference between it and the two clean runs is that it started beside
+    a concurrent `svelte-check`, so run the suite alone, not in parallel with a typecheck.
+
+    A targeted run has a trap of its own worth knowing before a card map quotes a number from one: vitest 5.1.0
+    treats its positional arguments as substring filters over the include pattern, not as a list of files. Naming
+    ten existing paths on 2026-11-30 collected **8 files / 183 tests** - two of the ten names matched nothing extra
+    and the arithmetic is vitest's, not the shell's - while naming thirteen existing paths collected thirteen. A
+    command that names a file no longer in the tree reports "no files matched" quietly rather than failing, so a
+    card map quoting "N files / M tests" for a targeted set is only as accurate as the file list it was handed.
+    Re-measure the list with `ls`/`find` before re-running a card's own targeted command, and quote what vitest
+    collected rather than how many paths you typed.
 
 17. **What a git-only reader cannot see about the bucket runs** (written by `T18`, 2026-11-29, on `T18`'s own commit -
     the newest commit on this branch as of this writing, and the only durable record of what `T18` measured).
@@ -312,6 +360,57 @@ docs/handoffs/PROGRESS.md` proves it), and `git log --all -- docs/handoffs` retu
       exactly the way (a) describes.** Any session that quotes a bucket number out of a commit message instead of out of
       `scripts/s3-inventory.mjs` is repeating `T15`'s mistake.
 
+18. **The seven legacy mojibake snapshots were repaired, not deleted** (2026-11-30; the user's words: "the
+    mojibake hit legacy history files are throwaway scratch, we won't lose anything"). Seven gitignored files in
+    `src/data/history/poems/` - timestamps `1790009914000`, `1790024392671`, `1790024422004`, `1790024456406`,
+    `1790024466627`, `1790024499465`, `1790024522451` - each held one pattern from `scripts/check-mojibake.mjs`
+    (its `PATTERNS[0]`, the triple U+00E2 U+20AC U+2122): the UTF-8 bytes of U+2019 read as Windows-1252 and
+    written back as UTF-8. Replacing that triple with the single character it decodes to is the exact inverse, so
+    a throwaway `scratch/` script (gitignored, never committed) did it: 564 hits across the seven files - 81 in
+    five of them, 80 and 79 in the two oldest versions - every file still parses as JSON with keys `name`,
+    `timestamp`, `data`, every file's re-mojibake round trip reports clean afterwards, and each shrank 474-486
+    bytes (`1790024522451.json`: 30,871 → 30,397). `npm run check:encoding:all` and `npm run check:encoding` both
+    pass now, so the repo's encoding gate no longer has to be told which noise to expect. Deleting the files was
+    considered and refused for one measured reason: `test/lib/upload-history-tiny.test.ts:285` pins the dry-run
+    closing line string `"(10 of them tiny scratch copies), 78 walked"` - the walked count is test-pinned evidence,
+    and the number a gate reports is part of what a card is allowed to claim. Nothing here touched the bucket: the
+    upload dry run against `data/` still closes with `0 would be uploaded, 67 already there, 11 refused (10 of them
+tiny scratch copies), 78 walked`, which also measures what the script decides on - existence, not byte
+    equality - so the repaired local copies and the 60 `data/history/legacy/…` objects are byte-different now, and
+    making the bucket agree would need `--apply`, which no session here has run. The seven's local-only standing is
+    git-visible already: `2ca29da` (2026-11-05) restored `scripts/check-mojibake.mjs` in a message that records
+    `check:encoding:all` exiting 1 while "flagging exactly 7 doubly-corrupted snapshots under
+    `src/data/history/poems/`", and that they "can never reach a deploy or fail CI" - which is the same conclusion
+    this fact reaches from `git check-ignore`, and the reason `T18`'s gate line could quote 7 hits as expected.
+
+19. **What a local `npm run build` needs is a Windows privilege, not a repo change** (measured 2026-11-30, on the
+    user's question "what would be needed to fix npm run build locally"). The build part is fine: `vite build`
+    reaches `Copying assets…` / `Generating serverless function…` and only then fails inside the adapter -
+    `Error: EPERM: operation not permitted, symlink '![-]\catchall.func' -> …\.vercel\output\functions\index.func`
+    at `node_modules/@sveltejs/adapter-vercel/index.js:316` (adapter-vercel 7.0.2), which is how that adapter maps
+    every dynamic route onto one catchall function. Why this machine says no, measured four ways: `whoami /priv`
+    lists no `SeCreateSymbolicLinkPrivilege`; `whoami /priv` names the integrity level as Medium Mandatory Level;
+    `BUILTIN\Administrators` is present but marked "Group used for deny only", and
+    `IsInRole(Administrator)` reports False - an admin account, not an elevated shell; and the registry key
+    `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock` returns no value, which is Developer Mode
+    switched off. `fs.symlinkSync` answers `EPERM` in this shell while `fs.linkSync` answers OK in the same
+    directory - hardlinks work, symlinks are the blocked thing. Reading the adapter's own `process.env` usage found
+    no escape hatch: only `VERCEL_SKEW_PROTECTION_ENABLED` and `VERCEL_DEPLOYMENT_ID`, neither of which turns the
+    symlinks off. Three ways out, all outside this repo and all needing something an agent here cannot grant: an
+    elevated (UAC-accepted) shell, which is where Windows puts the privilege - **not run here, so not measured**;
+    Developer Mode, which needs admin consent and usually a reboot; or Linux, and this laptop has Docker CLI 28.0.4
+    and a `docker-desktop` WSL distro but no running Linux engine (`docker info` dies on a missing
+    `//./pipe/dockerDesktopLinuxEngine`, `docker images` the same), so that path waits on the user starting
+    Docker Desktop. **A CI card for the build is not needed, because the CI already has it:**
+    `.github/workflows/ci.yml` carries a second job, `Production build (Linux)`, running `npm run build` on
+    `ubuntu-latest` - the workflow's own first commit `94d1733` ("gate every push with CI") wrote that job and its
+    "separate job rather than a step in `quality` … unprivileged Windows refuses it (EPERM)" comment in one go,
+    measured with `git log --oneline -S "fs.symlinkSync" -- .github/workflows/ci.yml`, and `2ca29da` later added
+    the encoding-check step above it. `ubuntu-latest` is the image Vercel itself builds on. What CI does not have
+    is a browser run, and `gh` is not installed on this laptop (`gh: command not found`), so whether a pushed
+    branch's CI is green is not readable from here - `git status -sb` and `git log origin/…` measure the push
+    (fact 17), not the run.
+
 ## Decisions already made — do not relitigate
 
 - **`CONTENT_LOCAL_MIRROR` (default on)**: in S3 mode every write also writes the matching local
@@ -335,7 +434,17 @@ docs/handoffs/PROGRESS.md` proves it), and `git log --all -- docs/handoffs` retu
   user's authorization of bucket writes, which is not an agent call to make.
 - The pull script maps the bucket's legacy tier onto the flat local legacy dir instead of 1:1, and says so
   (fact 12). Pulling 7 live objects out of `data/` into git-tracked `src/data/live/` is a content change to
-  review as a diff, and so is your call to make — not something a script decides for you.
+  review as a diff, and so is your call to make — not something a script decides for you. **Re-measured and kept
+  as decided on 2026-11-30**, on the user's authorization of the tier question: the dry run against `data/` plans
+  0 with 81 skipped-existing and 0 skipped-bad, the dry run against `dev-data/` plans 1 with 16 skipped-existing
+  and 676 B, and the 60 `data/history/legacy/…` objects matching the flat local tree is what that remap buys -
+  the alternative, a 1:1 copy, would park every one of them behind a local content key called `legacy` no read
+  opens. `scripts/pull-content.mjs` was not touched by this session either.
+- **The first Playwright spec is the editor gate, not a page smoke test** (card `T19`, authored 2026-11-30): the
+  jsdom/happy-dom suites already prove what a browser would be asked to prove about content rendering, and the one
+  thing no unit suite reaches is the `editor_session` cookie chain - `/_editor/unlock` posting `editKey`,
+  `+layout.server.ts` deciding `editorEnabled`, `<Header>` rendering the Edit link or not. Do not grow a page-smoke
+  suite sideways out of that decision.
 - **Exactly one npm dependency has been added, and it is dev-only: `eslint-plugin-svelte` 3.24.1**, pinned exact,
   added by `T17` on the user's own words ("3) i allow the eslint-plugin-svelte, if you can get the playwright tests
   working thats fine too."). Its peer range (`eslint ^8.57.1 || ^9.0.0 || ^10.0.0`,
@@ -353,8 +462,10 @@ docs/handoffs/PROGRESS.md` proves it), and `git log --all -- docs/handoffs` retu
 - Pipe every command through `head`/`tail`. Use `rg`, not `grep -r`. Use `git diff --stat` or a
   pathspec, never bare `git diff`.
 - `npx svelte-check --tsconfig ./tsconfig.json | tail -5` once, at the end.
-- Never `npm run build` here: `adapter-vercel` uses symlinks and Windows without Developer Mode dies
-  with `EPERM`. Run tests with `npx vitest run` only.
+- Never `npm run build` here **from a non-elevated shell**: `adapter-vercel` 7.0.2 calls `fs.symlinkSync` at
+  `index.js:316` and this laptop's token has no symlink privilege (fact 19 measures which privileges it has). Run
+  tests with `npx vitest run` / `npm test` (same thing since 2026-11-30), and read fact 19 before deciding a build
+  blocker is the repo's fault - CI's `build` job is where a build gets verified.
 - Do not PUT/DELETE in the bucket unless the card authorizes it; read probes are always fine.
 - New tests go in a **new file** when the nearest existing test file is over ~450 lines.
 - If you sense your context running out: stop, write your state to `docs/handoffs/PROGRESS.md`, say

@@ -102,46 +102,21 @@ export default [
       "svelte/prefer-writable-derived": "off",
     },
   },
-  {
-    // Four rules with one or two real sites each are kept on as warnings instead of off, so a new violation
-    // in the same file still shows up and the existing one stays named where a reader can argue with it.
-    // `npx eslint .` exits 0 on warnings, so these do not break AGENTS.md's finish-every-card gate.
-    files: ["src/routes/+layout.svelte"],
-    rules: {
-      // 2 sites, lines 22-23: `headerHeight` and `footerHeight` are `$bindable()` in the root layout and get
-      // their value from `bind:` on `<Header>`/`<Footer>` (lines 43, 48), then reach pages through the layout
-      // context (lines 33-34). The rule reads them as Kit route components receiving props from Kit, which is
-      // not how this app uses them; re-typing the height chain is a layout card.
-      "svelte/valid-prop-names-in-kit-pages": "warn",
-    },
-  },
-  {
-    files: ["src/lib/Article/Shell.svelte"],
-    rules: {
-      // 1 site, line 53: `<window onresize={checkIsAbsolute}>`, special-element syntax Svelte 5 deprecated in
-      // favour of `<svelte:window>`. The component is the sidebar shell the web-experience / quintuplapus /
-      // souljuicer pages render; swapping a deprecated element for its replacement changes resize behaviour in
-      // three content pages and belongs on a card that can see them render.
-      "svelte/no-raw-special-elements": "warn",
-    },
-  },
-  {
-    files: ["src/lib/editing/HistoryDialog.svelte"],
-    rules: {
-      // 1 site, line 172: a `{:snippet children()}` wrapping the body of the restore confirm dialog (line 165
-      // `<UnsavedChangesDialog …>`). Removing the explicit snippet changes how that component is called, and
-      // card T12 owns this file - it is where the "this saved version cannot be read" marker lands.
-      "svelte/no-useless-children-snippet": "warn",
-    },
-  },
-  {
-    files: ["src/routes/_modules/Header.svelte"],
-    rules: {
-      // 1 site, line 11: `logo: any` is the one hole in an otherwise typed props block. `logo` comes from
-      // `src/routes/+layout.server.ts:26` (`d.data[0].attributes.image`) into `safeImageString()`
-      // (`src/lib/image.ts:6`, which wants a `StrapiImageData`), so typing it here means typing the content
-      // data the load hands the layout - a content-typing card, and this rule is otherwise clean repo-wide.
-      "@typescript-eslint/no-explicit-any": "warn",
-    },
-  },
+  // Four per-file carve-outs used to sit here, one per rule, holding five warnings visible: 2 sites in
+  // `src/routes/+layout.svelte`, 1 in `src/lib/Article/Shell.svelte`, 1 in
+  // `src/lib/editing/HistoryDialog.svelte`, 1 in `src/routes/_modules/Header.svelte`. AGENTS.md fact 16 has
+  // the reasoning that made each one a carve-out. All five are now fixed in source (measured 2026-11-30):
+  // `npx eslint .` reports 0 errors and 0 warnings across the repo, and
+  // `npx svelte-check --tsconfig ./tsconfig.json` reports 0 errors and 0 warnings. A new violation of any of
+  // the four rules now behaves the way eslint-plugin-svelte configures it, with no file exempted.
+  //
+  // The `logo: any` one needed a type fix, not a component rewrite: `src/routes/+layout.server.ts` declared
+  // its own `LayoutFile` with `attributes.image: string`, while the editor resource
+  // `src/lib/editing/resources/layout/layout.ts` (`layoutFileC`) and the served JSON both hold the full Strapi
+  // media envelope `safeImageString()` consumes. That is why the props block said `any`.
+  //
+  // A measured gotcha for whoever types a route load next: `npx svelte-check` reads the generated proxy
+  // copies in `.svelte-kit/types/src/routes/proxy+*.ts`, and only `npm run dev`, `npm run build` or
+  // `npx svelte-kit sync` rewrite them. A stale copy made a correct `+layout.server.ts` type change look like
+  // a type error in `+layout.svelte` until `npx svelte-kit sync` ran. Run it after touching a load signature.
 ];
