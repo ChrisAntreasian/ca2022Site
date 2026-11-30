@@ -7,25 +7,26 @@ listed there as done must not be re-run. Verified 2026-11-22; refresh this file 
 being true.
 
 Cards `T11`-`T18` are follow-ons written 2026-11-28, after `T10` was reached (`T16` by the closeout itself, from fact 13
-below; `T18` written 2026-11-29 by `T17`'s closing session at the user's ask, and **not run yet**): `T11` guards a `?/delete` and a
+below; `T18` written 2026-11-29 by `T17`'s closing session at the user's ask, and **run 2026-11-29: the stale 17 / 21 / 75
+numbers it was written to replace are gone from this file**): `T11` guards a `?/delete` and a
 `?/release` out of a draft the editor never saw (the two draft-writing actions `T9`'s 409 does not decide), `T12`
 names the saved versions a restore cannot read before an editor is asked to pick one, `T13` adds a tracked read-only
 `scripts/s3-inventory.mjs` probe, `T14` gates unreadable tiny history snapshots out of the backfill plan, and `T15`
 runs the applied steps (`--apply`) only with the user's authorization quoted in its own invocation, and `T16` stops an
 editor page view from re-stamping a draft it did not change (fact 13), and `T17` lints the `.svelte` files and gives
-`playwright.config.ts` a `testDir`, both authorized by the user on 2026-11-28. `T18` is the card that rewrites
-facts 3, 4, 5 and the summary sentence below against a same-session read-only inventory, and that records the two
-things a git-only reader cannot see - the false sentence in `547c34f`'s message and the gitignore that hides the
-handoff ledgers. **`T10` is still
-the closeout and still runs first** — its report outranks these cards' prose. Facts 3, 4 and 5 below were re-measured
-on 2026-11-28 by `T10`: the roots are `dev-data/` 17 objects (3 of them `history/draft/…`, 2 of them 74-byte probe
-drafts), `data/` 21 objects, and the local snapshot tree is 75 files with a 74-upload plan - **every one of those
-numbers is stale in the direction of growth, and `T18` is where they get rewritten rather than re-quoted**: on
-2026-11-29 `T17`'s closing session measured `dev-data/` at 17 objects / 471.7 kB (unchanged), `data/` at **81
-objects / 3096.7 kB, 60 of them `history/legacy/...`** - so fact 4's "no legacy tier" is false now - and the local
-snapshot tree at **78 files (61 flat + 17 tiered)**, not 75, because `T15`'s applied pull wrote three tiered copies
-on 2026-11-29 11:57 (fact 11 names them). Re-measure with `scripts/s3-inventory.mjs` before quoting any bucket
-number, and say which root each number came from. Facts 13-16 below are the
+`playwright.config.ts` a `testDir`, both authorized by the user on 2026-11-28. `T18` rewrote
+facts 3, 4, 5 and the summary sentence below against a same-session read-only inventory, and recorded the two things a
+git-only reader cannot see - the false sentence in `547c34f`'s message and the gitignore that hides the handoff
+ledgers, now fact 17. **`T10` is still
+the closeout and still runs first** — its report outranks these cards' prose. What facts 3, 4 and 5 carry now is a
+`T18` measurement of 2026-11-29, not `T10`'s 2026-11-28 one: `dev-data/` **17 objects / 471.7 kB** (7 draft, 7 live,
+3 `history/draft`, **0 objects under 200 B** - the "2 of them 74-byte probe drafts" `T10` quoted are not in the bucket,
+fact 3 says where that was measured), `data/` **81 objects / 3096.7 kB** (**60 of them `history/legacy/…`, written by
+`T15`'s applied backfill** - so "21 objects" and "no legacy tier" are gone), and the local snapshot tree at **78 files
+(61 flat + 17 tiered)**, `T15`'s applied pull having written three tiered copies on 2026-11-29 11:57 (fact 11 names
+them). Re-measure with `scripts/s3-inventory.mjs` before quoting any bucket number, and say which root each number
+came from - a run with `CONTENT_S3_PREFIX` set (`.env.local` sets it to `dev-data`) measures one root and nothing else,
+so pass `--prefix=data` when you want production's numbers. Facts 13-16 below are the
 click-through's findings, added by `T10`. `T13`'s probe and
 `T10`'s refresh are where those numbers get rewritten rather than re-quoted.
 
@@ -49,30 +50,57 @@ click-through's findings, added by `T10`. `T13`'s probe and
    landed in `7698f07`) overrides that root for the app so a dev run can be pointed at `dev-data`; it must be
    one lowercase path segment. `scripts/seed-s3.mjs` reads the same variable, so a seed cannot disagree with
    the app, and `scripts/upload-history.mjs` (T3, `1923d8e`) reads it too - with `--prefix=<root>` as an
-   override - so a backfill cannot quietly pick a root the app would not use. The bucket now holds two roots: `data/` (21 objects, production's, and 0 of them touched by the
-   dev seed) and `dev-data/` (17 objects on 2026-11-28: draft + live for all seven keys, seeded 2026-11-22, plus three
-   `history/draft/…` copies, two of them 74-byte scratch). `.env.local` sets `CONTENT_S3_PREFIX=dev-data`, so a
+   override - so a backfill cannot quietly pick a root the app would not use. The bucket now holds two roots, both
+   measured by `T18` on 2026-11-29 (fact 4 carries the probe's own output lines): `data/`, production's, is
+   **81 objects / 3096.7 kB** - 7 draft, 7 live, 7 `history/draft`, **60 `history/legacy`** - and `dev-data/` is
+   **17 objects / 471.7 kB** (draft + live for all seven keys, seeded 2026-11-22, plus 3 `history/draft` copies:
+   `layout/1686461314503.json` 2,951 B and `terms-of-service/1790467200000.json` plus `terms-of-service/1795887288700.json`
+   at 676 B each). `.env.local` sets `CONTENT_S3_PREFIX=dev-data`, so a
    dev-server edit lands under `dev-data/`; a deploy that sets nothing keeps reading `data/`. Neither root holds any
-   `history/live/` object.
-4. Bucket `ca2022s3` inventory (read-only probe, 2026-11-22): 21 objects under `data/` = 7 draft,
-   7 live, 7 history (all `data/history/draft/…`), **zero** `data/history/live/…`.
-   `GetBucketVersioning` → `AccessDenied` with this key; LIST/GET/PUT work. Prefix listing works
-   (`data/history/draft/poems/` returns exactly poems). Re-measured 2026-11-28 with both scripts' own read-only
-   halves: `dev-data/` = 17 objects (7 draft, 7 live, 3 `history/draft/…`, **0** `history/live/…`), of which two are
-   74-byte scratch (`dev-data/draft/poems.json` stamped 222 and `dev-data/history/draft/poems/400.json` stamped 400);
-   a pull dry run against that root plans 16 writes, skips 1 as byte-identical, and names 7 live-tier rows.
-   `data/` = 21 objects (7 draft, 7 live, 7 `history/draft/…`, none under 676 bytes, no legacy tier, no live-tier
-   history); a pull dry run plans 17 writes and skips 4 as byte-identical, 7 rows live.
-5. Local disk holds 75 snapshot files in **two layouts** (re-measured 2026-11-28 by `T10`): 61 in the legacy flat
-   layout `src/data/history/<name>/<ts>.json` (poems 31, web-experience 24, five singles), 14 in the tiered layout
-   `src/data/history/<scope>/<name>/<ts>.json` (13 draft, 1 live). The 61 legacy ones exist **only** on this
-   laptop; the production bucket holds only the 7 tiered draft copies. The backfill's dry run (2026-11-28, no
-   `--apply`, `npm run upload:history`) walks all 75 files and plans 74 uploads - 60 legacy, 13 draft, 1 live -
-   and reports 1 file it refuses: `src/data/history/about/1668876785081.json`, because `about` is not one of the
-   seven content keys. Against the production root 4 of the 74 are already byte-identical, so 70 would be new.
-   **10 of the 75 are unreadable scratch copies under 200 bytes**: six 38-byte `landing` drafts (stamped
-   1794499017683, 1794499017685, 1794524536985, 1795852338238, 1795852686288, 1795852699017), three 70-byte
-   `poems` copies (stamped 111, 222 and a `history/live/poems/222.json`) and a 65-byte `web-experience` copy stamped 333. They hold nothing a restore could read, and card `T14` gates them out of the plan.
+   `history/live/` object, **neither root holds one object under 200 bytes**, and neither root holds a 74-byte
+   `draft/poems.json` or a `history/draft/poems/400…` copy: `dev-data/draft/poems.json` is 30,193 B - the same size as
+   `data/live/poems.json` - and `dev-data/history/draft/poems/400.json` is not in the bucket at all, measured with
+   `node --env-file=.env.local scripts/delete-s3-object.mjs --prefix=dev-data --key=dev-data/history/draft/poems/400.json`
+   (dry run, no `--apply`), which reports `NOT THERE … nothing under dev-data/ carries that key`. Fact 4's 2026-11-28
+   sentence about "two 74-byte scratch" objects described **local** scratch - fact 5 lists 10 of them under
+   `src/data/history/` - not bucket objects, and neither root reproduced it on 2026-11-29.
+4. Bucket `ca2022s3` inventory (read-only probe `scripts/s3-inventory.mjs`; `T18` ran it twice in one session on
+   2026-11-29 and these are the script's own lines, not a re-quote):
+   - `node --env-file=.env.local scripts/s3-inventory.mjs` → `Root: dev-data/`, `17 objects, 471.7 kB total`, `draft: 7
+objects, 233.7 kB`, `live: 7 objects, 233.7 kB`, `history/draft: 3 objects, 4.2 kB, stamps 1686461314503 ..
+1795887288700`; with `--tiny` it adds `junk candidates: reported, not touched (0 under 200 B)`.
+   - `node --env-file=.env.local scripts/s3-inventory.mjs --prefix=data` → `Root: data/`, **`81 objects, 3096.7 kB
+total`**, `draft: 7 / 233.7 kB`, `live: 7 / 233.7 kB`, `history/draft: 7 / 233.7 kB`, **`history/legacy: 60
+objects, 2395.5 kB, stamps 1686461314503 .. 1793775110415`** - 61 bytes under `data/live/poems.json`'s size per
+     legacy copy on average, and the reason fact 4 used to say "no legacy tier".
+     `GetBucketVersioning` → `AccessDenied` with this key; LIST/GET/PUT work. Prefix listing works
+     (`data/history/draft/poems/` returns exactly poems). Neither root holds a `history/live/…` object. Pull dry runs
+     (read-only, `scripts/pull-content.mjs`, measured 2026-11-29): against `data/` it reports `planned 0, skipped-existing
+81, skipped-bad 0, live-tier writes 0, bytes 0 B` - every row is already on disk because `T15`'s applied pull landed
+     7 live + 60 legacy copies on 2026-11-29 11:57; against `dev-data/` (the root `.env.local` names) it reports `planned
+1, skipped-existing 16, skipped-bad 0, live-tier writes 0, bytes 676 B`. `data/`'s smallest object is 676 B and
+     `dev-data/`'s is 676 B, so nothing in either root is scratch.
+5. Local disk holds **78 snapshot files in two layouts** (`T18`'s count, 2026-11-29: `find src/data/history -name
+'*.json' | wc -l` = 78, `-mindepth 2 -maxdepth 2` = 61, `-mindepth 3` = 17): 61 in the legacy flat layout
+   `src/data/history/<name>/<ts>.json` (poems 31, web-experience 24, and **six** singles - `about`, `landing`, `layout`,
+   `terms-of-service`, `the-quintuplapus`, `the-souljuicer`, not the five this fact used to say), 17 in the tiered
+   layout `src/data/history/<scope>/<name>/<ts>.json` (**16 `draft` + 1 `live`**, up from `T10`'s 13 + 1 because
+   `T15`'s applied pull wrote `draft/poems/1793775110415.json` 30,193 B, `draft/web-experience/1790024094694.json`
+   53,666 B and `draft/terms-of-service/1790467200000.json` 676 B at 11:57 on 2026-11-29). `src/data/history/` is
+   gitignored and has never been tracked (fact 17), so `fsDataStore` is the only thing that reads the flat 61 and no
+   bucket read can see them: the production bucket holds the tiered copies, `data/history/draft/…` 7 and
+   `data/history/legacy/…` 60. The backfill dry run against `data/` (`node --env-file=.env.local
+scripts/upload-history.mjs --prefix=data`, run by `T18` on 2026-11-29, no `--apply`) reports `Local snapshots
+walked: 78`, `Tiny snapshots (10 under 200 B): 10 reported and not uploaded, 0 named and planned`, `Planned uploads
+(67)`, `Dry run done. 0 would be uploaded, 67 already there, 11 refused (10 of them tiny scratch copies), 78
+walked` - the 11th refusal being `src/data/history/about/1668876785081.json`, because `about` is not one of the
+   seven content keys, and `0 would be uploaded / 67 already there` meaning `T15`'s applied run already put all 67 in
+   the bucket. **10 of the 78 are unreadable scratch copies under 200 bytes**, all of them tiered-local now (measured
+   with `find src/data/history -name '*.json' -size -200c -printf '%s %p\n'`): six 38-byte `draft/landing/…`
+   (1794499017683, 1794499017685, 1794524536985, 1795852338238, 1795852686288, 1795852699017), a 65-byte
+   `draft/web-experience/333.json`, three 70-byte `poems` copies (`draft/poems/111.json`, `draft/poems/222.json`,
+   `live/poems/222.json`). They hold nothing a restore could read, `T14`'s gate refuses all 10, and they are the only
+   scratch this repo has - the bucket has none (fact 3).
 6. `e500(msg)` is `error(500, msg)` from `@sveltejs/kit` 3.1.1. The thrown `HttpError` has keys
    `status` and `body` only — **no `message` property**. The text lives in `body.message`. Assert
    with `isHttpError`/`status`, or a bare `.rejects.toThrow()`; never
@@ -135,8 +163,9 @@ walked`. The tree moved on 2026-11-29 11:57 when `T15`'s live pull wrote three t
     into that test file's own comments first: the question asked of the user was which side to move - the
     harness, or `scripts/pull-content.mjs`' tier mapping - and the answer was "please proceed to the next
     step", which is why the harness moved and the script did not. A card may not decide that on its own, and
-    `scripts/pull-content.mjs` remains untouched. Fact 5's numbers are still stale and belong to `T18`, which
-    re-measures the bucket facts in one sweep. One more thing that test does not do silently: the dry run it
+    `scripts/pull-content.mjs` remains untouched, and `T18` confirmed the pins on 2026-11-29 against the very dry run
+    that test execs: `Local snapshots walked: 78`, `Planned uploads (67)`, `… 11 refused (10 of them tiny scratch
+copies), 78 walked` still match, so nothing moved on either side and the confirmation is a confirmation. One more thing that test does not do silently: the dry run it
     runs lists the bucket (`scripts/upload-history.mjs:515`) and GETs objects it plans to skip (`:536`), so AGENTS's
     "the dry run prints counts only" means writes nothing, not touches nothing - worth knowing before a session
     calls a dry run a bucket-free act.
@@ -258,6 +287,30 @@ request carries no unlocked editor_session cookie. Visit /_editor/unlock and pos
     `npx svelte-check --tsconfig ./tsconfig.json` reports 0 errors / 0 warnings and needs up to ~3 minutes cold
     (~747ms warm), `npm run check:encoding` passes, and `npm run check:encoding:all` reports **7** mojibake hits,\n all of them in `src/data/history/poems/*.json` legacy snapshots (gitignored), left by a 2023 copy run
     (re-counted 2026-11-29: still 7, same seven files).
+
+17. **What a git-only reader cannot see about the bucket runs** (written by `T18`, 2026-11-29, on `T18`'s own commit -
+    the newest commit on this branch as of this writing, and the only durable record of what `T18` measured).
+    (a) Commit `547c34f` ("chore(s3): the released copies in the bucket are on local disk and in git") carries,
+    verbatim, the parenthetical `(card T15 step A, committed separately with the backfill run)`. **Nothing was committed
+    separately with the backfill run.** `T15`'s run window is `73aa8bf` (the `T13` probe), `7d6a79f` (the `T14` gate),
+    `547c34f` and `66d51b6` - and `66d51b6`'s own message says "No bucket step was run by this session", because it ran
+    before them. `git log --all --oneline -i --grep=backfill` names only older `T13`-era work: `1923d8e` the dry-run
+    script, `bd30a7d` the store learning the legacy tier, `fe0ad1f` fact 5's dry-run note. `git show --name-only
+547c34f` shows exactly 7 `src/data/live/*.json` files and nothing else. The applied backfill - the 60
+    `data/history/legacy/…` objects fact 4 now measures - left no git-visible trace at all, and neither did the local
+    tree it copied from: `git log --all --oneline -- src/data/history` ends at `4a542dc unstage history`, so the 61 flat
+    copies and 17 tiered copies have been gitignored ever since they were deliberately unstaged. A later agent reading
+    git alone is told to look for a commit that is not there, and is told the local tree is evidence when it never was.
+    **This card does not fix `547c34f`: pushed history on a branch like this is not rewritten from a card.** Trust the
+    probe over the commit message.
+    (b) The run ledgers AGENTS.md tells you to read - `docs/handoffs/PROGRESS.md` and `docs/handoffs/AUTHORIZATIONS.md`
+    - are **gitignored** (`.gitignore:10` is `/docs`, and it predates this branch; `git check-ignore -v
+docs/handoffs/PROGRESS.md` proves it), and `git log --all -- docs/handoffs` returns empty: they have never been
+      tracked on any branch. The user decided on 2026-11-29 they stay ignored ("it should be ignored if that is the
+      current convention"), so un-ignoring them needs its own quoted authorization. **The consequence is the fact: git
+      history on this branch is the only durable record the bucket runs have, and one of those messages is false in
+      exactly the way (a) describes.** Any session that quotes a bucket number out of a commit message instead of out of
+      `scripts/s3-inventory.mjs` is repeating `T15`'s mistake.
 
 ## Decisions already made — do not relitigate
 
