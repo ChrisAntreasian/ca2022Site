@@ -511,17 +511,47 @@ tiny scratch copies), 78 walked`, which also measures what the script decides on
     `find src/data/history -name '*.json' | wc -l` still 78 - so **a passing run does not write into the local
     data tree at all**, and a card that must count filed copies can trust fact 5's inventory while the suite is green.
 
-    **A targeted run is an order, not a list of files.** `vitest.config.ts` runs `isolate: false` on a thread pool, so
-    several files share one worker's module graph and a `vi.doMock` registered at some file's module scope outlives
-    that file. Five attempts at the same named file sets with `--no-file-parallelism` landed failures on a different
-    file every time - 3 in `test/lib/dataStore.mirror.test.ts`, 35 across `test/lib/dataStore.s3.test.ts`, 39 across
-    two upload-history files - and the pair `npx vitest run --no-file-parallelism test/lib/dataStore.mirror.test.ts
-test/lib/dataStore.s3.test.ts` fails 3 of 64 by itself, which is a pre-existing hazard between those two files,
-    not new work. A control run that dropped `T16`'s file from the same command failed identically, which is what
-    proved the new file innocent; and it taught the lesson anyway: `editor-view-baseline.test.ts` re-registers its
-    `$app/env/private` and `#lib/s3` mocks inside `beforeEach` behind `vi.resetModules()` and unmocks both in
-    `afterEach`, which is the convention every other mocking file in this repo follows and the reason `isolate: false`
-    is safe at all. Quote suite totals from `npm test`; treat a targeted number as a measurement of one ordering.
+    **A targeted run is an order, not a list of files.** `vitest.config.ts:18-32` runs `isolate: false` on a thread
+    pool, so several files share one worker's module graph - and a run named by file list fails differently depending on
+    which order those files land in. Five attempts at named file sets on 2026-11-30 put the failures on a different file
+    each time (3, 35 and 39 depending on the set), and a control run that dropped `T16`'s new file from the same command
+    failed identically, which is what proved the new file innocent. Quote suite totals from `npm test`; treat a targeted
+    number as a measurement of one ordering.
+
+    **What that paragraph used to claim as the mechanism is retired, and `T20` is the card that has to finish the
+    thought.** This fact used to read that a `vi.mock`/`vi.doMock` registered at one file's module scope "outlives that
+    file" and reaches the next one, and that `editor-view-baseline.test.ts`'s re-mock-then-unmock pattern is "the
+    convention every other mocking file in this repo follows and the reason `isolate: false` is safe at all". Two
+    probes on 2026-11-30 say otherwise. A temporary `test/zz-t20-probe.test.ts` - written, run and deleted by the same
+    session, never committed - asked what a neighbour actually receives, in five positions: probe alone, probe after
+    `test/lib/dataStore.mirror.test.ts`, probe before it, probe after `test/lib/dataStore.s3.test.ts`, and probe after
+    both dataStore files in one worker. In every position `#lib/s3` arrived **unmocked** (`vi.isMockFunction(initS3)`
+    answers false against the real `src/lib/s3.ts`), `$app/env/private` arrived with the same **14** real export keys
+    (`AWS_ACCESS_KEY_ID`, `AWS_ACCESS_SECRET`, `AWS_BUCKET`, `AWS_REGION`, `CONTENT_LIVE_SOURCE`, `CONTENT_LOCAL_MIRROR`,
+    `CONTENT_S3_PREFIX`, `EDITOR_EDIT_KEY`, `EDITOR_SESSION_SECRET`, `ENABLE_CONTENT_EDITOR` and the four `VITE_…`
+    names), and `process.cwd()` had been restored to the repository root. What does break is the pair's **own**
+    fixtures: with `--no-file-parallelism` those two files fail **3 of 64** in one attempt and **32 of 64** in another, 32
+    again under `--pool=forks` and 3 in an earlier attempt under that flag, so neither pool exempts it and neither count
+    is stable; the 32-failure run lands on `dataStore.s3.test.ts`'s own `key layout`, `prefix isolation`, `readFile`,
+    `release` and `seedFromBundledData` suites with messages like "expected 2000 to be 400" and "expected [] to deeply
+    equal [data/draft/landing.json, data/live/landing.json]", and the 3-failure run lands on
+    `test/lib/dataStore.mirror.test.ts`'s `CONTENT_LOCAL_MIRROR` suites. Run in the default separate-worker mode the
+    same pair is green: 2 files / 64 tests / 0 failed / 1.36s. The two files that break themselves are the pair's own
+    module-scope state - `test/lib/dataStore.s3.test.ts` mocks only `#lib/s3`, at `:167`, through an **`async`**
+    factory, and its `let harness = makeFakeS3({})` at `:134` is re-assigned by `makeStore` at `:184-190`, while the
+    `readFile` suite's bundled fallback reads `./src/data/...` relative to the process cwd.
+
+    **Mock hygiene counts, measured 2026-11-30, replace the convention claim.** **28** test files call
+    `vi.mock`/`vi.doMock` at module scope, **26** call `vi.resetModules()`, and **13 mock modules and never call
+    `vi.resetModules()`** - `analytics`, `analytics-simple`, `api`, `build`, `dataStore`, `dataStore.mirror`,
+    `dataStore.s3`, `editor-restore-rollout`, `editor-whole-record-restore`, `file`, `Gallary/Gallery`, `pull-content`,
+    `upload-history`. `editor-view-baseline.test.ts` is therefore the **only** file that re-registers its mocks in
+    `beforeEach` (`vi.doMock` at `:335`) and unmocks in `afterEach` (`vi.doUnmock` at `:351`), and
+    `vitest.config.ts:29-30` states the convention the counts do not find. Three files mock `"$app/env/private"` at
+    module scope - `content-outage`, `content-tiers`, `dataStore.mirror:49` - and no file anywhere mocks it through a
+    computed specifier: `grep -rn 'PRIVATE_ENV_PATH' test/ src/env.ts` answers 0 hits and `grep -rn '$$env' src test`
+    answers 0 hits, which retires the "two spellings of one specifier" story a card carried on 2026-11-30 and is the
+    reason `T20`'s own facts were rewritten the day it was authored. Card `T20` is authored, not run.
 
     **The damage git cannot see, and the rule that catches it.** Two failing-combo runs put 22 extra copies under
     `src/data/history/` with fake 38-byte payloads while `git status` reported a clean tree - `draft/` and `history/`
