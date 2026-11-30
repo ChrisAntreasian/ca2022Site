@@ -12,9 +12,10 @@ numbers it was written to replace are gone from this file**): `T11` guards a `?/
 `?/release` out of a draft the editor never saw (the two draft-writing actions `T9`'s 409 does not decide), `T12`
 names the saved versions a restore cannot read before an editor is asked to pick one, `T13` adds a tracked read-only
 `scripts/s3-inventory.mjs` probe, `T14` gates unreadable tiny history snapshots out of the backfill plan, and `T15`
-runs the applied steps (`--apply`) only with the user's authorization quoted in its own invocation, and `T16` stops an
-editor page view from re-stamping a draft it did not change (fact 13), and `T17` lints the `.svelte` files and gives
-`playwright.config.ts` a `testDir`, both authorized by the user on 2026-11-28. `T18` rewrote
+runs the applied steps (`--apply`) only with the user's authorization quoted in its own invocation, and `T16` (ran 2026-11-30) turned out to be a card whose premise its own measurement refuted - no editor page view
+re-stamps anything, and fact 13 now says so with `test/lib/editor-view-baseline.test.ts` pinning it; no source file
+changed in that run, and fact 20 records what the same session broke and repaired in the gitignored data tree.
+`T17` lints the `.svelte` files and gives `playwright.config.ts` a `testDir`, both authorized by the user on 2026-11-28. `T18` rewrote
 facts 3, 4, 5 and the summary sentence below against a same-session read-only inventory, and recorded the two things a
 git-only reader cannot see - the false sentence in `547c34f`'s message and the gitignore that hides the handoff
 ledgers, now fact 17. `T19` (authored 2026-11-30, **not run**) is the card that puts the first file in
@@ -188,14 +189,35 @@ copies), 78 walked` still match, so nothing moved on either side and the confirm
     git-tracked; `--overwrite` replaces an existing local file only when named, and is refused without
     `--apply`. Neither script has ever been run with `--apply`.
 
-13. **A page view is a write, and the editor routes have no bundled fallback.**
-    `src/routes/poems/edit/[...pid]/+page.server.ts:354-357` runs `readPoemsFile()` and then
-    `ensurePoemsBaselineSnapshot(poemsFile)` **in `load`** - so opening an editor page files a baseline snapshot and
-    re-stamps the draft. Measured 2026-11-28 in a `--mode fsprobe` dev run (a scratch `.env.fsprobe.local` set
-    `CONTENT_LIVE_SOURCE=fs`; Vite loads a mode-named local file before `.env.local`, so a scratch file switches a dev
-    run to the local store without touching the real env file): the poems draft stamp moved from the seeded
-    `1793775110415` to `1795888556651` with **no** `?/save` posted. Anything that refuses a save because the draft moved
-    has to assume the draft moves between two requests from one tab with nobody editing. Editor reads are also not
+13. **A view files a baseline copy only when that copy is missing, and no view re-stamps a draft.** (rewritten
+    2026-11-30 by card `T16`'s own run - the commit is named in the 2026-11-30 ledger entry, which fact 17 says is
+    git-ignored; the sentence it retires is quoted in full below, and `test/lib/editor-view-baseline.test.ts` is what
+    pins the new one - 6 tests, whole-record and entry-list keys.)
+    Seven `load` bodies file a baseline, and `T16` step 1 names them all: `landing/edit/[...sid]/+page.server.ts:383`,
+    `layout/edit/+page.server.ts:378`, `poems/edit/[...pid]/+page.server.ts:358`,
+    `terms-of-service/edit/+page.server.ts:374`, `the-quintuplapus/edit/[...aid]/+page.server.ts:362`,
+    `the-souljuicer/edit/[...aid]/+page.server.ts:356`, `web-experience/edit/[...wid]/+page.server.ts:382`. Each calls
+    a `store.ensureBaselineSnapshot`, and `src/lib/editing/core/store.server.ts:74-77` routes it to
+    `saveSnapshot(…, { copyIfMissing: true })` keyed to the draft record's **own** number: when a copy already sits
+    under that number the load writes nothing at all, and in no case does the load touch the draft record. `timestamp` changes only on a
+    write that changes the record - a save, a restore, a delete, a release.
+    **The retired sentence, and where `T10`'s measurement went wrong.** Until 2026-11-30 this fact read "opening an
+    editor page files a baseline snapshot **and re-stamps the draft**", resting on `T10`'s 2026-11-28 `--mode fsprobe`
+    run (`scratch/t10-accepted.clickthrough.ts`; a scratch `.env.fsprobe.local` set `CONTENT_LIVE_SOURCE=fs`, and Vite
+    loads a mode-named local file before `.env.local`, so a scratch file switches a dev run to the local store without
+    touching the real env file) where the poems draft stamp moved from the seeded `1793775110415` to `1795888556651`
+    with **no** `?/save` posted. That probe's own report names its writer for it: the only poems writes the run made
+    were a restore-panel load and `303 ?restored=1795888556651&entry=1&scope=draft`. A restore re-stamps, on purpose
+    (fact 9), and that is what the guard is for; a view does not. What the retired sentence was reaching for - "a save
+    refused because the draft moved must assume the draft moves between two requests with nobody editing" - is the part
+    `T16`'s Design 3 needed, and it measured both keys it claimed: `terms-of-service` (whole-record) and `poems`
+    (entry-list), each opened twice through its own route load with no save, stamps `1790467200000` and
+    `1793775110415` unchanged across both loads, payloads byte-identical, and no history copy filed either time
+    because the copies at those two numbers already exist in fact 5's 17-file tiered inventory. The same sequence on a
+    dev run (`scratch/t16-two-tab.clickthrough.ts`, `--mode fsprobe`, one cookie jar, tab A then tab B then tab A's
+    save) answered `303 ?saved=1` for terms and `303 POST /poems/edit/1?/save` in the vite log - tab A **saves
+    cleanly**, so `draftConflictMessage`'s "something else saved while this page was open" is accurate as written,
+    `T16` step 5's message change is not needed on any key, and no message text changed. Editor reads are also not
     fallback-backed: with no draft record the poems editor page returns 500 from `src/lib/editing/core/store.server.ts:61`
     (`ENOENT ... src/data/draft/poems.json`, thrown at `+page.server.ts:357`) - `content.server.ts`'s `fallbacksFor()`
     covers published reads, not editor drafts. `scratch/t10-seed-local-drafts.ts` is the local seed such a run needs
@@ -231,7 +253,8 @@ copies), 78 walked` still match, so nothing moved on either side and the confirm
     means now, because the scripts changed on 2026-11-30 on the user's words "i would like npm test to mean the
     green thing": `package.json` reads `test: "vitest run"`, `test:unit: "vitest run"`,
     `test:e2e: "playwright test"`, and both new commands were measured on this machine on the same tree - `npm test`
-    exits 0 with 72 files / 1119 tests, `npm run test:e2e` exits 1 on "Error: No tests found" (measured again the
+    exits 0 with 72 files / 1119 tests (and 73 files / 1125 tests from 2026-11-30, the arithmetic being `T16`'s new
+    `test/lib/editor-view-baseline.test.ts` adding one file and six tests to those 1119), `npm run test:e2e` exits 1 on "Error: No tests found" (measured again the
     same way on 2026-11-30, and it is the exit code that made `npm test` look red while every unit suite was
     passing next to it). CI needed no edit for this: `.github/workflows/ci.yml` runs `npm run test:unit`, the same
     vitest invocation either way. Card `T19` is what puts a file in that empty directory.
@@ -421,6 +444,49 @@ tiny scratch copies), 78 walked`, which also measures what the script decides on
     is a browser run, and `gh` is not installed on this laptop (`gh: command not found`), so whether a pushed
     branch's CI is green is not readable from here - `git status -sb` and `git log origin/…` measure the push
     (fact 17), not the run.
+
+20. **A green suite is an ordering claim, and `git status` cannot see damage to `src/data/draft/` or
+    `src/data/history/`** (measured 2026-11-30 in `T16`'s session, which broke the local data tree with its own cleanup
+    loops and then repaired it - recorded here so no later session has to rediscover either half; `T16`'s run commit is
+    named in that date's ledger entry, and fact 17 explains why a git-only reader cannot see the ledger at all).
+
+    **The suite number a card may quote.** `npx vitest run` run alone with no filters: **73 files / 1125 tests /
+    0 failed / 11.05s** (2026-11-30). Before and after that run every file under `src/data/` was byte-identical - 100
+    files, 0 added, 0 deleted, 0 changed, the 85 draft+history files verified byte-identical against a `sha256` backup
+    taken immediately before the failing-combo probes that could have written into the tree,
+    `find src/data/history -name '*.json' | wc -l` still 78 - so **a passing run does not write into the local
+    data tree at all**, and a card that must count filed copies can trust fact 5's inventory while the suite is green.
+
+    **A targeted run is an order, not a list of files.** `vitest.config.ts` runs `isolate: false` on a thread pool, so
+    several files share one worker's module graph and a `vi.doMock` registered at some file's module scope outlives
+    that file. Five attempts at the same named file sets with `--no-file-parallelism` landed failures on a different
+    file every time - 3 in `test/lib/dataStore.mirror.test.ts`, 35 across `test/lib/dataStore.s3.test.ts`, 39 across
+    two upload-history files - and the pair `npx vitest run --no-file-parallelism test/lib/dataStore.mirror.test.ts
+test/lib/dataStore.s3.test.ts` fails 3 of 64 by itself, which is a pre-existing hazard between those two files,
+    not new work. A control run that dropped `T16`'s file from the same command failed identically, which is what
+    proved the new file innocent; and it taught the lesson anyway: `editor-view-baseline.test.ts` re-registers its
+    `$app/env/private` and `#lib/s3` mocks inside `beforeEach` behind `vi.resetModules()` and unmocks both in
+    `afterEach`, which is the convention every other mocking file in this repo follows and the reason `isolate: false`
+    is safe at all. Quote suite totals from `npm test`; treat a targeted number as a measurement of one ordering.
+
+    **The damage git cannot see, and the rule that catches it.** Two failing-combo runs put 22 extra copies under
+    `src/data/history/` with fake 38-byte payloads while `git status` reported a clean tree - `draft/` and `history/`
+    are both gitignored (fact 17). Worse came from this session's own cleanup: a `git show
+HEAD:src/data/draft/<key>.json > src/data/draft/<key>.json` redirect **truncated the `landing`, `poems` and
+    `web-experience` drafts to 0 bytes**, because HEAD tracks no drafts (HEAD holds 15 files under `src/data/` - the
+    seven `src/data/*.json` and seven `src/data/live/*.json`, plus `src/data/about.json` - and nothing at all under
+    `src/data/history/` or `src/data/draft/`). Three rules come out of it: never restore local data with a redirect
+    that assumes HEAD holds the file; measure a run against fact 5's inventory (`find src/data/history -name '*.json'
+| wc -l` = 78 = 61 flat + 17 tiered, and fact 5 pins all seven draft `timestamp`s and byte sizes) instead of
+    against `git status`; and take a byte backup of `src/data/draft` + `src/data/history` before running a combo that
+    can fail. The three truncated drafts were restored from the tiered copies filed at their own numbers -
+    `history/draft/landing/1686461314521.json` 19,744 B, `history/draft/poems/1793775110415.json` 30,193 B,
+    `history/draft/web-experience/1790024094694.json` 53,666 B - and the four scratch copies of fact 5's 10-copy list
+    (`draft/poems/111.json`, `draft/poems/222.json`, `draft/web-experience/333.json`, `live/poems/222.json`, sizes
+    70/70/65/70 B) were put back byte-identical from `scratch/t16-cleanup/`, which is where the moved copies are kept
+    (gitignored, so a later session can read what moved where). Re-measured after the repair: 78 = 61 flat + 17 tiered
+    (16 draft + 1 live), seven drafts at the pinned stamps `1686461314521`, `1686461314503`, `1793775110415`,
+    `1790467200000`, `1686541284942`, `1686539745964`, `1790024094694`, and no bucket contact in any part of this run.
 
 ## Decisions already made — do not relitigate
 

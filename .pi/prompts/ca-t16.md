@@ -25,6 +25,32 @@ refusal text say what actually happened when something else cannot be fixed.
   version forever and nothing is pruned, and a version a restore replaces is filed **after** the restore writes. The
   view-time baseline is what makes a version exist before anyone saves.
 
+## Measured by this card's own run (2026-11-30) — the facts above are half false
+
+- Step 1 reproduces: seven editor `load` bodies call an `ensure*BaselineSnapshot` — `landing/edit/[...sid]/+page.server.ts:383`,
+  `layout/edit/+page.server.ts:378`, `poems/edit/[...pid]/+page.server.ts:358`, `terms-of-service/edit/+page.server.ts:374`,
+  `the-quintuplapus/edit/[...aid]/+page.server.ts:362`, `the-souljuicer/edit/[...aid]/+page.server.ts:356`,
+  `web-experience/edit/[...wid]/+page.server.ts:382` — and `src/lib/editing/core/store.server.ts:74-77` makes each one
+  a `saveSnapshot(…, { copyIfMissing: true })` history write keyed to the draft record's **own** number. It never
+  writes the draft record. So Design 2 is already implemented, and Design 1's re-stamp does not exist to remove.
+- Step 2's assertion held **before any change was made**, on both keys the card names: two loads with no save left
+  `terms-of-service` at `1790467200000` and `poems` at `1793775110415`, payloads byte-identical, no copy filed either
+  time (copies at those numbers already exist in AGENTS fact 5's 17-tiered inventory). Step 3 has nothing to change.
+- Step 4 measured against a dev server (`scratch/t16-two-tab.clickthrough.ts`, `--mode fsprobe`, one cookie jar): tab A
+  and tab B on `terms-of-service` left the draft at `1790467200000`, and tab A's save came back `303 ?saved=1` — saved,
+  not refused; poems behaved the same with its own stamp and `303 POST /poems/edit/1?/save` in the vite log. Step 5
+  never fired: `draftConflictMessage`'s "something else saved while this page was open" is accurate, so no message text
+  changed and no card step had to be traded for another.
+- Where the 2026-11-28 measurement went wrong: the move it records for poems (`1793775110415` → `1795888556651` with no
+  `?/save`) is the **restore** that probe its own report names — `303 ?restored=1795888556651&entry=1&scope=draft`. A
+  restore re-stamps on purpose; a view does not. The bullet above saying "a tab that merely loads the poems editor is
+  therefore a write that re-stamps the draft another tab was handed" is false, and AGENTS fact 13 is rewritten with
+  that sentence retired (2026-11-30), quoting it in full.
+- What this run did land: `test/lib/editor-view-baseline.test.ts` (6 tests — real payloads in a sandbox tree, first load
+  files the draft's own stamp, second load files nothing, only a save re-stamp files another copy, two views leave both
+  tabs able to save), the AGENTS fact 13 rewrite, a new AGENTS fact 20 recording the suite-ordering hazard and the
+  gitignored-tree damage this session hit and repaired, and no source file. Suite totals 73 files / 1125 tests.
+
 ## Design (already decided, do not redesign)
 
 1. **The baseline filing stays; the re-stamp goes.** A load may file a baseline snapshot of the draft it is showing.
