@@ -403,6 +403,51 @@ request carries no unlocked editor_session cookie. Visit /_editor/unlock and pos
       that needs a card it cannot find reads this file's card map and asks the user, because the ledger in
       `docs/handoffs/` is ignored too (that half is (b)).
 
+      (d) What a reader who only has the remote can see, measured 2026-11-30 after the user authorized the push
+      ("yes push"): `5bd6c5e..80443aa` then `80443aa..35a1bfc`, both to `feature/s3-json-data-store` on
+      `https://github.com/ChrisAntreasian/ca2022Site.git`. This sub-point exists because the numbers the
+      2026-11-30 session carried in its own context - from a handoff chain it never re-ran - describe nothing that
+      exists in this repository, and a card that quotes them instead of measuring would repeat a mistake this file
+      keeps making against itself:
+      - **The remote and this working tree are identical right now.** `git status -sb` prints no ahead/behind marker,
+        `git rev-list --left-right --count HEAD...origin/feature/s3-json-data-store` answers **0 0**, and
+        `git diff --stat HEAD origin/feature/s3-json-data-store` prints nothing at all. Both sides track **266**
+        files (`git ls-files | wc -l`, `git ls-tree -r HEAD --name-only | wc -l`, same number on the remote's tip),
+        **15** of them under `src/data/`: eight flat `src/data/*.json` - the seven a card edits plus `about.json` -
+        and seven `src/data/live/*.json`. Push history is readable in the remote-tracking ref's own log:
+        `git reflog show --date=iso origin/feature/s3-json-data-store` lists `bb5fc79` at 2026-11-29 22:54:10,
+        `91c6d2b` at 2026-11-30 00:58:49, `5bd6c5e` at 09:59:15, `80443aa` at 13:14:17 and `35a1bfc` at 13:23:40,
+        every entry marked `update by push`.
+      - **There is no `main` branch on this remote.** `git ls-remote origin` lists 19 `refs/heads/*` plus `HEAD`, and
+        `HEAD` matches `refs/heads/master`: `d7782f6`, "fix some bugs", 2026-11-04. `git rev-parse origin/main`
+        answers "unknown revision or path not in the working tree", so a sentence that reads like a HEAD-vs-`main`
+        divergence names no ref at all. `origin/master`'s tree is **199** files, **8** under `src/data/`, and
+        `git rev-list --left-right --count origin/master...HEAD` answers **0 57** - this branch is 57 commits ahead
+        of the remote's default branch and holds nothing that branch lacks. The other 18 remote branches carry
+        between 0 and 8 `src/data/` files each.
+      - **No remote ref holds one copy under `src/data/history/` or `src/data/draft/`.** Run
+        `git ls-tree -r <ref> --name-only` over all 19 branches and count those two prefixes: every answer is 0.
+        `923df83` ("Add owner-only content editing foundation", 2026-07-29) is the only commit that ever added
+        `src/data/history/<name>/<timestamp>.json` files - seven flat snapshots - and `4a542dc` ("unstage history",
+        2026-08-06, an ancestor of HEAD) deleted all seven, `7 files changed, 4404 deletions(-)`. So fact 5's tiered
+        tree - 17 tiered history copies, 61 flat, 16 tiered draft, 1 tiered live - and everything `T9`, `T10`, `T16`
+        and `T19` filed are local work in git-ignored form that git sees only if a card tracks it deliberately. Fact
+        5's own check needs re-running rather than quoting too: `git ls-files -i -c -u -- src/data` answers 0 today
+        but errors on this machine's git 2.47.1 unless `--exclude-standard` is added, without which it says
+        "fatal: ls-files --ignored needs some exclude pattern".
+      - **Four claims that session carried cannot be reproduced here, and no card should repeat them.** `77ed6d0`
+        (called a `github-actions` CI fix), `e902c44` and `d0e826c` (called `Codex` authorships, the second "repair
+        the tiered history store and seed its keys") return "fatal: Not a valid object name" to `git log` and "no" to
+        `git cat-file -e`; no local or remote ref contains them, and the reflog above never shows them as a value the
+        branch's remote-tracking ref ever held. The numbers that travelled with them - "121 files tracked by
+        `origin/feature/s3-json-data-store`, tiered copies and `src/data/draft/` included", "`origin/main` is 1935
+        ahead", "174 ahead / 1938 ahead of master's 199-file tree", "7328 files on `origin/main`", "`src/data/live/`
+        is 32 on main and 12 here", and a `git status -sb` reading of "ahead 11, behind 3" - match nothing here, and
+        repo-wide `grep -rn --exclude-dir=.git` finds those strings in no tracked file and no ignored file of this
+        working tree. The only place they appeared was a `scratch/` handoff draft the same session had just written
+        and had not yet appended to the ledger, and it was corrected by this measurement before it could be read as
+        history. That is what fact 15's rule means in practice.
+
 18. **The seven legacy mojibake snapshots were repaired, not deleted** (2026-11-30; the user's words: "the
     mojibake hit legacy history files are throwaway scratch, we won't lose anything"). Seven gitignored files in
     `src/data/history/poems/` - timestamps `1790009914000`, `1790024392671`, `1790024422004`, `1790024456406`,
