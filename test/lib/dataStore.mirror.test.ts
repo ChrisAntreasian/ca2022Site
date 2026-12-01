@@ -16,6 +16,7 @@ import {
 } from "#lib/dataStore.server";
 
 import { contentDataStore, isLocalMirrorEnabled } from "#lib/content.server";
+import { guardDataTree } from "./support/dataTree";
 
 /**
  * Characterization tests for the write-only local mirror.
@@ -128,6 +129,14 @@ vi.mock("#lib/s3", () => ({
 
 const originalCwd = process.cwd();
 let sandbox = "";
+
+/**
+ * Card `T20` step 3. This file is the other half of the pair reproducer, it `process.chdir`s so its `fsDataStore`
+ * writes land in a temp directory, and the invented 38-byte copies AGENTS fact 20 records were made by exactly this
+ * kind of store running under a chdir that a neighbouring file's restore landed in. The guard's counts are absolute
+ * (`test/lib/support/dataTree.ts`), so no chdir in this file can move the guard off the real tree.
+ */
+guardDataTree("dataStore.mirror.test.ts");
 
 beforeEach(() => {
   sandbox = fs.mkdtempSync(path.join(os.tmpdir(), "ca2022-mirror-"));

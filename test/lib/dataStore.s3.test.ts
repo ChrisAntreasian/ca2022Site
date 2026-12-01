@@ -7,6 +7,7 @@ import {
   seedFromBundledData,
   type DataStore,
 } from "#lib/dataStore.server";
+import { guardDataTree } from "./support/dataTree";
 
 /**
  * Characterization tests for the S3 store.
@@ -189,6 +190,14 @@ const makeStore = (options?: {
 beforeEach(() => {
   harness = makeFakeS3({});
 });
+
+/**
+ * Card `T20` step 3. This file is the named polluter in AGENTS fact 20 - the `s3:HeadObject` miss that let a
+ * production code path file a real copy into a real tier - and it is the half of the pair reproducer whose tests go
+ * red when a worker hands it a stale module graph. The guard counts the real `src/data` before and after the file
+ * and fails the file if the two counts differ; see `test/lib/support/dataTree.ts`.
+ */
+guardDataTree("dataStore.s3.test.ts");
 
 describe("s3DataStore", () => {
   describe("key layout", () => {

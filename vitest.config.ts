@@ -21,15 +21,42 @@ export default defineConfig({
     setupFiles: ["./test/setup.ts"],
     include: ["test/**/*.{test,spec}.{js,ts}"],
     /**
-     * happy-dom was being created once per test file - 46 times, about half the whole suite's tracked time -
-     * which pushed the slowest files up against the default 5s per-test timeout and made them fail on timing
-     * alone while passing in isolation. Reusing one environment per worker removes that ceiling instead of
-     * papering over it with a bigger timeout.
+     * Isolation is ON, and it is written out rather than left to the default because switching it off is the mistake
+     * this line used to be. Card `T20` (2026-11-30) is the card that measured its way back here.
      *
-     * Safe for this suite because every file that mocks modules calls `vi.resetModules()` in `beforeEach`,
-     * which is what `doMock` relies on, and no test file shares module state with another.
+     * The claim this comment used to make - that `isolate: false` is "safe for this suite because every file that
+     * mocks modules calls `vi.resetModules()` in `beforeEach`, ... and no test file shares module state with
+     * another" - is measured false on both halves. AGENTS fact 20's own count says **13** mocking files never call
+     * `vi.resetModules()`, and a scratch probe (since deleted, as AGENTS requires of probes) showed the app module
+     * under test keeping another file's mock of `#lib/s3` while a freshly-collected file got an unmocked copy of
+     * the same specifier. What `isolate: false` buys is exactly the sharing those measurements say is dangerous:
+     * several files in one worker, sharing one module graph.
+     *
+     * What that costs and what it protects against, measured 2026-11-30 on a 32-CPU machine (AGENTS fact 21):
+     * - unisolated, default worker count: 73 files / 1125 tests green in 11.17s - and green only because 32 CPUs
+     *   give ~31 workers for 73 files, which is wide enough apart that the collision does not land;
+     * - unisolated at `--maxWorkers=4`, the shape a 4-vCPU CI runner runs: **5 files / 49 tests red of 1125**;
+     * - unisolated and `--no-file-parallelism`, the pair reproducer: **32 of 64** or **3 of 64**, unstable;
+     * - isolated: 73 / 1125 green in 19.82s, `--maxWorkers=4` green, `--maxWorkers=2` green, the pair's
+     *   `--no-file-parallelism` shape green 64 of 64.
+     * The price is about 8.7s on this machine, paid for a suite that stops depending on how many CPUs it happens to
+     * have. CI is the reason to pay it: CI is red at HEAD on both jobs (fact 21), and the CI unit-test shape is the
+     * one configuration that was red locally at four workers.
+     *
+     * The original reason for `isolate: false` was the per-file `happy-dom` startup named above - 46 creations,
+     * about half the suite's tracked time - which pushed slow files against the default 5s per-test timeout. With
+     * isolation back on, that startup cost is back too (measured in the durations above), but it does not bring the
+     * timeout failures with it: the isolated full suite was run three times on 2026-11-30 with no timeout raised,
+     * no retry and no test near the 5s ceiling. The honest reading is that the ceiling this line was added to
+     * dodge was never the ceiling isolation-on could not survive.
+     *
+     * One more warning while the config is being edited: isolation alone does not make the `threads` pool safe.
+     * `--pool=threads --isolate` is red, and red on exactly the two files that `process.chdir`
+     * (`test/lib/dataStore.mirror.test.ts:137,141` and `test/lib/editor-view-baseline.test.ts:345,349`) - `chdir`
+     * is process-global, so two chdir-ing files in one thread compete for the cwd no matter what `isolate` says.
+     * The default `forks` pool is part of what keeps those two files' sandboxes honest.
      */
-    isolate: false,
+    isolate: true,
     /**
      * `Article.test.ts` and `Gallery.test.ts` are excluded because rendering those components standalone is
      * not currently possible, not because the runner chose wrong:

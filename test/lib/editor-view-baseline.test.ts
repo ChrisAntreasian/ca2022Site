@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fakeCookies } from "../routes/fakeCookies";
 import { loadResult } from "../routes/loadResult";
+import { guardDataTree } from "./support/dataTree";
 
 /**
  * Card T16 — a page view files a baseline version, and may not re-stamp the record it filed.
@@ -181,6 +182,13 @@ const s3TrapModule = () => {
 
 const originalCwd = process.cwd();
 let sandbox = "";
+
+/**
+ * Card `T20` step 3. This is the suite's other `process.chdir`-ing file and the one that reads the real bundled
+ * payloads out of `src/data` (absolute) before writing into its own sandbox. The guard is absolute for the same
+ * reason: a run that lands a write in the real tree fails this file. See `test/lib/support/dataTree.ts`.
+ */
+guardDataTree("editor-view-baseline.test.ts");
 
 const draftPath = (key: string) =>
   path.join(sandbox, "src", "data", "draft", `${key}.json`);

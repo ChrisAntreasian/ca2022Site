@@ -19,10 +19,11 @@ changed in that run, and fact 20 records what the same session broke and repaire
 facts 3, 4, 5 and the summary sentence below against a same-session read-only inventory, and recorded the two things a
 git-only reader cannot see - the false sentence in `547c34f`'s message and the gitignore that hides the handoff
 ledgers, now fact 17. `T19` (authored 2026-11-30, **not run**) is the card that puts the first file in
-`test/e2e/`: the editor gate driven in a real browser, the one chain a unit suite cannot reach. `T20` (authored
-2026-11-30, **not run**) is the card that makes `test/lib/dataStore.mirror.test.ts` and `test/lib/dataStore.s3.test.ts`
-runnable in one vitest invocation instead of one file per invocation, and puts an assertion in the suite that a run must
-not write into the real `src/data/` - fact 20 names the damage it was written to prevent. The same session
+`test/e2e/`: the editor gate driven in a real browser, the one chain a unit suite cannot reach. `T20` (**authored and ran
+on 2026-11-30**, one commit, pushed) is the card that made `test/lib/dataStore.mirror.test.ts` and
+`test/lib/dataStore.s3.test.ts` runnable in one vitest invocation instead of one file per invocation, and put an
+assertion in the suite that a run must not write into the real `src/data/` - fact 20 names the damage it was written to
+prevent, the route it took, and the numbers that changed. The same session
 fixed the five held lint warnings (fact 16), repaired the seven legacy snapshots (fact 18) and reshaped
 `npm test` (fact 15). **`T10` is still
 the closeout and still runs first** — its report outranks these cards' prose. What facts 3, 4 and 5 carry now is a
@@ -359,6 +360,18 @@ request carries no unlocked editor_session cookie. Visit /_editor/unlock and pos
     and the arithmetic is vitest's, not the shell's - while naming thirteen existing paths collected thirteen. A
     command that names a file no longer in the tree reports "no files matched" quietly rather than failing, so a
     card map quoting "N files / M tests" for a targeted set is only as accurate as the file list it was handed.
+
+    **The one command that carries the suite's gates, named by `T20` on 2026-11-30.** `npm test` - the
+    `package.json` line `test: "vitest run"`, the same string as `test:unit` and the same command CI's `Unit tests`
+    step runs - is the single vitest command a card may quote for the whole suite: **73 files / 1125 tests / 0
+    failed**, measured three times running on the post-`T20` tree at 22.47s, 19.54s and 19.52s, and green the same way
+    at `npx vitest run --maxWorkers=4` - the 4-vCPU CI shape - three times at 22.64s, 22.41s and 22.40s. What this
+    fact deliberately does **not** have is the prohibition a card quoted it with: `T20`'s own file quotes AGENTS as
+    saying the tiny gate "must not be run in one vitest invocation", and `git log -S "one vitest invocation" --
+AGENTS.md` answers that the only commit ever to write that string into this file is `35a1bfc`, the commit that
+    authored the card quoting it. AGENTS.md never held the sentence; the tiny gate runs inside `npm test` today
+    because the include pattern collects `test/lib/upload-history-tiny.test.ts`; and `T20`'s Design 6 therefore
+    retired a prohibition this file never wrote - recorded here so no later session goes looking for it.
     Re-measure the list with `ls`/`find` before re-running a card's own targeted command, and quote what vitest
     collected rather than how many paths you typed.
 
@@ -511,12 +524,16 @@ tiny scratch copies), 78 walked`, which also measures what the script decides on
     `find src/data/history -name '*.json' | wc -l` still 78 - so **a passing run does not write into the local
     data tree at all**, and a card that must count filed copies can trust fact 5's inventory while the suite is green.
 
-    **A targeted run is an order, not a list of files.** `vitest.config.ts:18-32` runs `isolate: false` on a thread
-    pool, so several files share one worker's module graph - and a run named by file list fails differently depending on
+    **A targeted run is an order, not a list of files.** `vitest.config.ts` ran `isolate: false` on the default
+    `forks` pool - the paragraph said "a thread pool", and the `--pool=threads` probe `T20` ran is what caught that:
+    under `isolate: false` several files shared one worker's module graph - and a run named by file list fails differently depending on
     which order those files land in. Five attempts at named file sets on 2026-11-30 put the failures on a different file
     each time (3, 35 and 39 depending on the set), and a control run that dropped `T16`'s new file from the same command
     failed identically, which is what proved the new file innocent. Quote suite totals from `npm test`; treat a targeted
-    number as a measurement of one ordering.
+    number as a measurement of one ordering. **The ordering claim in this paragraph is retired for the
+    `dataStore.mirror` / `dataStore.s3` pair by `T20`'s config change below:** under `isolate: true` the pair stopped
+    being order-dependent, the five files fact 21 names stopped being red, and the counts quoted above stopped being
+    reproducible.
 
     **What that paragraph used to claim as the mechanism is retired, and `T20` is the card that has to finish the
     thought.** This fact used to read that a `vi.mock`/`vi.doMock` registered at one file's module scope "outlives that
@@ -551,7 +568,80 @@ tiny scratch copies), 78 walked`, which also measures what the script decides on
     module scope - `content-outage`, `content-tiers`, `dataStore.mirror:49` - and no file anywhere mocks it through a
     computed specifier: `grep -rn 'PRIVATE_ENV_PATH' test/ src/env.ts` answers 0 hits and `grep -rn '$$env' src test`
     answers 0 hits, which retires the "two spellings of one specifier" story a card carried on 2026-11-30 and is the
-    reason `T20`'s own facts were rewritten the day it was authored. Card `T20` is authored, not run.
+    reason `T20`'s own facts were rewritten the day it was authored.
+
+    **Mock hygiene after `T20`: the 13-file list stands, and the card converted none of it.** Re-measured 2026-11-30
+    with a script that walks every `test/**/*.test.ts` and prints each file's `vi.mock` / `vi.doMock` /
+    `vi.doUnmock` specifiers with their line numbers, module-scope or hook-scope, and whether the file `chdir`s: 39
+    files mock something, 20 use `vi.doMock`, **26** call `vi.resetModules()`, and the same **13** mock a module and
+    never call `vi.resetModules()` - `analytics-simple`, `analytics`, `api`, `build`, `dataStore.mirror`,
+    `dataStore.s3`, `dataStore`, `editor-restore-rollout`, `editor-whole-record-restore`, `file`, `Gallary/Gallery`,
+    `pull-content`, `upload-history`. Two of the 13 sit inside the mechanism: `test/lib/dataStore.s3.test.ts:168`
+    mocks `#lib/s3` at module scope through an `async` factory, and `test/lib/dataStore.mirror.test.ts:50,70` mocks
+    `$app/env/private` and `#lib/s3` the same way while its `:146` `chdir`s to a sandbox and its `:150` restores.
+    What isolation bought is what converting those 13 would have bought, without the rewrite: the harshest shape the
+    suite can be given - `npx vitest run --no-file-parallelism`, all 73 files in one worker - is green at **73 /
+    1125 / 0 failed**. Design 4's "convert the 13" therefore gets the honest number instead of a claim: **0 of 13
+    converted**, and the proof of that is the green single-worker run, not taste.
+
+    **What `T20` ran, and which route it took (2026-11-30, one commit, pushed).** The card took Design 1's route
+    **(a) config isolation**, and the measurement collapsed the choice between the card's two routes before it could
+    be argued: route (b) needs `fsDataStore` to have an isolation lever that is not `process.chdir`, and
+    `fsDataStore` lives at `src/lib/dataStore.server.ts`, which this card may not touch. Route (a) is what the
+    numbers support - the hazard is a shared-worker artifact, not app code. `vitest.config.ts` now reads
+    `isolate: true` where it read `isolate: false`, and the whole of the change is that flag plus its rewritten
+    comment, one new helper file, and three guarded call sites. No test, assertion, timeout, retry, dependency or
+    `src/**` line moved.
+
+    **Before and after, the same three commands, three attempts each.** `npx vitest run
+test/lib/dataStore.mirror.test.ts test/lib/dataStore.s3.test.ts` (default runner, files in separate workers):
+    **2 files / 64 tests green** three times, before and after - after, at 1.61s, 1.41s and 1.39s. The same pair with
+    `--no-file-parallelism`: before, **32 / 3 / 32 failed of 64**, the 32-failure attempts landing on
+    `dataStore.s3.test.ts`'s own `key layout`, `saved versions`, `baseline snapshots`, `release` and
+    `seedFromBundledData` suites (messages like "expected 2000 to be 400" and "expected [] to deeply equal
+    [data/draft/landing.json, data/live/landing.json]") and the 3-failure attempt landing on
+    `test/lib/dataStore.mirror.test.ts`'s `CONTENT_LOCAL_MIRROR` suites (`wraps the S3 store in the mirror so a save
+reaches both`, `answers a read from the bucket while a stale local draft stays unread`, `gives a bucket-only store
+when CONTENT_LOCAL_MIRROR is false`); after, **64 of 64 green three times running**. The same pair under
+    `--no-file-parallelism --pool=forks`: before **3 / 32 / 3 failed of 64**, after **64 / 64 three times**. Then the
+    shapes fact 21 measured red and this card cleared: `npx vitest run --maxWorkers=4` **49 failed of 1125 red -> 73 /
+    1125 green three times** (22.64s, 22.41s, 22.40s), `npx vitest run --pool=forks --maxWorkers=4` **73 / 1125 at
+    22.24s**, `npx vitest run` alone **73 / 1125 green three times** (22.47s, 19.54s, 19.52s - against the 11.17s this
+    card measured unisolated and the 10.95-11.05s AGENTS quotes), and `npx vitest run --no-file-parallelism` over the
+    whole suite **73 / 1125 / 0 failed**. Suite floor held at **1125 tests** in every one of them, and the cost of the
+    route is the suite's second half: isolation buys a suite that no longer depends on how many CPUs a runner happens
+    to have, and the price measured here is about 8.5-11.5s on a 32-CPU machine.
+
+    **The probe that named the mechanism, and the two answers the card insisted on.** A scratch probe - written, run
+    and deleted in the same session, never committed - registered its own spy mock of `#lib/s3` and read the store
+    module the app imports, in a worker that had already run both dataStore files. Run alone it answered
+    `probeMockUses: 1`, the store answering to its own file's mock. Run after the pair in one worker it answered
+    `probeMockUses: 0`, and the store threw another file's error - `NotFound`, the shape
+    `dataStore.mirror.test.ts`'s fake throws for an absent key - while the probe's own import of `#lib/s3` was the
+    unmocked real module. With isolation the same probe read `probeMockUses: 1` again and the pair went green 64 of 64. That answers both questions the card's own Facts said it had to answer: the pair damages itself, because what
+    it shares is the cached app module `#lib/dataStore.server` holding the first mock graph it resolved, and a third
+    file collecting in the same worker is untouched by it only until it too imports the store - which is why
+    `test/lib/dataStore.test.ts`, which imports the same store **relatively** (`../../src/lib/dataStore.server`) while
+    the other two import it as `#lib/dataStore.server`, turned up red at `--maxWorkers=4` too: Vite resolves both
+    spellings to one module instance.
+
+    **The tree assertion fact 20's damage now has to survive.** `test/lib/support/dataTree.ts` is the shared helper
+    `T20` adds: it maps every file under a root to its byte size at `beforeAll` and again at `afterAll` - files,
+    `history/` copies, copies under 100 B, empty files, total bytes - and fails the guarded file if any copy was added,
+    removed or byte-changed, printing the counts it compared through `process.stdout.write` so a green run reports them
+    too (Vitest buffers a passing file's `console.log`). Guarded: `test/lib/dataStore.s3.test.ts:200`,
+    `test/lib/dataStore.mirror.test.ts:139`, `test/lib/editor-view-baseline.test.ts:191`. The root is resolved from the
+    helper's own path, not from `process.cwd()`, so no `chdir` can move it off the real tree. Those three files
+    reported the state fact 5 pins in every measured run this card took - **100 files, 78 history copies, 10 copies
+    under 100 B, 0 empty, 3,411,557 bytes** - and the shell-side manifest (`find src/data -type f -printf "%s %p\n"
+| sort | md5sum`) read `724cf666b37b8d9109e4ac51af35b304` before and after all 39 logged runs. So the guard has
+    not yet been seen red by a run that polluted the checkout, because no run available on 2026-11-30 did: it was
+    shown red **deliberately, against a scratch copy** of that tree damaged in fact 20's own two shapes - an invented
+    49-byte copy added at `history/draft/poems/9999999999.json` and `draft/poems.json` truncated from 30,193 B to 0,
+    which made the guard report `added 1: history/draft/poems/9999999999.json (49 B); removed 0; byte-changed 1:
+draft/poems.json 30193 -> 0` and fail that run, while the real tree stayed at 100 files and 78 history copies.
+    Nothing under `src/data/` was written, moved, restored or deleted in this card's run, and the scratch copy and the
+    probes it ran against were deleted with the rest of the card's scratch directory.
 
     **The damage git cannot see, and the rule that catches it.** Two failing-combo runs put 22 extra copies under
     `src/data/history/` with fake 38-byte payloads while `git status` reported a clean tree - `draft/` and `history/`
@@ -571,6 +661,55 @@ HEAD:src/data/draft/<key>.json > src/data/draft/<key>.json` redirect **truncated
     (gitignored, so a later session can read what moved where). Re-measured after the repair: 78 = 61 flat + 17 tiered
     (16 draft + 1 live), seven drafts at the pinned stamps `1686461314521`, `1686461314503`, `1793775110415`,
     `1790467200000`, `1686541284942`, `1686539745964`, `1790024094694`, and no bucket contact in any part of this run.
+
+21. **CI is red at HEAD on both jobs, and a green local suite is a worker-count artifact** (measured 2026-11-30 by the
+    session that opened `T20`, on `8d87a29`, 32 CPUs, with `gh` still absent - `gh: command not found` - so the CI half of
+    this fact comes from `api.github.com` read unauthenticated).
+
+    **Local, with the config as written (`isolate: false`, default `forks` pool).**
+    - `npx vitest run` alone: **73 files / 1125 tests / 0 failed / 11.17s** - green.
+    - `npx vitest run --maxWorkers=4`: **red, 5 files / 49 tests failed of 1125 / 3.37s**, named
+      `test/lib/dataStore.s3.test.ts` (32 of its 40), `test/lib/editor-restore-rollout.test.ts` (10 of 101),
+      `test/lib/pull-content.test.ts` (3 of 38), `test/lib/dataStore.mirror.test.ts` (3 of 24) and
+      `test/lib/dataStore.test.ts` (1 of 29). Every one of those five is on fact 20's list of 13 files that mock a module
+      and never call `vi.resetModules()` - the reverse does not hold, 8 of the 13 stayed green - so that list is the
+      superset a collision happens to hit, not a list of files that always break.
+    - The pair reproducer `npx vitest run test/lib/dataStore.mirror.test.ts test/lib/dataStore.s3.test.ts` is green at
+      **2 files / 64 tests / 1.37s**; the same pair with `--no-file-parallelism` fails **32 of 64 / 1.34s**; with
+      `--no-file-parallelism --pool=forks` it fails **3 of 64 / 1.31s**.
+    - Adding `--isolate` (the Vitest 5 CLI flag, config otherwise untouched) turns all of it green:
+      **73 / 1125 / 0 / 19.82s**, `--isolate --maxWorkers=4` **22.63s**, `--isolate --maxWorkers=2` **39.39s**, and the
+      pair `--isolate --no-file-parallelism` **64 / 64 / 2.36s**. Fact 20's hazard turning green from one flag is what
+      made `T20` take the config-isolation route.
+    - **`--pool=threads --isolate` is red**, and it says what nothing before did: **2 files / 30 tests failed of 1125 /
+      19.25s**, and the two files are the only two in this repo that `process.chdir` -
+      `test/lib/dataStore.mirror.test.ts:137,141` and `test/lib/editor-view-baseline.test.ts:345,349` - those four
+      statements now sit at `:146,150` and `:353,357`, because `T20`'s guard comments were inserted above them. This
+      datum is not a footnote: re-measured after the config change, `npx vitest run --pool=threads` with no flag and
+      no probe is red at **2 files / 30 tests failed of 1125 / 21s**, and the two files are still exactly those two.
+      `chdir` is
+      process-global, so a thread pool puts two chdir'ing files in one process where they compete for the cwd whatever
+      `isolate` says. The `forks` pool is not incidental here: it is what keeps those two files' sandboxes honest.
+    - Nine runs measured with `find src/data -type f -printf "%s %p\n" | sort | md5sum` before and after each one answered
+      `724cf666b37b8d9109e4ac51af35b304` every time - 100 files, 78 history copies, 7 drafts, 2,691,429 history bytes,
+      10 copies under 100 B, 0 empty files unchanged - so none of today's runs polluted the tree, and fact 20's pollution
+      story stays history rather than a prediction.
+
+    **CI, read without `gh`.** `.github/workflows/ci.yml` has two jobs and both fail at HEAD: `Typecheck, unit tests,
+lint` (job 142108662348 / PR-side 142108717563) fails on its step 6 `Unit tests` with step 5 `Typecheck` green, and
+    `Production build (Linux)` (job 142108661825 / 142108717203) fails on step 5 `Build` with steps 1-4 green. The 30
+    most recent runs on the branch - 15 push + 15 `pull_request` pairs, `7d6a79f` at 2026-11-29T04:19Z through HEAD -
+    are every one `completed failure`, and the branch holds 57 runs in total; `branch=master` answers `total_count 0`, so
+    CI history for `master` is not readable here either. `GET /check-runs/<id>/annotations` answers HTTP 200 with **0**
+    annotations for all four check-runs at HEAD today, where an earlier session had read 11 on the quality job all pointing
+    at `test/lib/dataStore.s3.test.ts` - annotations are short-lived, and a later agent must not count on reading the CI
+    failure text this way. `/actions/runs/<id>/logs` answers 403 unauthenticated, so the `Build` step's reason is not
+    readable from this laptop at all; the failure is not local either, because a local build dies earlier and for a
+    Windows-only reason (fact 19). PR #25 stays open, not draft, mergeable, `unstable`, 59 commits / 135 files /
+    +32,720 −1,079 (measured 2026-11-30 through `api.github.com`), and the branch is 59 ahead / 0 behind `master`.
+
+The same ladder re-measured _after_ `T20`'s change is in fact 20's `T20` paragraphs: every red shape this fact names is
+green there, with the 1125-test floor held.
 
 ## Decisions already made — do not relitigate
 
@@ -628,11 +767,21 @@ HEAD:src/data/draft/<key>.json > src/data/draft/<key>.json` redirect **truncated
   `.gitignore` gained the `**pi/` entry fact 17(c) says was missing; history was not rewritten and the card files
   stayed on disk, so `/ca-t*` still runs here and nothing was destroyed. The cost is recorded in fact 17(c): a fresh
   clone has no cards, so this file is the only durable card map.
+- **`.pi` stays local-only for now, on the user's own words of 2026-11-30, and only this laptop has the cards.** The
+  card files are not pushed, mirrored or re-tracked by any session; a fresh clone still has none of them (fact 17(c)), so
+  the durable card map is this file's opening section plus `docs/handoffs/PROGRESS.md`. Putting `.pi` back into git is the
+  user's call, not an agent's.
+- **This branch is not being merged yet, on the user's own words.** PR #25 (base `master`) is open, **not draft**
+  (`draft: false`), mergeable, `mergeable_state: unstable`, 59 commits / 135 files / +32,720 −1,079, head `8d87a29` -
+  all measured 2026-11-30 through `api.github.com` because `gh` is absent. Changing that draft flag, merging it, merging
+  the branch into `master`, or force-pushing is the user's click, not this laptop's: no session in this card map does any
+  of those things.
 - **A card for the suite-sharing hazard, on the user's ask of 2026-11-30** ("if you think dataStore sharing failure
-  should get its own card lets make it"): `T20` is authored, not run, and its Design holds to two routes chosen by
-  measurement (config isolation, or removing `process.chdir` from the two files that use it) plus an `afterAll`
-  assertion that the data tree gained nothing. It may not soften a 409, delete a test, raise a timeout, or touch
-  `src/**`.
+  should get its own card lets make it"): `T20` ran the same day it opened, one commit, pushed. Its Design held to two
+  routes chosen by measurement (config isolation, or removing `process.chdir` from the two files that use it) plus an
+  `afterAll` tree assertion that the data tree gained nothing, and it took route (a): no test deleted or softened, no
+  timeout raised, no `src/**` line touched, and its own measurement refuted its own Design 4 - 0 of the 13 mocking
+  files needed converting. It may not soften a 409, delete a test, raise a timeout, or touch `src/**`, and it did not.
 - Otherwise, no new npm dependencies. If forced to install: `npm install --legacy-peer-deps` and add an
   `overrides` entry. Never `npm install` bare (it rewrites `package-lock.json` and dies).
 
