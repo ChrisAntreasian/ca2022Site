@@ -23,7 +23,8 @@ ledgers, now fact 17. `T19` (authored 2026-11-30, **not run**) is the card that 
 on 2026-11-30**, one commit, pushed) is the card that made `test/lib/dataStore.mirror.test.ts` and
 `test/lib/dataStore.s3.test.ts` runnable in one vitest invocation instead of one file per invocation, and put an
 assertion in the suite that a run must not write into the real `src/data/` - fact 20 names the damage it was written to
-prevent, the route it took, and the numbers that changed. The same session
+prevent, the route it took, and the numbers that changed. Its CI gate stayed open: after the push, fact 21 names four
+files CI points at instead of the pair - `upload-history.test.ts:617`, `upload-history-tiny.test.ts:270`, `s3-inventory.test.ts:392`, `editor-dev-prod-split.test.ts:26` - and they are gates on `.env` files and gitignored payload a checkout cannot hold. The card for them is **not authored yet**, and the decision about them is the user's. The same session
 fixed the five held lint warnings (fact 16), repaired the seven legacy snapshots (fact 18) and reshaped
 `npm test` (fact 15). **`T10` is still
 the closeout and still runs first** — its report outranks these cards' prose. What facts 3, 4 and 5 carry now is a
@@ -700,16 +701,55 @@ lint` (job 142108662348 / PR-side 142108717563) fails on its step 6 `Unit tests`
     `Production build (Linux)` (job 142108661825 / 142108717203) fails on step 5 `Build` with steps 1-4 green. The 30
     most recent runs on the branch - 15 push + 15 `pull_request` pairs, `7d6a79f` at 2026-11-29T04:19Z through HEAD -
     are every one `completed failure`, and the branch holds 57 runs in total; `branch=master` answers `total_count 0`, so
-    CI history for `master` is not readable here either. `GET /check-runs/<id>/annotations` answers HTTP 200 with **0**
-    annotations for all four check-runs at HEAD today, where an earlier session had read 11 on the quality job all pointing
-    at `test/lib/dataStore.s3.test.ts` - annotations are short-lived, and a later agent must not count on reading the CI
-    failure text this way. `/actions/runs/<id>/logs` answers 403 unauthenticated, so the `Build` step's reason is not
+    CI history for `master` is not readable here either. The first read today of
+    `GET /check-runs/<id>/annotations` answered HTTP 200 with **0** annotations for all four check-runs at HEAD,
+    against an earlier session's 11 on the quality job all pointing at `test/lib/dataStore.s3.test.ts`, and the card
+    wrote from that read that annotations were short-lived. **That sentence is retired by the same night's second
+    read:** annotations are not short-lived, they are _id-dependent_. `/commits/<sha>/check-runs` lists four check-runs
+    for the two jobs because each job reports twice, a `Check suite ...` copy and the Actions-side job copy, and
+    reading annotations by the `Check suite`-side id returns the whole set while an Actions-side id can return 0. At
+    `d5f4ab2` the ids 142396694673 and 142396695099 returned 7 and 2 annotations and the ids 142396672217 and
+    142396671749 returned the same 7 and 2; at `8d87a29`, `35a1bfc`, `80443aa` and `5bd6c5e` the readable ids each
+    returned 11. Query `/commits/<sha>/check-runs` first, then read annotations from an id that reports a non-empty
+    set. `/actions/runs/<id>/logs` answers 403 unauthenticated, so the `Build` step's reason is not
     readable from this laptop at all; the failure is not local either, because a local build dies earlier and for a
     Windows-only reason (fact 19). PR #25 stays open, not draft, mergeable, `unstable`, 59 commits / 135 files /
     +32,720 −1,079 (measured 2026-11-30 through `api.github.com`), and the branch is 59 ahead / 0 behind `master`.
 
-The same ladder re-measured _after_ `T20`'s change is in fact 20's `T20` paragraphs: every red shape this fact names is
-green there, with the 1125-test floor held.
+The ladder re-measured after `T20`'s change is in fact 20's `T20` paragraphs: the four worker-count shapes this fact
+names - plain, `--maxWorkers=4`, `--pool=forks --maxWorkers=4`, `--no-file-parallelism` - are green there with the
+1125-test floor held, and `--pool=threads` stays red, exactly as the chdir paragraph above records it staying red.
+
+**The CI read after `T20`'s push (commit `d5f4ab2`, run 46575450768): the job is still red, and the pair is gone from
+it.** `Typecheck` completed/success, `Unit tests` completed/**failure**, `Lint` and `Encoding check` completed/skipped;
+`Production build (Linux)` still fails at `Build` with the six steps before it success or skipped. The annotations that
+used to name the pair no longer do. At `8d87a29`, `35a1bfc`, `80443aa` and `5bd6c5e` the `Unit tests` check read **11
+annotations each, identically across four runs and 59 commits**: one `.github` warning plus 10 test-failure
+annotations, six at `test/lib/dataStore.s3.test.ts` (`:708,648,610,591,578,326`) and four at
+`test/lib/dataStore.mirror.test.ts` (`:1021,967,939,921`). At `d5f4ab2` the same read answers **7**: two
+workflow-level annotations (`.github` lines 2 and 472) and five test-failure annotations naming four _other_ files -
+`test/lib/upload-history.test.ts:617`, `test/lib/upload-history-tiny.test.ts:270`, `test/lib/s3-inventory.test.ts:392`
+and `test/lib/editor-dev-prod-split.test.ts:26` twice. The pair appears in none of them. Whether those four were
+already red before the push is unknowable from this laptop: every pre-push run shows exactly 10 test-failure
+annotations, which is either the pair's whole CI-visible set or a per-check cap; and each annotation's `excerpt` field
+reads as an empty string on an unauthenticated GET, so no failure _text_ is readable at all - only the file and line a
+failure landed on.
+
+**Why those four files cannot be coaxed green on a runner that lacks this laptop's files, measured on the same
+night.** `git ls-tree -r --name-only HEAD -- src/data | wc -l` answers **15**, and of the 100 files under `src/data`
+here, **85** are git-ignored (`.gitignore:16` `src/data/history/`, `:19` `src/data/draft/`): the 78 history copies and
+7 drafts this card's guard counts never reach a checkout. `git ls-files .env .env.example` names only
+`.env.example`; `.env` (470 B) and `.env.local` (360 B) exist only where the app has been run, `.env.local` under
+`.gitignore:8` `.env.*`, and `node --env-file=<absent> -e 0` answers `<file>: not found` (measured on this laptop).
+`test/lib/upload-history.test.ts:617` and `test/lib/upload-history-tiny.test.ts:270` are each an
+`execFileSync(process.execPath, ["--env-file=.env.local", "scripts/upload-history.mjs", "--prefix=data"], ...)`;
+`test/lib/s3-inventory.test.ts:388-392` counts sub-200-byte copies under `src/data/history` "as measured on disk";
+`test/lib/editor-dev-prod-split.test.ts:26` is the `readFileSync` inside `parseEnvFile`, called on `.env.local` at
+`:43` and on `.env` at `:55`. Eight test files name `src/data/history` or `src/data/draft` (`content-tiers`,
+`dataStore.s3`, `dataStore`, `editor-view-baseline`, `file`, `pull-content`, `upload-history-tiny`, `upload-history`)
+and six name `.env.local` (`content-outage`, `content-tiers`, `editor-dev-prod-split`, `editor-gate-trace`,
+`upload-history-tiny`, `upload-history`). What is left open is the user's call, not a card's: either those gates carry
+the material a runner needs, or they name what they are gated on and stop counting as CI failures.
 
 ## Decisions already made — do not relitigate
 
@@ -772,10 +812,18 @@ green there, with the 1125-test floor held.
   the durable card map is this file's opening section plus `docs/handoffs/PROGRESS.md`. Putting `.pi` back into git is the
   user's call, not an agent's.
 - **This branch is not being merged yet, on the user's own words.** PR #25 (base `master`) is open, **not draft**
-  (`draft: false`), mergeable, `mergeable_state: unstable`, 59 commits / 135 files / +32,720 −1,079, head `8d87a29` -
-  all measured 2026-11-30 through `api.github.com` because `gh` is absent. Changing that draft flag, merging it, merging
+  (`draft: false`), mergeable, `mergeable_state: unstable`, 59 commits / 135 files / +32,720 −1,079 at head `8d87a29` on 2026-11-30, re-measured 2026-11-30 after `T20`'s push as
+  60 commits / 136 files / +33,083 −1,079 at head `d5f4ab2` - both readings through `api.github.com` because `gh` is
+  absent. Changing that draft flag, merging it, merging
   the branch into `master`, or force-pushing is the user's click, not this laptop's: no session in this card map does any
   of those things.
+- **`T20`'s CI gate stayed open, and the fact is recorded rather than papered over.** Gate 6 asked for CI green or a
+  named list of CI-only failures; the second read named four files (`upload-history.test.ts:617`,
+  `upload-history-tiny.test.ts:270`, `s3-inventory.test.ts:392`, `editor-dev-prod-split.test.ts:26`), and all four are
+  gates on `.env` files and gitignored payload a checkout cannot hold. The card may not touch `scripts/**`, soften a
+  test, skip a test or add a dependency, so it touched none of them. The open question - do those gates get legible
+  material in CI, or do they state what they are gated on - is the user's, and the next card has to be authored, not
+  guessed at.
 - **A card for the suite-sharing hazard, on the user's ask of 2026-11-30** ("if you think dataStore sharing failure
   should get its own card lets make it"): `T20` ran the same day it opened, one commit, pushed. Its Design held to two
   routes chosen by measurement (config isolation, or removing `process.chdir` from the two files that use it) plus an
