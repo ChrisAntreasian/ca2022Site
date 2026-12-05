@@ -29,7 +29,6 @@
     sectionTitle,
     uploadInputId,
     uploadInputName,
-    uploadDescription: _uploadDescription,
     accept = "image/*",
     multiple = false,
     singleImage = null,

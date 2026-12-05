@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeCookies } from "./fakeCookies";
 import { loadResult } from "./loadResult";
 
 describe("terms-of-service edit page server", () => {
@@ -7,9 +8,11 @@ describe("terms-of-service edit page server", () => {
   });
 
   it("loads terms editor data with saved message", async () => {
-    vi.doMock("#lib/editing/core/auth.server", () => ({
-      isEditorEnabled: vi.fn(() => true),
-      requireEditorEnabled: vi.fn(),
+    vi.doMock("#lib/editing/core/session.server", () => ({
+      // Editor auth is mocked wholesale here: these suites exercise load and action behaviour, and the gate
+      // itself is covered by test/lib/editor-auth.test.ts rather than repeated in every page suite.
+      requireEditorAccess: vi.fn(),
+      isEditorUnlockedForRequest: vi.fn(() => true),
     }));
 
     vi.doMock(
@@ -32,6 +35,7 @@ describe("terms-of-service edit page server", () => {
       await import("../../src/routes/terms-of-service/edit/+page.server");
     const result = loadResult(
       await load({
+        cookies: fakeCookies(),
         url: new URL("http://localhost/terms-of-service/edit?saved=1"),
       } as never),
     );
@@ -54,9 +58,11 @@ describe("terms-of-service edit page server", () => {
       };
     });
 
-    vi.doMock("#lib/editing/core/auth.server", () => ({
-      isEditorEnabled: vi.fn(() => true),
-      requireEditorEnabled: vi.fn(),
+    vi.doMock("#lib/editing/core/session.server", () => ({
+      // Editor auth is mocked wholesale here: these suites exercise load and action behaviour, and the gate
+      // itself is covered by test/lib/editor-auth.test.ts rather than repeated in every page suite.
+      requireEditorAccess: vi.fn(),
+      isEditorUnlockedForRequest: vi.fn(() => true),
     }));
 
     const saveTermsOfServiceEditorValue = vi.fn(async () => ({
@@ -89,9 +95,14 @@ describe("terms-of-service edit page server", () => {
     const formData = new FormData();
     formData.set("title", "AI Terms");
     formData.set("bodyMarkdown", "No model training.");
+    // The hidden field every editor form now posts: the version of the draft this page was built
+    // from, which the draft-conflict guard compares with the draft the store holds. A save that does
+    // not name its draft is refused before it writes anything.
+    formData.set("draftVersion", "1");
 
     await expect(
       actions.save({
+        cookies: fakeCookies(),
         request: { formData: async () => formData },
       } as never),
     ).rejects.toMatchObject({
@@ -107,9 +118,11 @@ describe("terms-of-service edit page server", () => {
   });
 
   it("returns validation message when required fields are missing", async () => {
-    vi.doMock("#lib/editing/core/auth.server", () => ({
-      isEditorEnabled: vi.fn(() => true),
-      requireEditorEnabled: vi.fn(),
+    vi.doMock("#lib/editing/core/session.server", () => ({
+      // Editor auth is mocked wholesale here: these suites exercise load and action behaviour, and the gate
+      // itself is covered by test/lib/editor-auth.test.ts rather than repeated in every page suite.
+      requireEditorAccess: vi.fn(),
+      isEditorUnlockedForRequest: vi.fn(() => true),
     }));
 
     vi.doMock(
@@ -135,6 +148,7 @@ describe("terms-of-service edit page server", () => {
     formData.set("bodyMarkdown", " ");
 
     const result = await actions.save({
+      cookies: fakeCookies(),
       request: { formData: async () => formData },
     } as never);
 

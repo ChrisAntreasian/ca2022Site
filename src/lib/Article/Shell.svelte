@@ -17,7 +17,6 @@
   let {
     activeTitle,
     defaultHeadline,
-    wrapBasis = 100,
     expanded = $bindable(false),
     navContent,
     mainContent,
@@ -33,6 +32,8 @@
   let windowWidth: number = $state(0);
   let scrollY: number = $state(0);
 
+  /* eslint-disable-next-line @typescript-eslint/no-unused-vars -- assigned by the window onresize handler
+  below and read nowhere in this component. Deleting that write is a layout change, not a lint fix. */
   let isAbsolute: boolean = $state(false);
 
   const checkIsAbsolute = () => {
@@ -42,6 +43,9 @@
     isAbsolute = scrollY + windowHeight - subnavHeight > measureHeight;
   };
 
+  // A raw `<window onresize=...>` is the deprecated v4 spelling of the special element and
+  // `svelte/no-raw-special-elements` warns on it; `<svelte:window onresize=...>` is the v5 spelling, and it points
+  // at the same `checkIsAbsolute` this component already runs on navigation and on mount.
   afterNavigate(checkIsAbsolute);
   onMount(checkIsAbsolute);
 
@@ -50,7 +54,7 @@
   });
 </script>
 
-<window onresize={checkIsAbsolute}></window>
+<svelte:window onresize={checkIsAbsolute} />
 
 <section
   class="w-sidebar"

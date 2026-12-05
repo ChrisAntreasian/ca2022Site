@@ -1,13 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { error, type HttpError } from "@sveltejs/kit";
+import { describe, it, expect, vi, beforeEach, type Mock } from "vitest";
+import type { HttpError } from "@sveltejs/kit";
 import { Effect, Result } from "effect";
-import {
-  throwErrIO,
-  e500,
-  e403,
-  type HttpErrTE,
-  type HttpErrE,
-} from "../../src/lib/error";
+import type { HttpErrTE, HttpErrE } from "../../src/lib/error";
 
 // Mock SvelteKit error function - throw like the real implementation
 vi.mock("@sveltejs/kit", () => ({
@@ -21,6 +15,37 @@ vi.mock("@sveltejs/kit", () => ({
     throw err;
   }),
 }));
+
+/**
+ * `isolate: false` keeps one module registry per worker, for the reason recorded in vitest.config.ts and
+ * in the note at the top of test/lib/history.test.ts: a file that runs earlier in the same worker can leave
+ * `src/lib/error` in that registry holding a different kit mock than the mock registered just above. The
+ * helpers are re-imported after a reset so every call counted below lands on the mock this file registers,
+ * whichever copy the worker was holding before.
+ */
+let error: Mock;
+let throwErrIO: Mock;
+let e500: Mock;
+let e403: Mock;
+
+beforeEach(async () => {
+  vi.resetModules();
+  vi.clearAllMocks();
+
+  const kit = (await import("@sveltejs/kit")) as unknown as {
+    error: Mock;
+  };
+  const helpers = (await import("../../src/lib/error")) as unknown as {
+    throwErrIO: Mock;
+    e500: Mock;
+    e403: Mock;
+  };
+
+  error = kit.error;
+  throwErrIO = helpers.throwErrIO;
+  e500 = helpers.e500;
+  e403 = helpers.e403;
+});
 
 describe("Error Handling Utilities", () => {
   describe("Type aliases", () => {

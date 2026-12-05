@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeCookies } from "./fakeCookies";
 import { loadResult } from "./loadResult";
 
 const mockPoems = [
@@ -32,9 +33,11 @@ describe("poems edit page server", () => {
   });
 
   it("loads the selected poem and saved message", async () => {
-    vi.doMock("#lib/editing/core/auth.server", () => ({
-      isEditorEnabled: vi.fn(() => true),
-      requireEditorEnabled: vi.fn(),
+    vi.doMock("#lib/editing/core/session.server", () => ({
+      // Editor auth is mocked wholesale here: these suites exercise load and action behaviour, and the gate
+      // itself is covered by test/lib/editor-auth.test.ts rather than repeated in every page suite.
+      requireEditorAccess: vi.fn(),
+      isEditorUnlockedForRequest: vi.fn(() => true),
     }));
 
     vi.doMock("#lib/editing/resources/poems/poems", () => ({
@@ -55,7 +58,7 @@ describe("poems edit page server", () => {
 
     vi.doMock("#lib/editing/resources/poems/poems.server", () => ({
       ensurePoemsBaselineSnapshot: vi.fn(),
-      readPoemsFile: vi.fn(async () => ({ name: "poems" })),
+      readPoemsFile: vi.fn(async () => ({ name: "poems", timestamp: 1 })),
       savePoemEditorValue: vi.fn(),
     }));
 
@@ -64,6 +67,7 @@ describe("poems edit page server", () => {
 
     const result = loadResult(
       await load({
+        cookies: fakeCookies(),
         params: { pid: "4/the-carpal-tunnel" },
         url: new URL("http://localhost/poems/edit/4/the-carpal-tunnel?saved=1"),
       } as never),
@@ -87,9 +91,11 @@ describe("poems edit page server", () => {
       };
     });
 
-    vi.doMock("#lib/editing/core/auth.server", () => ({
-      isEditorEnabled: vi.fn(() => true),
-      requireEditorEnabled: vi.fn(),
+    vi.doMock("#lib/editing/core/session.server", () => ({
+      // Editor auth is mocked wholesale here: these suites exercise load and action behaviour, and the gate
+      // itself is covered by test/lib/editor-auth.test.ts rather than repeated in every page suite.
+      requireEditorAccess: vi.fn(),
+      isEditorUnlockedForRequest: vi.fn(() => true),
     }));
 
     vi.doMock("#lib/editing/resources/poems/poems", () => ({
@@ -127,7 +133,7 @@ describe("poems edit page server", () => {
 
     vi.doMock("#lib/editing/resources/poems/poems.server", () => ({
       ensurePoemsBaselineSnapshot: vi.fn(),
-      readPoemsFile: vi.fn(),
+      readPoemsFile: vi.fn(async () => ({ name: "poems", timestamp: 1 })),
       savePoemEditorValue: vi.fn(async () => mockSavedFile),
     }));
 
@@ -138,9 +144,14 @@ describe("poems edit page server", () => {
     formData.set("title", "The Carpal Tunnel");
     formData.set("bodyMarkdown", "Tunnel body");
     formData.set("sortOrder", "20");
+    // The hidden field every editor form now posts: the version of the draft this page was built
+    // from, which the draft-conflict guard compares with the draft the store holds. A save that does
+    // not name its draft is refused before it writes anything.
+    formData.set("draftVersion", "1");
 
     await expect(
       actions.save({
+        cookies: fakeCookies(),
         request: { formData: async () => formData },
       } as never),
     ).rejects.toMatchObject({
@@ -161,9 +172,11 @@ describe("poems edit page server", () => {
       };
     });
 
-    vi.doMock("#lib/editing/core/auth.server", () => ({
-      isEditorEnabled: vi.fn(() => true),
-      requireEditorEnabled: vi.fn(),
+    vi.doMock("#lib/editing/core/session.server", () => ({
+      // Editor auth is mocked wholesale here: these suites exercise load and action behaviour, and the gate
+      // itself is covered by test/lib/editor-auth.test.ts rather than repeated in every page suite.
+      requireEditorAccess: vi.fn(),
+      isEditorUnlockedForRequest: vi.fn(() => true),
     }));
 
     vi.doMock("#lib/editing/resources/poems/poems", () => ({
@@ -201,7 +214,7 @@ describe("poems edit page server", () => {
 
     vi.doMock("#lib/editing/resources/poems/poems.server", () => ({
       ensurePoemsBaselineSnapshot: vi.fn(),
-      readPoemsFile: vi.fn(),
+      readPoemsFile: vi.fn(async () => ({ name: "poems", timestamp: 1 })),
       savePoemEditorValue: vi.fn(async () => mockSavedFile),
     }));
 
@@ -212,10 +225,15 @@ describe("poems edit page server", () => {
     formData.set("title", "The Carpal Tunnel");
     formData.set("bodyMarkdown", "Tunnel body");
     formData.set("sortOrder", "20");
+    // The hidden field every editor form now posts: the version of the draft this page was built
+    // from, which the draft-conflict guard compares with the draft the store holds. A save that does
+    // not name its draft is refused before it writes anything.
+    formData.set("draftVersion", "1");
     formData.set("redirectTo", "/poems/edit/2/cheese");
 
     await expect(
       actions.save({
+        cookies: fakeCookies(),
         request: { formData: async () => formData },
       } as never),
     ).rejects.toMatchObject({
@@ -236,9 +254,11 @@ describe("poems edit page server", () => {
       };
     });
 
-    vi.doMock("#lib/editing/core/auth.server", () => ({
-      isEditorEnabled: vi.fn(() => true),
-      requireEditorEnabled: vi.fn(),
+    vi.doMock("#lib/editing/core/session.server", () => ({
+      // Editor auth is mocked wholesale here: these suites exercise load and action behaviour, and the gate
+      // itself is covered by test/lib/editor-auth.test.ts rather than repeated in every page suite.
+      requireEditorAccess: vi.fn(),
+      isEditorUnlockedForRequest: vi.fn(() => true),
     }));
 
     const toPoemEditorValues = vi
@@ -266,7 +286,7 @@ describe("poems edit page server", () => {
     vi.doMock("#lib/editing/resources/poems/poems.server", () => ({
       deletePoemEditorValue,
       ensurePoemsBaselineSnapshot: vi.fn(),
-      readPoemsFile: vi.fn(async () => ({ name: "poems" })),
+      readPoemsFile: vi.fn(async () => ({ name: "poems", timestamp: 1 })),
       savePoemEditorValue: vi.fn(async () => mockSavedFile),
     }));
 
@@ -277,6 +297,7 @@ describe("poems edit page server", () => {
 
     await expect(
       actions.delete({
+        cookies: fakeCookies(),
         request: { formData: async () => formData },
       } as never),
     ).rejects.toMatchObject({
@@ -284,15 +305,21 @@ describe("poems edit page server", () => {
       location: "/poems/edit/4/the-carpal-tunnel?deleted=1",
     });
 
+    // The draft file the delete seam is handed is the one it is about to write over, stamp and all: the stamp is
+    // what a later save or restore compares its own copy against, and a copy filed without one is not a copy any
+    // later action could tell the difference to.
     expect(deletePoemEditorValue).toHaveBeenCalledWith(2, expect.any(Date), {
       name: "poems",
+      timestamp: 1,
     });
   });
 
   it("rejects poem delete for invalid id", async () => {
-    vi.doMock("#lib/editing/core/auth.server", () => ({
-      isEditorEnabled: vi.fn(() => true),
-      requireEditorEnabled: vi.fn(),
+    vi.doMock("#lib/editing/core/session.server", () => ({
+      // Editor auth is mocked wholesale here: these suites exercise load and action behaviour, and the gate
+      // itself is covered by test/lib/editor-auth.test.ts rather than repeated in every page suite.
+      requireEditorAccess: vi.fn(),
+      isEditorUnlockedForRequest: vi.fn(() => true),
     }));
 
     vi.doMock("#lib/editing/resources/poems/poems", () => ({
@@ -314,7 +341,7 @@ describe("poems edit page server", () => {
     vi.doMock("#lib/editing/resources/poems/poems.server", () => ({
       deletePoemEditorValue: vi.fn(),
       ensurePoemsBaselineSnapshot: vi.fn(),
-      readPoemsFile: vi.fn(async () => ({ name: "poems" })),
+      readPoemsFile: vi.fn(async () => ({ name: "poems", timestamp: 1 })),
       savePoemEditorValue: vi.fn(async () => mockSavedFile),
     }));
 
@@ -324,6 +351,7 @@ describe("poems edit page server", () => {
     formData.set("id", "0");
 
     const result = await actions.delete({
+      cookies: fakeCookies(),
       request: { formData: async () => formData },
     } as never);
 

@@ -1,5 +1,6 @@
 <script lang="ts">
   import EditorShell from "#lib/editing/core/EditorShell.svelte";
+  import HistoryDialog from "#lib/editing/HistoryDialog.svelte";
   import EditPane from "../_components/EditPane.svelte";
   import UnsavedChangesDialog from "#lib/form/UnsavedChangesDialog.svelte";
   import { cleanUrlSlug } from "#lib/history";
@@ -69,6 +70,14 @@
         ? `/web-experience/${currentTarget.id}/${cleanUrlSlug(currentTarget.title)}`
         : null,
   );
+
+  /**
+   * T9: the page's half of the guard in `#lib/editing/core/draftGuard.server.ts`. The opt-in control appears
+   * only with a refusal that says the draft had moved, and never on an ordinary form.
+   */
+  const draftConflict = $derived(
+    !!form && "conflict" in form && form.conflict === true,
+  );
 </script>
 
 <svelte:head>
@@ -100,6 +109,8 @@
       showDeleteButton={canDelete}
       onRequestDelete={openDeleteConfirm}
       submitFailed={form?.action === "save" && !!form?.message}
+      draftVersion={data.draftVersion}
+      {draftConflict}
     />
   {/snippet}
 
@@ -127,6 +138,19 @@
         }}
       >
         Intro
+      </a>
+    </li>
+
+    <li class="nav-action-item">
+      <a
+        class="sidebar-link"
+        href={data.restore.href}
+        onclick={(event) => {
+          event.preventDefault();
+          requestNavigation(data.restore.href);
+        }}
+      >
+        Restore a saved version
       </a>
     </li>
 
@@ -159,6 +183,19 @@
   leaveLabel="Delete"
   onStay={cancelDelete}
   onLeave={confirmDelete}
+/>
+
+<HistoryDialog
+  open={data.restore.open}
+  versions={data.restore.versions}
+  target={data.restore.target}
+  note={data.restore.note}
+  actionHref={data.restore.actionHref}
+  versionsHref={data.restore.versionsHref}
+  closeHref={data.restore.closeHref}
+  draftVersion={data.restore.draftVersion}
+  restoreConflict={draftConflict}
+  entryNoun="entry"
 />
 
 <style>
