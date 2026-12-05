@@ -1,4 +1,4 @@
-import { deleteS3File, initS3, uploadS3File } from "#lib/s3";
+import { deleteS3File, getS3Client, uploadS3File } from "#lib/s3";
 
 import {
   applyQuintuplapusImagePatch,
@@ -33,8 +33,6 @@ const quintuplapusStore = createJsonEditorStore<QuintuplapusFile>({
   contentKey: quintuplapusContentKey,
   invalidDataMessage: "Invalid Quintuplapus data file.",
 });
-
-const quintuplapusS3 = initS3();
 
 export const readQuintuplapusFile = async (): Promise<QuintuplapusFile> =>
   quintuplapusStore.readFile();
@@ -93,7 +91,7 @@ export const persistQuintuplapusUpload = async (
   return persistUploadedMedia({
     file,
     prefix: quintuplapusUploadKeyPrefix,
-    uploadFile: uploadS3File(quintuplapusS3),
+    uploadFile: uploadS3File(getS3Client()),
     errorMessage: "Failed to upload Quintuplapus media.",
     now,
   });
@@ -119,7 +117,7 @@ export const replaceQuintuplapusEntryImage = async (
     applyPatch: (current, targetEntryId, asset, patchNow) =>
       applyQuintuplapusImagePatch(current, targetEntryId, asset, patchNow),
     saveFile: writeQuintuplapusFile,
-    deleteFile: (key) => deleteS3File(quintuplapusS3)(key),
+    deleteFile: (key) => deleteS3File(getS3Client())(key),
     now,
   });
 };

@@ -1,4 +1,4 @@
-import { deleteS3File, initS3, uploadS3File } from "#lib/s3";
+import { deleteS3File, getS3Client, uploadS3File } from "#lib/s3";
 
 import {
   applySouljuicerImagePatch,
@@ -33,8 +33,6 @@ const souljuicerStore = createJsonEditorStore<SouljuicerFile>({
   contentKey: souljuicerContentKey,
   invalidDataMessage: "Invalid Souljuicer data file.",
 });
-
-const souljuicerS3 = initS3();
 
 export const readSouljuicerFile = async (): Promise<SouljuicerFile> =>
   souljuicerStore.readFile();
@@ -92,7 +90,7 @@ export const persistSouljuicerUpload = async (
   return persistUploadedMedia({
     file,
     prefix: souljuicerUploadKeyPrefix,
-    uploadFile: uploadS3File(souljuicerS3),
+    uploadFile: uploadS3File(getS3Client()),
     errorMessage: "Failed to upload Souljuicer media.",
     now,
   });
@@ -114,7 +112,7 @@ export const replaceSouljuicerEntryImage = async (
     applyPatch: (current, targetEntryId, asset, patchNow) =>
       applySouljuicerImagePatch(current, targetEntryId, asset, patchNow),
     saveFile: writeSouljuicerFile,
-    deleteFile: (key) => deleteS3File(souljuicerS3)(key),
+    deleteFile: (key) => deleteS3File(getS3Client())(key),
     now,
   });
 };

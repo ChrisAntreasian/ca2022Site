@@ -1,4 +1,4 @@
-import { deleteS3File, initS3, uploadS3File } from "#lib/s3";
+import { deleteS3File, getS3Client, uploadS3File } from "#lib/s3";
 
 import {
   removeWebExperienceEntry,
@@ -33,8 +33,6 @@ const webExperienceStore = createJsonEditorStore<WebExperienceFile>({
   invalidDataMessage: "Invalid web experience data file.",
 });
 
-const webExperienceS3 = initS3();
-
 export const persistWebExperienceUpload = async (
   file: File,
   now = new Date(),
@@ -42,14 +40,14 @@ export const persistWebExperienceUpload = async (
   return persistUploadedMedia({
     file,
     prefix: webExperienceUploadKeyPrefix,
-    uploadFile: uploadS3File(webExperienceS3),
+    uploadFile: uploadS3File(getS3Client()),
     errorMessage: "Failed to upload web experience media.",
     now,
   });
 };
 
 export const deleteWebExperienceMedia = async (url?: string | null) => {
-  await deleteMediaByUrl(url, (key) => deleteS3File(webExperienceS3)(key));
+  await deleteMediaByUrl(url, (key) => deleteS3File(getS3Client())(key));
 };
 
 export const readWebExperienceFile = async (): Promise<WebExperienceFile> =>
