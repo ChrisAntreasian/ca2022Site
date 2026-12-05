@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 
+import { localStateAvailable } from "./support/localState";
+
 import {
   TINY_SNAPSHOT_BYTES,
   dryRunClosingLine,
@@ -251,6 +253,15 @@ describe("T14 tiny gate - a person is the authority", () => {
 });
 
 describe("T14 tiny gate - the summary line a human reads first", () => {
+  // Gated on local state (ticket 001): the dry-run test below execs `--env-file=.env.local` against the real
+  // `src/data/history/` tree, and both are git-ignored - a fresh checkout (a CI runner) cannot hold either.
+  // It runs in full wherever the inputs exist; everywhere else it skips visibly, with the helper's printed
+  // reason. The pure-function tests above it are unaffected and run everywhere.
+  const HAS_LOCAL_BACKFILL_STATE = localStateAvailable(
+    ".env.local",
+    "src/data/history",
+  );
+
   it("counts the tiny refusals in the dry-run closing line", () => {
     const line = dryRunClosingLine({
       planned: 60,
@@ -266,22 +277,30 @@ describe("T14 tiny gate - the summary line a human reads first", () => {
     expect(line).not.toMatch(/0 to upload/);
   });
 
-  it("reports the ten real local tiny copies in a dry run, and plans 10 fewer uploads than before the gate", () => {
-    const out = execFileSync(
-      process.execPath,
-      ["--env-file=.env.local", "scripts/upload-history.mjs", "--prefix=data"],
-      { cwd: process.cwd(), encoding: "utf8" },
-    );
+  it.skipIf(!HAS_LOCAL_BACKFILL_STATE)(
+    "reports the ten real local tiny copies in a dry run, and plans 10 fewer uploads than before the gate",
+    () => {
+      const out = execFileSync(
+        process.execPath,
+        [
+          "--env-file=.env.local",
+          "scripts/upload-history.mjs",
+          "--prefix=data",
+        ],
+        { cwd: process.cwd(), encoding: "utf8" },
+      );
 
-    // Re-measured 2026-11-29 against this machine's local tree and this bucket: 78 walked, 67 planned
-    // (legacy 60, draft 7), 11 refused - 10 of them the tiny copies - and 0 to upload, because card T15's
-    // applied backfill put all 67 of those paths in `data/` on 2026-11-29. The two numbers this replaces were
-    // 75 walked and 64 planned, and AGENTS.md fact 11 accounts for the difference in full: the three tiered
-    // draft snapshots the applied pull wrote into src/data/history/draft/, so 64 + 3 = 67 and 75 + 3 = 78
-    // rather than drift. The counts are pinned on purpose: if this file cannot count the plan, it cannot show
-    // that the gate removed 10 rows from it, and 10 is the whole reason the gate exists.
-    expect(out).toContain("Tiny gate: 10 local snapshot(s) are under 200 B");
-    expect(out).toContain("Planned uploads (67):");
-    expect(out).toContain("(10 of them tiny scratch copies), 78 walked");
-  }, 120_000);
+      // Re-measured 2026-11-29 against this machine's local tree and this bucket: 78 walked, 67 planned
+      // (legacy 60, draft 7), 11 refused - 10 of them the tiny copies - and 0 to upload, because card T15's
+      // applied backfill put all 67 of those paths in `data/` on 2026-11-29. The two numbers this replaces were
+      // 75 walked and 64 planned, and AGENTS.md fact 11 accounts for the difference in full: the three tiered
+      // draft snapshots the applied pull wrote into src/data/history/draft/, so 64 + 3 = 67 and 75 + 3 = 78
+      // rather than drift. The counts are pinned on purpose: if this file cannot count the plan, it cannot show
+      // that the gate removed 10 rows from it, and 10 is the whole reason the gate exists.
+      expect(out).toContain("Tiny gate: 10 local snapshot(s) are under 200 B");
+      expect(out).toContain("Planned uploads (67):");
+      expect(out).toContain("(10 of them tiny scratch copies), 78 walked");
+    },
+    120_000,
+  );
 });

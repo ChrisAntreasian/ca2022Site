@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 
+import { localStateAvailable } from "./support/localState";
+
 import { S3Client } from "@aws-sdk/client-s3";
 
 import {
@@ -364,6 +366,11 @@ describe("s3-inventory listing", () => {
 });
 
 describe("s3-inventory junk candidates", () => {
+  // Gated on local state (ticket 001): `src/data/history/` is git-ignored, so a fresh checkout - a CI runner -
+  // cannot hold the 78 local snapshots the disk-count test below measures. The test skips where the tree is
+  // absent; every other test here works off fixed row fixtures and runs everywhere.
+  const HAS_LOCAL_HISTORY_TREE = localStateAvailable("src/data/history");
+
   it("reports the sub-200-byte candidates this repo actually has, without touching them", () => {
     const report = classifyInventoryRows(DEV_DATA_ROWS, { prefix: "dev-data" });
     const candidates = junkCandidates(report);
@@ -385,24 +392,27 @@ describe("s3-inventory junk candidates", () => {
     expect(shapeOfKey(row)).not.toContain("data:");
   });
 
-  it("counts the ten sub-200-byte local snapshots the backfill would ship, as measured on disk", () => {
-    const root = path.join(process.cwd(), "src", "data", "history");
-    const tiny = [];
+  it.skipIf(!HAS_LOCAL_HISTORY_TREE)(
+    "counts the ten sub-200-byte local snapshots the backfill would ship, as measured on disk",
+    () => {
+      const root = path.join(process.cwd(), "src", "data", "history");
+      const tiny = [];
 
-    for (const entry of fs.readdirSync(root, {
-      recursive: true,
-      withFileTypes: true,
-    })) {
-      if (!entry.isFile()) continue;
+      for (const entry of fs.readdirSync(root, {
+        recursive: true,
+        withFileTypes: true,
+      })) {
+        if (!entry.isFile()) continue;
 
-      const file = path.join(entry.parentPath, entry.name);
+        const file = path.join(entry.parentPath, entry.name);
 
-      if (fs.statSync(file).size < JUNK_CANDIDATE_BYTES) tiny.push(file);
-    }
+        if (fs.statSync(file).size < JUNK_CANDIDATE_BYTES) tiny.push(file);
+      }
 
-    expect(tiny.length).toBe(10);
-    expect(
-      tiny.some((file) => file.includes(path.join("draft", "landing"))),
-    ).toBe(true);
-  });
+      expect(tiny.length).toBe(10);
+      expect(
+        tiny.some((file) => file.includes(path.join("draft", "landing"))),
+      ).toBe(true);
+    },
+  );
 });

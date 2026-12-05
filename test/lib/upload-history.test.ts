@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 
 import { MissingSnapshotError, createS3DataStore } from "#lib/dataStore.server";
 import { DEFAULT_S3_PREFIX } from "#lib/dataStore.server";
+import { localStateAvailable } from "./support/localState";
 import {
   CONTENT_KEY_NAMES,
   DEFAULT_BACKFILL_PREFIX,
@@ -611,21 +612,38 @@ describe("how the script answers whether an object is already in the bucket", ()
  * _written_ count, which is always 0 when nothing is written. This is the one assertion the change needs.
  */
 describe("scripts/upload-history.mjs dry-run closing line", () => {
-  it("states the plan in the line a human reads first, instead of a written count of zero", () => {
-    const env = { ...process.env, CONTENT_S3_PREFIX: "", S3_DATA_PREFIX: "" };
+  // Gated on local state (ticket 001): the test below execs the real dry run, which needs `--env-file=.env.local`
+  // (git-ignored, `.gitignore:8`) and walks the git-ignored `src/data/history/` tree - neither exists in a fresh
+  // checkout, so a CI runner cannot hold either. It runs in full wherever the inputs exist; everywhere else it
+  // skips visibly, with the helper's printed reason. The plan-function tests above are unaffected.
+  const HAS_LOCAL_BACKFILL_STATE = localStateAvailable(
+    ".env.local",
+    "src/data/history",
+  );
 
-    const out = execFileSync(
-      process.execPath,
-      ["--env-file=.env.local", "scripts/upload-history.mjs", "--prefix=data"],
-      { cwd: process.cwd(), encoding: "utf8", env },
-    );
-    const lines = out.trim().split(/\r?\n/);
-    const last = lines[lines.length - 1];
+  it.skipIf(!HAS_LOCAL_BACKFILL_STATE)(
+    "states the plan in the line a human reads first, instead of a written count of zero",
+    () => {
+      const env = { ...process.env, CONTENT_S3_PREFIX: "", S3_DATA_PREFIX: "" };
 
-    expect(last).toContain("would be uploaded");
-    expect(last).toContain("already there");
-    expect(last).toContain("refused");
-    expect(last).toContain("walked");
-    expect(last).not.toMatch(/\b0 to upload/);
-  }, 120_000);
+      const out = execFileSync(
+        process.execPath,
+        [
+          "--env-file=.env.local",
+          "scripts/upload-history.mjs",
+          "--prefix=data",
+        ],
+        { cwd: process.cwd(), encoding: "utf8", env },
+      );
+      const lines = out.trim().split(/\r?\n/);
+      const last = lines[lines.length - 1];
+
+      expect(last).toContain("would be uploaded");
+      expect(last).toContain("already there");
+      expect(last).toContain("refused");
+      expect(last).toContain("walked");
+      expect(last).not.toMatch(/\b0 to upload/);
+    },
+    120_000,
+  );
 });
