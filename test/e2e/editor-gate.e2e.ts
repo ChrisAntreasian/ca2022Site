@@ -29,7 +29,15 @@ const EDITOR_SESSION_COOKIE = "editor_session";
 test("locked: a visitor with no session cookie renders no editor affordance", async ({
   page,
 }) => {
-  await page.goto("/terms-of-service");
+  const response = await page.goto("/terms-of-service");
+
+  // The page must actually render: a zero-count assertion below holds vacuously against an error
+  // page (a 500 has no Edit links either), so pin the status and the heading first. This is what
+  // CI caught - the public terms route read the draft tier, which a checkout does not hold.
+  expect(response?.status(), "/terms-of-service must render, not 500").toBe(
+    200,
+  );
+  await expect(page.locator("section.terms-page h2")).toBeVisible();
 
   // The nav Edit-layout link and the page's own Edit-post link are both absent in the locked response.
   await expect(page.locator('a[href="/layout/edit"]')).toHaveCount(0);

@@ -90,6 +90,12 @@ jobs:
     needs: quality
     env:
       EDITOR_EDIT_KEY: t19-e2e-throwaway-key-7c4f29ab
+      # The editor has to be on for the gate chain to exist at all: the unlock action checks
+      # isEditorEnabled() (ENABLE_CONTENT_EDITOR === "true") before it ever compares the key, so
+      # without this the POST 403s and two of three specs fail (run 47692295789). A checkout has no
+      # .env.local where the local `true` lives, and the parent-process env wins over .env.local
+      # for $app/env/private reads (AGENTS fact 15), so the value has to be set here.
+      ENABLE_CONTENT_EDITOR: "true"
       CONTENT_LIVE_SOURCE: ""
       AWS_ACCESS_KEY_ID: ""
       AWS_ACCESS_SECRET: ""
