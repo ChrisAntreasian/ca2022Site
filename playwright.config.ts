@@ -1,4 +1,15 @@
+import { existsSync } from "node:fs";
+
 import type { PlaywrightTestConfig } from "@playwright/test";
+
+// The spec and the dev server must resolve the same value; Kit reads EDITOR_EDIT_KEY from $app/env/private,
+// and Playwright's own process does not inherit .env.local. The precedence was measured on 2026-12-05 before
+// believing any of this: `ENABLE_CONTENT_EDITOR=false npm run dev` logged `[editor] Edit link hidden: flag-off`
+// for a request, so the parent process's env wins over .env.local for $app/env/private reads on this Kit 3. A
+// second probe with `CONTENT_LIVE_SOURCE=""` and the AWS names blanked served `/` and `/terms-of-service` at
+// 200 - local-disk mode, no bucket - which is what webServer.env below forces.
+if (!process.env.EDITOR_EDIT_KEY && existsSync(".env.local"))
+  process.loadEnvFile(".env.local");
 
 // Card T17 put `testDir` and `testMatch` here, and that is the whole reason `npm test` stopped being a
 // vitest crash. Before this file had only `webServer`: with no `testDir`, Playwright searched the repo from
@@ -23,9 +34,16 @@ import type { PlaywrightTestConfig } from "@playwright/test";
 // is a reason to keep the dev server rather than argue with it: `npm run build && npm run preview` is not a
 // run this laptop can do at all. AGENTS.md bans `npm run build` here because `adapter-vercel` uses symlinks
 // and Windows without Developer Mode dies with `EPERM`, so the old config named a server nothing on this
-// machine can start and no CI on this branch can start either. A dev run also matches what the click-through
-// cards need: `.env.local` sets `CONTENT_S3_PREFIX=dev-data`, so a spec driven against :5173 reads and writes
-// the dev root and never the root a public page reads. Production-mode coverage is a CI card, not this one.
+// machine can start and no CI on this branch can start either.
+//
+// What a browser run writes changed on 2026-12-05 (card T19), and the sentence this comment used to carry -
+// "a spec driven against :5173 reads and writes the dev root" - is gone with it. `.env.local` puts the dev
+// server in S3 mode against `dev-data/`, and a page view can be a write, so the run no longer inherits that:
+// `webServer.env` forces local-disk mode (`CONTENT_LIVE_SOURCE: ""`, which src/env.ts's schema trims to
+// unset) and blanks the three AWS names so a bucket write is impossible rather than merely unfashionable.
+// `CONTENT_S3_PREFIX` is deliberately NOT blanked - the store's default is `data`, a run that lost its
+// prefix while keeping credentials would point at production's root. Confirmed read-only before and after
+// the first suite run with `scripts/s3-inventory.mjs`: the `dev-data/` object count did not move.
 //
 // `url` rather than `port`, plus an explicit `use.baseURL`, is where this paragraph gets measured instead of
 // guessed. Three throwaway Playwright runs under `scratch/` (gitignored, not part of the suite) measured it on
@@ -52,15 +70,16 @@ import type { PlaywrightTestConfig } from "@playwright/test";
 // never committed) measured `page.goto("/the-souljuicer")` at 200 with `h1` visible, 1 passed in 11.9s, dev server
 // shut down afterwards with nothing left on :5173. AGENTS.md fact 15 carries those numbers.
 //
-// What has not changed is the other half of the gap: this directory still holds no spec file, so
-// `npm run test:e2e` reports "Error: No tests found" and exits 1 - and it is its own script name now, because
-// `npm test` became `vitest run` on 2026-11-30 (fact 15). Card `T19` is the card that lands the first
-// `test/e2e/*.e2e.ts`, and it owns the one question this file has not answered: how a spec obtains
-// `EDITOR_EDIT_KEY`. The dev server has it - `.env.local` carries it, and `src/env.ts` + `defineEnvVars` read it
-// at runtime through `$app/env/private`, which is why `src/lib/editing/core/session.server.ts:177` can warn "Vite
-// reads .env files only at startup". Playwright's own Node process does not inherit them, so the card has to give
-// the spec the value the server will accept - and a key copied from `.env.local` into a committed file is not how
-// any card here is allowed to do it.
+// The other half of the gap closed on 2026-12-05 too: card T19 landed the first spec,
+// `test/e2e/editor-gate.e2e.ts`, and with it the answer to how a spec obtains `EDITOR_EDIT_KEY`. The dev
+// server has it - `.env.local` carries it, and `src/env.ts` + `defineEnvVars` read it at runtime through
+// `$app/env/private`, which is why `src/lib/editing/core/session.server.ts:177` can warn "Vite reads .env files
+// only at startup". Playwright's own Node process does not inherit it, so the `loadEnvFile` guard above hands
+// the runner the value, `webServer.env` hands the dev server the same value, and the spec reads
+// `process.env.EDITOR_EDIT_KEY`. The value on this branch is the throwaway T19 invented (decided 2026-11-30:
+// "ok use a throwaway") - it is a test value written down in the open in `.github/workflows/ci.yml`, never a
+// deployment key, and the deployment's own key is in the deployment's environment settings, which nothing in
+// this repo reads or copies.
 
 const config: PlaywrightTestConfig = {
   testDir: "./test/e2e",
@@ -72,6 +91,22 @@ const config: PlaywrightTestConfig = {
     command: "npm run dev",
     url: "http://localhost:5173",
     timeout: 120_000,
+    env: {
+      // The same value the spec reads from process.env, so a spec-driven unlock posts the key the running
+      // server will actually verify. On CI this resolves from the job's own env block instead (.env.local is
+      // not in a checkout); the precedence probe above is why passing it here works at all.
+      EDITOR_EDIT_KEY: process.env.EDITOR_EDIT_KEY ?? "",
+      // Local-disk mode for the run: src/env.ts's schema trims an empty CONTENT_LIVE_SOURCE to unset, so
+      // the dev server reads the tracked src/data/live/ copies and any page-view write lands in gitignored
+      // src/data/history/ instead of the dev-data bucket. The three AWS names are blanked so a bucket write
+      // is impossible even if the mode flag were wrong. CONTENT_S3_PREFIX is deliberately left alone: the
+      // store's default root is "data", and a run that lost its prefix while keeping credentials would be
+      // pointed at production's objects.
+      CONTENT_LIVE_SOURCE: "",
+      AWS_ACCESS_KEY_ID: "",
+      AWS_ACCESS_SECRET: "",
+      AWS_BUCKET: "",
+    },
   },
 };
 

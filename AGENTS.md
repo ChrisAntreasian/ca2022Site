@@ -239,8 +239,8 @@ copies), 78 walked` still match, so nothing moved on either side and the confirm
     too: a refused save carries the editor's text in `fail`'s `values` inside the page payload rather than in the rendered
     inputs, and a `?restored=` page renders **no** status text in server HTML while carrying `"Restore complete"` or
     `"Nothing restored"` in the payload. Only a browser sees any of it.
-15. **`npm test` is the suite that passes; `npm run test:e2e` is `playwright test`, and Playwright's own
-    directory is still empty.** It used to
+15. **`npm test` is the suite that passes; `npm run test:e2e` is `playwright test`, and its first spec landed
+    with `T19`.** It used to
     supply only `webServer: { command: "npm run build && npm run preview", port: 4173 }` - no `testDir`, no
     `testMatch` - so Playwright searched from the repo root, loaded the vitest suites in `test/**/*.test.ts` as
     Playwright specs and died on them: "Vitest mocker was not initialized in this environment.
@@ -262,7 +262,8 @@ copies), 78 walked` still match, so nothing moved on either side and the confirm
     `test/lib/editor-view-baseline.test.ts` adding one file and six tests to those 1119), `npm run test:e2e` exits 1 on "Error: No tests found" (measured again the
     same way on 2026-11-30, and it is the exit code that made `npm test` look red while every unit suite was
     passing next to it). CI needed no edit for this: `.github/workflows/ci.yml` runs `npm run test:unit`, the same
-    vitest invocation either way. Card `T19` is what puts a file in that empty directory.
+    vitest invocation either way. Card `T19` was what put a file in that directory - see the landed-suite
+    paragraph below.
 
     `testMatch` is `*.e2e.ts` rather than `*.spec.ts` because `vitest.config.ts` includes
     `test/**{test,spec}.{js,ts}` and would collect a `.spec.ts` sitting in `test/e2e/` into the vitest run as
@@ -290,11 +291,41 @@ copies), 78 walked` still match, so nothing moved on either side and the confirm
     server was shut down with nothing left listening on :5173 afterwards. That 118.1 MiB is a browser download and
     not an npm dependency, which is why AGENTS.md's dependency rule covers neither and why a user's words were
     needed rather than a card's assumption. It lives only in this laptop's browser cache, so nothing in git carries
-    it: a CI card that wants a browser run installs its own browsers on its own terms. Two things about this
-    branch remain true: **no Playwright spec is tracked anywhere on it**, and an editor click-through has to mint
+    it: a CI card that wants a browser run installs its own browsers on its own terms. An editor click-through
+    has to mint
     an `editor_session` cookie through `/_editor/unlock` before an editor affordance appears, because a dev run
     with no unlocked cookie logs `Edit link hidden: no-session. The editor is enabled and configured, but this
 request carries no unlocked editor_session cookie. Visit /_editor/unlock and post the edit key to mint one`.
+
+    **What `T19` landed, measured 2026-12-05** (the "no Playwright spec is tracked anywhere on this branch"
+    sentence this fact used to carry is retired by this paragraph). `test/e2e/editor-gate.e2e.ts` is the first
+    tracked spec, three tests, named as a chain: `locked: a visitor with no session cookie renders no editor
+affordance`, `rejected: a wrong edit key mints no session`, `unlocked: the key the server accepts mints
+the session, and the Edit link appears`. `npm run test:e2e` exits 0 here - **3 passed (12.0s)** on the
+    first green run and **3 passed (11.0s)** before it, each test green alone as well
+    (`-g "rejected"` 9.5s, `-g "unlocked"` 7.3s, `-g "locked"` 7.3s - note `-g "locked"` matches two test
+    titles because "Unlocked" contains "locked"), `webServer` restarting the dev server each run. The run does
+    **not touch the bucket**: `playwright.config.ts` forces local-disk mode through `webServer.env`
+    (`CONTENT_LIVE_SOURCE: ""`, which `src/env.ts`'s schema trims to unset) and blanks `AWS_ACCESS_KEY_ID`,
+    `AWS_ACCESS_SECRET` and `AWS_BUCKET`, keeping `CONTENT_S3_PREFIX` - confirmed with the read-only probe
+    before and after: `dev-data/` at **20 objects / 442.4 kB** both times. Two probe measurements shaped the
+    config: `ENABLE_CONTENT_EDITOR=false npm run dev` logged `Edit link hidden: flag-off`, so the parent
+    process's env wins over `.env.local` for `$app/env/private` reads; and with `CONTENT_LIVE_SOURCE=""` and
+    the AWS names blanked, `/` and `/terms-of-service` both served 200 with no credentials, which is local-disk
+    mode confirmed rather than assumed. The spec's accepted key is the throwaway `T19` invented
+    (`t19-e2e-throwaway-key-7c4f29ab`, decided 2026-11-30 on the user's words "ok use a throwaway"): a test
+    value written down in the open in the CI job's `env:` block and mirrored in this laptop's gitignored
+    `.env.local` (the previous local value is backed up in `scratch/t19-env.local.bak`, gitignored), public by
+    design, and the deployment's own edit key lives in the deployment's environment settings, which nothing in
+    this repo reads or copies. One browser-only datum the unit suites cannot see: on the 303 response
+    `response.headers()["set-cookie"]` came back **empty** for the redirected navigation, so the spec asserts
+    the cookie's attributes (`path=/`, `httpOnly`, `SameSite=Lax`, and **no** `secure` - the DEV branch of
+    `isSecureRequestDefault()`) through `page.context().cookies()`, the browser's own record of what it
+    stored. CI now has a third job, `e2e` / `Playwright end-to-end (Linux)`, `needs: quality`, ubuntu-latest,
+    `npx playwright install --with-deps chromium` then `npm run test:e2e`, on every push to this branch and
+    every PR to `master` like the other two jobs; it had not run at push time, and `gh` is still absent, so its
+    first CI result is a re-measurement, not a quote. `npm test` still measures **73 files / 1125 tests** with
+    the new spec uncollected - the `.e2e.ts` suffix doing exactly the job the `testMatch` comment claims.
 
 16. **`npm run lint` is clean, and it finally does lint `.svelte`.** `eslint.config.js` ignores `scratch/` (added
     by `T10`) and `**/*.clickthrough.ts`, and since card `T17` it carries `eslint-plugin-svelte` 3.24.1: the
