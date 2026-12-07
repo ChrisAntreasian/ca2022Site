@@ -1,19 +1,4 @@
 #!/usr/bin/env node
-/**
- * scripts/delete-s3-object.mjs - the repo's bucket DELETE tool.
- *
- * Everything about it is deliberately narrow:
- *
- * - One object per `--key`, and `--key` is required in front of `--apply`. There is no `--all`, no
- *   `--recursive`, no prefix delete: a prefix is never an object.
- * - The key must sit inside the `--prefix` root it is named with, and must end in `.json`. A key outside the
- *   root, or a root itself, is refused with a message that says what was refused.
- * - A dry run confirms the key exists by LISTing the root - the tool never guesses a key out of nowhere, and
- *   never issues a DELETE for something it has not confirmed is there.
- * - Deleted keys are printed one per line, and the closing line counts them. Reversal is not possible from
- *   this repo: a deleted bucket object is gone, and the only way to put a content draft back is
- *   `node --env-file=.env.local scripts/seed-s3.mjs --prefix=<root>`, which seeds from the bundled payloads.
- */
 
 import {
   DeleteObjectCommand,
@@ -82,11 +67,6 @@ export const parseDeleteArgs = (args = []) => {
   return { help: false, keys, prefix, apply };
 };
 
-/**
- * A key is deletable only when it is a full object key inside the root it was named under. Two refusals do
- * the work: a key outside the root (which would be someone else's object), and a key that is the root or a
- * directory-style prefix (which would be a request to delete many objects at once).
- */
 export const deleteKeyDecision = (key, prefix) => {
   const cleaned = String(key ?? "")
     .trim()

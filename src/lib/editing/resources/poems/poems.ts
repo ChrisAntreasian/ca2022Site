@@ -154,18 +154,6 @@ export const removePoemEditorValue = (
 
 type PoemItem = NonNullable<PoemsFile["data"]["data"]>[number];
 
-/**
- * The id an entry actually carries, in the only two shapes it has ever arrived in.
- *
- * A `PoemsFile` says `id: number`. Pre-t5 data - the flat layout, from before Strapi exported drafts - held
- * a poem's id as a JSON string and lied about it at compile time. `toPoemEditorValue` coerces `"12"` to `12`
- * for the same reason, and a restore has to coerce too: without it a legacy snapshot's poem is looked up
- * with a different handle than the one the editor showed the user, and a poem the version does hold gets
- * called a poem it does not.
- *
- * What comes back is the id, or `0` for "this entry has no id a restore can use" - the value
- * `toPoemEditorValues` already reserves for the same idea.
- */
 const poemItemId = (item: PoemItem): number => {
   const raw: unknown = item.id;
   const id = typeof raw === "string" && raw.trim() !== "" ? Number(raw) : raw;
@@ -173,12 +161,6 @@ const poemItemId = (item: PoemItem): number => {
   return typeof id === "number" && Number.isInteger(id) && id > 0 ? id : 0;
 };
 
-/**
- * The version's own copy of one poem: the item, not the editor's projection of it.
- *
- * A poem this version never held is not a lookup failure to paper over. It is the file saying there is
- * nothing here to put back.
- */
 const findPoemItem = (
   file: PoemsFile,
   poemId: number,
@@ -194,21 +176,13 @@ const findPoemItem = (
 
   if (matched) return matched;
 
-  // A requested id that is usable and is not in this version is a genuine miss. A caller that named no id at
-  // all (`0`, `NaN`, a poisoned `"id": 0`) can only be matched by an entry that also has no nameable id - and
-  // the id check in `restorePoemEntryFromSnapshot` refuses even that match, out loud. Answering a caller who
-  // named nothing with the version's first poem would restore a poem nobody asked for.
+  // A requested id that is not in this version is a genuine miss. Answering a caller who named
+  // no id with the version's first poem would restore a poem nobody asked for.
   if (requested > 0) return undefined;
 
   return items.find((item) => poemItemId(item) === 0);
 };
 
-/**
- * A version's poem in the editor's entry shape - the only shape `upsertPoemEditorValue` reads.
- *
- * The projection is lossy on purpose: it drops `featured` and the dates. It is the upsert's input, never the
- * thing a restore writes.
- */
 const toPoemEditorEntry = (item: PoemItem): PoemEditorValue => ({
   id: poemItemId(item),
   title: item.attributes.title,
@@ -216,18 +190,6 @@ const toPoemEditorEntry = (item: PoemItem): PoemEditorValue => ({
   sortOrder: item.attributes.position,
 });
 
-/**
- * Restore one poem out of a saved version into the current draft.
- *
- * `upsertPoemEditorValue` is reused rather than re-invented: its id-collision guard is what decides
- * "replace this entry in place" versus "put it back in the list", and its ordering by `sortOrder` is the
- * ordering the rest of the site reads poems by. A per-entry restore has no business deciding either.
- *
- * What it does on top of the upsert is carry dates across: the restored entry keeps the copy the snapshot
- * wrote (`updatedAt` included, so a restored poem still shows its own date on the site) and every other
- * entry gets back the item the current draft already held, byte for byte. The file's own `timestamp` is
- * handled by the seam, not here.
- */
 export type RestorePoemEntryInput = {
   snapshotFile: PoemsFile;
   currentFile: PoemsFile;
@@ -249,10 +211,8 @@ export const restorePoemEntryFromSnapshot = ({
     );
   }
 
-  // `upsertPoemEditorValue` treats an id it cannot trust as "no id yet": `id <= 0` gets the next free id in
-  // the file, which is what a save must do with a poem the editor just made. A restore putting a poem back
-  // under the id it was saved with may not do that: `poemItemId` answers "no id a restore can use" with 0,
-  // and 0 here is a refusal rather than a rename into an id another version already restored.
+  // A restore may not let the upsert hand out a fresh id: `poemItemId` answers "no id a restore
+  // can use" with 0, and 0 here is a refusal, not a rename into a restored id.
   if (poemItemId(snapshotPoem) <= 0) {
     throw new Error(
       `Cannot restore poem ${poemId}: the saved copy carries no id this restore can trust.`,
@@ -265,17 +225,9 @@ export const restorePoemEntryFromSnapshot = ({
     now,
   );
 
-  // Reusing the upsert means taking its ordering and its id decision, and also taking the one thing it does
-  // to every entry in the list: `buildStrapiPoemData` rebuilds each item from the editor values it was given
-  // and stamps `updatedAt: now` on all of them. That is what a save does to a file being saved; it is not
-  // what a restore of one poem is allowed to do to the other poems. Every entry that is not the restored one
-  // is handed back the item the current draft already held, and the restored one gets the snapshot's own
-  // attributes - dates, `featured` and `position` included.
-  //
-  // The ordering is the upsert's as well: `buildStrapiPoemData` sorts the editor values by `sortOrder`, so a
-  // restored poem lands where its saved `position` puts it, not where the version's array happened to keep it
-  // - and a current draft whose array order is not its display order loses nothing by having the array
-  // re-sorted, because a poems array's index is not the order the site reads poems in.
+  // The reused upsert re-stamps `updatedAt` on every entry and re-sorts by `sortOrder`. A restore
+  // of one poem may not do that to the others: every entry that is not the restored one is handed
+  // back the item the current draft already held.
   const currentItems = readItems(currentFile);
 
   const data = (merged.data.data ?? []).map((item) => {

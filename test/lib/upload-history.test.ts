@@ -12,20 +12,6 @@ import {
   historyUploadPlan,
 } from "../../scripts/upload-history.mjs";
 
-/**
- * The plan behind `scripts/upload-history.mjs`.
- *
- * `src/data/history/` holds snapshots in two layouts at once: the legacy flat layout
- * (`<name>/<ts>.json`, written before this repo had tiers) and the tiered layout
- * (`<tier>/<name>/<ts>.json`, written by the current store). So the backfill has to read a tier out of
- * each path, and a wrong decision is not a wrong row in a list — it is a snapshot filed under a tier the
- * restore screen then cannot find, or a legacy version silently collapsed onto a draft copy the editor
- * made years later.
- *
- * Everything below is asserted against the plan function alone: no filesystem walk, no AWS client, no
- * `--apply`. The thing under test is the tier decision.
- */
-
 type Snapshot = { path: string; size: number; body: string };
 
 const LEGACY_BODY = '{"name":"poems","timestamp":1712345678901,"data":{}}';
@@ -50,11 +36,6 @@ const keys = (files: Snapshot[], options?: { prefix?: string }) =>
 
 const skipped = (files: Snapshot[]) => plan(files).filter((row) => row.skipped);
 
-/**
- * A v3-shaped client double in the shape `test/lib/dataStore.s3.test.ts` uses: one `send(command)` entry
- * point dispatching on the command's own class name. Only what `dataStore.server.ts` imports is stubbed,
- * and the commands themselves are the real aws-sdk classes.
- */
 const s3Objects = new Map<string, string>();
 
 vi.mock("#lib/s3", () => ({
@@ -422,10 +403,6 @@ describe("historyUploadPlan", () => {
         snapshot("src/data/history/poems/1712345678901.json", LEGACY_BODY),
       ]);
 
-      // Update the T5 legacy tier landed: `createS3DataStore` now lists a `history/legacy/<name>/<ts>.json`
-      // key as a legacy entry and reads it back under that scope, so the 61 objects this script uploads are
-      // no longer invisible to a version screen. This test used to pin the gap - it pinned it correctly, and
-      // the store is what changed.
       const legacy = await store.listHistory("poems", {
         scope: "legacy",
       });
@@ -606,15 +583,9 @@ describe("how the script answers whether an object is already in the bucket", ()
   });
 });
 
-/**
- * The closing line only, not the plan logic: the closing line must state the plan, not interpolate the
- * _written_ count, which is always 0 when nothing is written.
- */
 describe("scripts/upload-history.mjs dry-run closing line", () => {
-  // Gated on local state: the test below execs the real dry run, which needs `--env-file=.env.local`
-  // (git-ignored, `.gitignore:8`) and walks the git-ignored `src/data/history/` tree - neither exists in a fresh
-  // checkout, so a CI runner cannot hold either. It runs in full wherever the inputs exist; everywhere else it
-  // skips visibly, with the helper's printed reason. The plan-function tests above are unaffected.
+  // Gated on local state: the dry-run test below needs the git-ignored `.env.local` and the
+  // `src/data/history/` tree; a fresh checkout skips it visibly.
   const HAS_LOCAL_BACKFILL_STATE = localStateAvailable(
     ".env.local",
     "src/data/history",

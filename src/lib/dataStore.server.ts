@@ -13,43 +13,13 @@ import {
 import { e500 } from "#lib/error";
 import { getOptionalS3Bucket, getS3Client, s3BodyToString } from "#lib/s3";
 
-/**
- * Which copy of a content key a read or write targets.
- *
- * `"draft"` is the editor's working copy — written on every save, never served publicly by default.
- * `"live"` is what visitors see and is written only by `release`. Keeping the scope on the interface
- * rather than splitting it into two store instances means a resource module has one store and one
- * content key, and the draft/live distinction is a property of the operation, not of the wiring.
- *
- * `"bundled"` is read-only and belongs to the public read path (`#lib/content.server`): it resolves to
- * the payload the build ships rather than to anything in storage, so content pinned to the bundle —
- * `layout`, `landing` — cannot be moved by a write or broken by an outage. It is not a valid target for
- * `writeFile`, `ensureBaselineSnapshot` or `release`.
- */
 export type DataScope = "draft" | "live";
 
 /** A read scope that also admits the build-shipped copy. Storage implementations resolve it. */
 export type ReadScope = DataScope | "bundled";
 
-/**
- * Which tier a *saved version* lives in, as opposed to which tier a live file is in.
- *
- * `"legacy"` names the flat, pre-S3 history that `#lib/file` still writes on the dev-only Strapi import
- * path: `src/data/history/<name>/<timestamp>.json`, with no draft/live distinction. Most of the site's
- * genuinely edited versions are in that layout, so a history reader that ignored it would report that
- * `poems` and `web-experience` — the most-edited keys — have no history at all.
- *
- * The bucket's copy of that tier is `data/history/legacy/<name>/<timestamp>.json`, which
- * `scripts/upload-history.mjs` writes and both stores read back. It is a tier a restore can read and no
- * store write can target: `writeFile`, `ensureBaselineSnapshot` and `release` all take a `DataScope`, so
- * nothing an editor does can create a legacy snapshot or overwrite one.
- */
 export type SnapshotScope = DataScope | "legacy";
 
-/**
- * One saved version, as the store lists it. `timestamp` doubles as its identity: it is the number the
- * snapshot file is named after, and what `readHistory` takes back to fetch that version.
- */
 export type HistoryEntry = { timestamp: number; scope: SnapshotScope };
 
 export type HistoryListOptions = {
@@ -59,14 +29,6 @@ export type HistoryListOptions = {
   limit?: number;
 };
 
-/**
- * Raised by either store when the version a caller asked for is genuinely not there.
- *
- * Each store reports a miss its own way — `ENOENT` on disk, `NoSuchKey` or a 404 on S3 — and each one
- * classifies its own shapes here so no call site has to. Without this, an editor route deciding between
- * "this version was deleted" and "the bucket refused the request" would be repeating the mistake the
- * body normalizer settled on the read side: sniffing around inside another layer's error vocabulary.
- */
 export class MissingSnapshotError extends Error {
   constructor(name: string, timestamp: number, scope: SnapshotScope) {
     super(
@@ -80,47 +42,17 @@ export class MissingSnapshotError extends Error {
 export const isMissingSnapshot = (err: unknown): boolean =>
   err instanceof MissingSnapshotError;
 
-/**
- * The storage seam for editor JSON.
- *
- * `createJsonEditorStore` talks to this interface and nothing else, so swapping the filesystem
- * behind it for S3 is a matter of building another `DataStore` — no resource module or route has
- * to know the difference. Phase 1 keeps the fs implementation here unchanged on purpose: the seam
- * is proven by behaviour being identical, not by new functionality.
- */
 export interface DataStore {
   /** Raw JSON text for a content key, as written by `writeFile`. Implementations decide where it lives. */
   readFile(name: string, scope?: ReadScope): Promise<string>;
   /** Serialize and persist a versioned file value for a content key. */
   writeFile(name: string, file: unknown, scope?: DataScope): Promise<void>;
-  /**
-   * Copy the current version into history under its own timestamp so it can be recovered before
-   * it is overwritten. Resolves to whether a snapshot was actually created.
-   */
   ensureBaselineSnapshot(name: string, scope?: DataScope): Promise<boolean>;
-  /**
-   * Publish the draft copy of a content key by copying it onto the live copy, after snapshoting
-   * whatever was previously live. Returns the timestamp the released live version carries.
-   *
-   * Implementations must snapshot before overwriting: a release that overwrites live first has
-   * nothing left to undo.
-   */
   release(name: string): Promise<number>;
-  /**
-   * The saved versions of a content key, newest first, capped at `limit`.
-   *
-   * Read-only on purpose: `writeFile` and `release` are the only writers of history, and a list that
-   * could itself be written back is a list a stale screen could overwrite.
-   */
   listHistory(
     name: string,
     options?: HistoryListOptions,
   ): Promise<HistoryEntry[]>;
-  /**
-   * Raw JSON text of one saved version. A version that is not there fails as `MissingSnapshotError`;
-   * it never resolves to an empty string, because an empty read is what would let a restore overwrite
-   * a real file with nothing.
-   */
   readHistory(
     name: string,
     timestamp: number,
@@ -158,19 +90,8 @@ const SNAPSHOT_SCOPES: SnapshotScope[] = ["draft", "live", "legacy"];
 /** How many versions a list reads when the caller did not cap it. Keeps a two-deep directory cheap. */
 const DEFAULT_HISTORY_LIMIT = 100;
 
-/**
- * A saved version is a file named after its own timestamp in milliseconds, written canonically. Any
- * other name in a history directory is not a version, so it is ignored rather than guessed at: a
- * half-written file, a stray note, or a name with padding a listing would disagree about must not
- * become a phantom version a screen offers to restore.
- */
 const HISTORY_FILE_RX = /^([1-9]\d*)\.json$/;
 
-/**
- * Whether an S3 failure means the object is not there, as opposed to the bucket being unreachable.
- * Both shapes are checked by class identity because v3 HEADs a missing key as `NotFound` while a GET
- * reports `NoSuchKey`.
- */
 const isMissingKey = (err: unknown): boolean => {
   if (err instanceof NoSuchKey || err instanceof NotFound) return true;
 
@@ -179,19 +100,8 @@ const isMissingKey = (err: unknown): boolean => {
   return code === "NoSuchKey" || code === "NotFound";
 };
 
-/**
- * The flat pre-S3 file a page used to import directly (`./src/data/<name>.json`). A `"bundled"` read
- * resolves here rather than to a draft or live copy so that bundled content keeps pointing at the payload
- * the build actually ships, and never at an editor's working draft.
- */
 const bundledFilePath = (name: string) => `./src/data/${name}.json`;
 
-/**
- * Filesystem-backed store. This is the pre-S3 behaviour moved out of `#lib/file` — same paths, same
- * snapshot-first ordering, same silent-failure semantics for the baseline step. The serializer lives
- * here rather than in the caller so an S3 store can produce byte-identical objects without either
- * side having to know the other serializes differently.
- */
 export const fsDataStore: DataStore = {
   readFile: (name, scope = DEFAULT_SCOPE) =>
     scope === "bundled"
@@ -309,10 +219,8 @@ export const fsDataStore: DataStore = {
       } catch (err) {
         const code = (err as { code?: string }).code;
 
-        // A tier with no directory holds no versions, which is an ordinary state rather than a
-        // failure: most keys have draft history and no live history at all. Anything else — a
-        // permission error, a disk that is not mounted — must not read as "this key has no history",
-        // because an empty list is exactly what a screen would then render as "nothing to restore".
+        // A tier with no directory holds no versions - ordinary state, not a failure. Anything
+        // else must not read as "no history", or a screen renders "nothing to restore".
         if (code === "ENOENT" || code === "ENOTDIR") continue;
 
         throw err;
@@ -359,37 +267,16 @@ export const fsDataStore: DataStore = {
   },
 };
 
-/**
- * Storage layout for an S3-backed store. Key prefixes are the draft/live/history tiers of the plan's
- * §15, and `prefix` is only the root they hang off. A per-resource prefix would fork the tier
- * structure and make a cross-key release impossible.
- */
-/**
- * The prefix every bucket object hangs off when nothing is configured. `npm run seed:s3` writes this
- * layout and production reads it, so a deploy that configures nothing keeps serving the objects it
- * already has. A dev-only prefix is a decision about where writes land, not a second default: nothing
- * here may quietly move the app off `data`.
- */
 export const DEFAULT_S3_PREFIX = "data";
 
 export type S3DataStoreOptions = {
   /** Defaults to `DEFAULT_S3_PREFIX`, giving keys like `data/live/poems.json`. */
   prefix?: string;
-  /**
-   * Bundled fallback payloads used when S3 cannot serve a live read, keyed by content key. The repo
-   * copies are the cold seed and the outage safety net - they are not a serving tier, and they will
-   * drift stale once edits land in S3.
-   */
   fallbacks?: Partial<Record<string, string>>;
 };
 
 const serialize = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
 
-/**
- * Seed a store from the JSON currently bundled in `src/data`, so draft and live both exist before
- * anything is edited. Idempotent per key/scope: an existing target is left alone unless `overwrite`
- * is set, which keeps a re-run from clobbering work already done.
- */
 export const seedFromBundledData = async (
   store: DataStore,
   names: string[],
@@ -442,18 +329,6 @@ export const seedFromBundledData = async (
   return results;
 };
 
-/**
- * S3-backed store for editor JSON.
- *
- * Key layout mirrors the filesystem layout so the two stores are visually comparable during the
- * migration: `data/draft/<name>.json`, `data/live/<name>.json`, and `data/history/<scope>/<name>/<timestamp>.json`.
- * The `legacy` scope of that third shape is the bucket's copy of the flat pre-tier history, and only
- * `scripts/upload-history.mjs` ever writes one - the store reads that tier and never writes it.
- *
- * Reads never silently fall through from live to draft. If a live read fails and no fallback is
- * registered, it throws - a public page must not be able to render unpublished content because the
- * bucket was briefly unreachable or a release was forgotten.
- */
 export const createS3DataStore = (
   options: S3DataStoreOptions = {},
 ): DataStore => {
@@ -495,12 +370,8 @@ export const createS3DataStore = (
       new GetObjectCommand({ Bucket: bucket, Key: key }),
     );
 
-    // The store deliberately does not guess at body shapes, because aws-sdk hands over a different one per
-    // runtime and per operation: `s3BodyToString` reads the accessors the SDK actually provides, and a body
-    // it cannot turn into text fails loudly instead of yielding an empty string. That distinction matters:
-    // `readFile`'s bundled fallback is gated on a *miss* (`isNotFound`), so an object that exists but reads
-    // wrong must surface rather than be answered with a stale bundled payload an editor could then write
-    // back over the real one.
+    // No body-shape guessing: `s3BodyToString` fails loudly on a body it cannot read, and only a
+    // genuine miss (`isNotFound`) reaches the bundled fallback.
     return s3BodyToString(result.Body);
   };
 
@@ -516,23 +387,14 @@ export const createS3DataStore = (
       );
       return true;
     } catch (err) {
-      // v2 duck-typed the failure as `err.code === "NoSuchKey"`. v3 exports the shapes as real
-      // classes, and a HEAD on a missing key reports 404 rather than NoSuchKey — so both are checked
-      // by identity instead of by string sniffing. Any other failure must still propagate: reading a
-      // transient outage as "this object is absent" would let a release overwrite content blind.
+      // v3 reports a missing key as 404 rather than NoSuchKey, so both are checked by identity.
+      // Any other failure must propagate: a transient outage is not an absent object.
       if (isMissingKey(err)) return false;
 
       throw err;
     }
   };
 
-  /**
-   * Every key under a prefix, following the listing's own pagination.
-   *
-   * One page is a thousand keys, and history is the part of this bucket that grows without an upper
-   * bound, so a listing that ignored `IsTruncated` would eventually report a partial history as the
-   * whole one — hiding the oldest versions silently rather than erroring about it.
-   */
   const listKeys = async (prefix: string): Promise<string[]> => {
     const bucket = getOptionalS3Bucket();
 
@@ -736,36 +598,10 @@ export type MirroringDataStoreOptions = {
   mirror: DataStore;
 };
 
-/**
- * A `DataStore` that performs every mutation twice: once against the primary, once against the mirror.
- *
- * Built for one problem. In S3 mode nothing lands under `src/data/`, so the bucket holds the only copy of
- * a draft, and losing bucket access loses the editing work with it. Mirroring `fsDataStore` means every
- * save, every history snapshot and every release also exists as a file a laptop and a commit can reach.
- *
- * The mirror is write-only by design: reads and queries resolve to the primary alone. A store that read
- * the mirror as a second choice would end up answering an editor with a stale local copy, and an editor
- * holding a stale copy is what saves it back over the newer real one - which is precisely the failure this
- * wrapper exists to prevent. The only read fallback permitted anywhere in this seam is the bundled live
- * fallback `createS3DataStore` already gates on a genuine miss.
- *
- * Each mutation is mirrored after its primary counterpart completes. The reason is ordering: mirroring
- * `ensureBaselineSnapshot` late would snapshot what the primary had already replaced, and mirroring
- * `writeFile` late is what makes the two stores agree about which versions each one holds.
- *
- * A mirror failure is logged, never surfaced. The write the user asked for already succeeded against the
- * primary, so reporting a copy that failed to land as a failed save would make a writer give up on a write
- * that worked. A primary failure propagates unchanged, because that is the write the app cares about.
- */
 export const createMirroringDataStore = ({
   primary,
   mirror,
 }: MirroringDataStoreOptions): DataStore => {
-  /**
-   * Run one mirrored write and report, rather than surface, whatever it does to itself. A mirror that was
-   * never seeded has no draft to baseline-snapshot, so `ensureBaselineSnapshot` failing on the mirror is
-   * the expected shape of a key's first S3-mode save rather than a symptom of anything wrong.
-   */
   const mirrorAfter = async (
     operation: string,
     name: string,

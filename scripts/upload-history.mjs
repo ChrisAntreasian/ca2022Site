@@ -1,34 +1,4 @@
 #!/usr/bin/env node
-/**
- * Backfill the history snapshots that only exist on this laptop into the bucket.
- *
- * `src/data/history/` holds two layouts at once. 61 snapshots are in the legacy flat layout
- * (`src/data/history/<name>/<ts>.json`), written before this repo had tiers; 11 are in the tiered layout
- * (`src/data/history/<tier>/<name>/<ts>.json`), written by the current store. The bucket holds 7 objects,
- * all tiered. So the 61 legacy copies exist in exactly one place, on a laptop, and no restore screen
- * running against S3 can see any of them.
- *
- *   src/data/history/poems/1785422044766.json  ->  <prefix>/history/legacy/poems/1785422044766.json
- *   src/data/history/draft/poems/111.json       ->  <prefix>/history/draft/poems/111.json
- *
- * <prefix> is CONTENT_S3_PREFIX, or "data" when nothing is configured - the same root `createS3DataStore`
- * and `scripts/seed-s3.mjs` use, because a backfill that picks a different root is a backfill no read will
- * ever look at. Pass `--prefix=data` to write the production root deliberately.
- *
- * DRY RUN BY DEFAULT. Nothing is PUT unless --apply is passed, and the plan is printed first either way.
- * A dry run that needs AWS credentials to print "which of these are already in the bucket" is a dry run
- * that cannot be run offline, so credentials are optional here: without them the plan is printed and the
- * existing-object check says so out loud.
- *
- * A dry run's closing line states the plan (`N would be uploaded, N already there, N refused, N walked`),
- * not a written count: the plan is the point, and the last line is what a human reads first.
- *
- * Usage:
- *   node --env-file=.env.local scripts/upload-history.mjs              # print the plan, write nothing
- *   node --env-file=.env.local scripts/upload-history.mjs --apply      # upload what is missing
- *   node --env-file=.env.local scripts/upload-history.mjs --prefix=data --apply   # production root
- *   npm run upload:history                                             # the dry run, without the flags
- */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -40,12 +10,6 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 
-/**
- * The seven content keys a public page reads. Mirrors `ContentKey` in `src/lib/content-server.ts` - sorry,
- * `src/lib/content.server.ts` - exactly as `scripts/seed-s3.mjs` mirrors it. `about` is deliberately absent:
- * `src/data/about.json` is a real file and `about` is not a content key, so a snapshot filed under it is
- * something this backfill should report rather than upload.
- */
 export const CONTENT_KEY_NAMES = [
   "landing",
   "layout",
@@ -62,17 +26,6 @@ export const HISTORY_TIERS = ["draft", "live", "legacy"];
 /** The root production has always used, and the root `createS3DataStore` defaults to. */
 export const DEFAULT_BACKFILL_PREFIX = "data";
 
-/**
- * The tiny-snapshot gate.
- *
- * Size is the trigger, shape is the evidence, a person is the authority. A local snapshot under this many
- * bytes is reported and not uploaded unless the run names it with `--tiny=<name>/<timestamp>` (repeatable) or
- * `--tiny=all`. Nothing here pretends to be the app's schema: this script runs in plain Node with no `#lib`
- * aliases and no resource codecs, so its shape line reports what it observed in the bytes it read. The honest
- * sentence is "a snapshot this small is a scratch artifact until a person says otherwise". The store's own
- * landing schema would refuse a body carrying `name` and `data` with no `timestamp` key, and the
- * web-experience codec would refuse a bare `[]`, but this script does not claim to have run either check.
- */
 export const TINY_SNAPSHOT_BYTES = 200;
 
 /** The shape of a snapshot's bytes, described rather than judged. */
@@ -128,14 +81,6 @@ const describeDataShape = (shape) => {
 const stripJson = (value) =>
   value.endsWith(".json") ? value.slice(0, -"json".length - 1) : value;
 
-/**
- * A --tiny value names a snapshot. Three exact forms:
- *   <name>/<timestamp>          every tier's copy of that version - draft, live and legacy are separate
- *                               objects, so naming a version names all of them, and the run prints each row
- *   <tier>/<name>/<timestamp>   one copy, tier qualified: the form to use when a person means exactly one
- *   <timestamp>                  every version carrying that stamp
- * Anything else is malformed and is reported as ignored rather than guessed at.
- */
 const isTinyName = (value) => {
   const cleaned = stripJson(String(value ?? "").trim());
   const parts = cleaned.split("/");
@@ -168,10 +113,6 @@ export const parseTinyFlags = (args = []) => {
   };
 };
 
-/**
- * Gate one snapshot. The reason comes back either way, promoted or not, because the point of the card is
- * that the reason is printed instead of decided in silence.
- */
 export const tinyGateDecision = (
   { size, shape, tier, name, timestamp },
   { tinyAll = false, tinyNamed = [] } = {},
@@ -208,11 +149,6 @@ export const tinyGateDecision = (
   };
 };
 
-/**
- * Match every tiny file against its own plan row and decide its fate. Pure over the input a caller already
- * has - `walkSnapshots` hands over `{ path, size, body }` - so a test can gate a fake tree with no bucket
- * and no credentials.
- */
 export const gateTinySnapshots = (files, plan, flags = {}) => {
   const rowByPath = new Map();
 
@@ -287,10 +223,6 @@ export const TIMESTAMP_RX = /^[1-9]\d*$/u;
 // Exported so `scripts/pull-content.mjs` reuses the same rules instead of writing its own.
 export const PREFIX_RX = /^[a-z0-9][a-z0-9-]*$/u;
 
-/**
- * Turn a walked path into the part under `src/data/history/`, with separators normalized. A plan that
- * refused `path.relative`'s backslashes on purpose would reject the paths its own caller produces.
- */
 const historyRelativePath = (localPath) => {
   const normalized = String(localPath).replace(/\\/gu, "/");
   const marker = normalized.indexOf(HISTORY_ROOT);
@@ -306,27 +238,6 @@ const historyRelativePath = (localPath) => {
   return rest;
 };
 
-/**
- * Decide what a snapshot should become, from its path and its body alone.
- *
- * Pure on purpose: no filesystem, no AWS, no process state. Every decision is a decision about a *path*, and
- * the card this script belongs to is about a path-decision bug - the flat layout being read as a tier, or a
- * tier directory being read as a content key.
- *
- * @param {{ path: string, size: number, body: string }[]} files
- * @param {{ prefix?: string }} [options]
- * @returns {{
- *   localPath: string,
- *   size: number,
- *   key: string | null,
- *   tier: string | null,
- *   name: string | null,
- *   timestamp: number | null,
- *   skipped: boolean,
- *   reason: string,
- *   warning?: string,
- * }[]} one row per input file, same order
- */
 export const historyUploadPlan = (files, options = {}) => {
   const prefix = options.prefix ?? DEFAULT_BACKFILL_PREFIX;
 
@@ -526,10 +437,6 @@ const listHistoryKeys = async (s3, bucket, prefix) => {
   return keys;
 };
 
-/**
- * The card's rule for "already there": read the object, and treat a successful GET as existence. Never
- * HeadObject - this repo's history probe has used GET for the same reason it uses it in the store.
- */
 export const historyObjectExists = async (s3, bucket, key) => {
   try {
     await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }));

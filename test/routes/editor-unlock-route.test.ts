@@ -1,12 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeCookies } from "./fakeCookies";
 
-/**
- * The unlock route end to end: a wrong key must not create a session, and a correct key must create one that
- * the editor gate actually accepts. Page tests mock auth wholesale, so this is where the real cookie minting
- * gets checked.
- */
-
 const KEY = "the-owner-key";
 
 const env: Record<string, string | undefined> = {};
@@ -67,11 +61,6 @@ const runUnlock = async (editKey: string | null, cookies = fakeCookies()) => {
   return { outcome, cookies, sessionMod };
 };
 
-/**
- * `redirect()` throws a Kit `Redirect`, which carries status and location directly. Reading it through this
- * helper keeps the assertion honest: if the shape ever changes, these tests fail loudly instead of comparing
- * against an undefined property.
- */
 const asRedirect = (thrown: unknown) => {
   const redirectError = thrown as { status?: number; location?: string };
 

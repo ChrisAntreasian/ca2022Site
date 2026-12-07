@@ -2,14 +2,6 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { compile } from "svelte/compiler";
 
-/**
- * The gap the "Edit home" link sits at is CSS, and CSS is the one thing this runner cannot reach — no DOM
- * implementation, so nothing computes a computed style. What can be checked is the compiled output Svelte
- * produces for the component, because that is the text the browser is handed.
- *
- * The assertions below read as two independent requirements rather than one, which is the point: the same
- * rule with a single value would pass while quietly breaking the other layout.
- */
 const source = readFileSync("src/routes/+page.svelte", "utf8");
 const compiled = compile(source, {
   filename: "src/routes/+page.svelte",

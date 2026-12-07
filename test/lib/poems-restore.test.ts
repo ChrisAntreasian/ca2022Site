@@ -5,15 +5,6 @@ import {
   type PoemsFile,
 } from "#lib/editing/resources/poems/poems";
 
-/**
- * The poems rule behind `restoreEntry`'s `merge` argument.
- *
- * `restoreEntry` in the seam owns the ordering (a copy of the current draft, then a new draft). What it does
- * *not* own is what "restore poem 27" means for a poems file, and that is a poems question: which copy is
- * the poem's, which poems may not be touched, and what may not be re-stamped. Those live here, and this
- * file tests them through the poems helper alone — no store, no bucket, no disk.
- */
-
 const NOW = new Date("2026-03-01T00:00:00.000Z");
 
 const poem = (
@@ -35,11 +26,6 @@ const poem = (
   },
 });
 
-/**
- * A current draft held with the entries in descending id order on purpose: a poems array's index is not its
- * display order (`toPoemEditorValues` sorts by `position`), and a test that assumed index order would look
- * at the wrong thing.
- */
 const currentFile = (): PoemsFile => ({
   name: "poems",
   timestamp: 1000,
@@ -230,10 +216,8 @@ describe("restoring one poem out of a saved version", () => {
   });
 
   it("refuses a saved copy it cannot trust an id from, instead of inventing one", () => {
-    // Version 700's poem 1 has its id poisoned to `0` - the shape a pre-t5 bundled seed (`{ id: 0, …}` from
-    // `src/data/poems.json`) or a poisoned `"id": 0` produces. Both questions get a loud answer, and neither
-    // one invents an id: `upsertPoemEditorValue` would have handed that entry the next free id in the file,
-    // which is a rename into an id another version may already have restored.
+    // A poisoned `id: 0` gets a loud answer and invents no id: the upsert's next-free-id
+    // would rename it into an id another version may already have restored.
     const poisoned = {
       ...snapshotFile(),
       data: {
@@ -266,10 +250,8 @@ describe("restoring one poem out of a saved version", () => {
   });
 
   it("finds a pre-t5 snapshot's poem when its id is stored as a JSON string", () => {
-    // The flat layout, from before Strapi exported drafts, held ids as strings, and a `PoemsFile` lies about
-    // that at compile time. The editor already reads `"2"` as `2` through
-    // `toPoemEditorValue`; a restore that compared the raw JSON would call a poem the version holds a miss -
-    // and would put it back with a string id if it did match.
+    // The flat layout held ids as strings and `PoemsFile` lies about that; comparing raw
+    // JSON would call a poem the version holds a miss.
     const legacySnapshot: PoemsFile = {
       ...snapshotFile(),
       data: {

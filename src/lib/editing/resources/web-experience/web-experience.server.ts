@@ -103,24 +103,9 @@ export const deleteWebExperienceEntry = async (
   return updated;
 };
 
-/**
- * The saved versions a web experience restore screen offers, newest first, each carrying the tier it was
- * found in - `draft`, `live`, or the `legacy` copies the backfill uploads. The scope travels with the entry
- * because `readHistory` defaults to `draft`, and a legacy version asked for with the default scope is a miss.
- *
- * `web-experience` is the one entry-list key whose history is listed but not restorable today: the key's own
- * file codec refuses every listed version. `webExperienceFileC` decodes every `page_details` entry of the
- * page response through `#lib/typing/page`, which requires a `poems` key inside each one, and the older
- * copies do not carry it. The refusal is the codec's, not the tier's, and it reaches the editor as the route's
- * "that version could not be read" note. Listing a version is not a judgement that it can be read.
- */
 export const listWebExperienceEditorHistoryVersions = (limit?: number) =>
   webExperienceStore.listHistoryVersions(limit);
 
-/**
- * One saved version's web experience entries, in the editor's own entry shape: what a picker lists when the
- * version it was reached from is a snapshot rather than the current draft.
- */
 export const readWebExperienceEditorSnapshotEntries = async (
   scope: SnapshotScope,
   timestamp: number,
@@ -139,12 +124,6 @@ export type RestoreWebExperienceEditorEntryParams = {
   now?: Date;
 };
 
-/**
- * Put one entry back into the current draft out of one saved version.
- *
- * A new draft, never a live release: what a restore protects is the working copy, and publishing it stays an
- * explicit release the editor has to ask for.
- */
 export const restoreWebExperienceEditorEntryFromSnapshot = async ({
   scope,
   timestamp,

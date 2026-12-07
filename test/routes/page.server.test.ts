@@ -7,11 +7,6 @@ import { loadResult } from "./loadResult";
 // `home-page-edit-link.test.ts`, which drives the real gate instead of this stubbed one.
 const mockLoadEvent = { cookies: fakeCookies() };
 
-/**
- * The landing loader now reads through `readPublicFile("landing")` in `#lib/content.server` rather than a
- * static `#data/landing.json` import - that is the seam that lets home-page content come from S3. These
- * tests stub that seam so each one supplies its own payload without touching the filesystem or S3.
- */
 let landingFile: unknown;
 
 vi.doMock("#lib/content.server", () => ({

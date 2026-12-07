@@ -1,23 +1,4 @@
 #!/usr/bin/env node
-/**
- * A read-only S3 inventory probe, so bucket counts are measured in one command.
- *
- * Bucket counts go stale when they live in prose; this script prints the current truth on demand.
- * It is read-only **in code, not in comment**: the only S3 command this file may construct is
- * `ListObjectsV2Command`, and it writes nothing to the filesystem. Sizes come from the LIST's own `Size`,
- * which is why not even a GET is needed. `test/lib/s3-inventory.test.ts` pins that rule by recording
- * every command a fake client is handed and failing if a write command is ever constructed.
- *
- *   node scripts/s3-inventory.mjs                     # both roots (data/ and dev-data/)
- *   node scripts/s3-inventory.mjs --prefix=dev-data   # one root
- *   node scripts/s3-inventory.mjs --tiny              # add the sub-200-byte junk candidates, read-only
- *   npm run inventory:s3                              # the same, both roots
- *
- * Credentials are optional here for exactly one thing: without them the probe says it could not reach the
- * bucket instead of printing `0 objects`. A count that is quietly wrong is worse than a count that fails,
- * so a client error exits non-zero wearing the SDK's own shape (`name`, `Code`, `$metadata`) rather than
- * swallowing itself into a zero.
- */
 import process from "node:process";
 
 import { ListObjectsV2Command, S3Client } from "@aws-sdk/client-s3";
@@ -48,10 +29,6 @@ export const LIST_PAGE_LIMIT = 1000;
 /** The only read commands this probe is allowed to build. Nothing else, ever. */
 export const READ_ONLY_COMMANDS = Object.freeze(["ListObjectsV2Command"]);
 
-/**
- * Which roots to measure, and where the request came from. Pure so a test can prove `--prefix` narrows
- * the run and that `CONTENT_S3_PREFIX` is only honoured when `--prefix` is absent.
- */
 export const inventoryTargets = (args = [], env = process.env) => {
   const flags = args.filter((arg) => arg.startsWith("--prefix="));
   const fromFlag = flags.map((arg) => arg.slice("--prefix=".length));
@@ -82,17 +59,6 @@ export const inventoryTargets = (args = [], env = process.env) => {
   };
 };
 
-/**
- * Classify a listed key into a tier the stores actually read. Pure, over `{ key, size }`, so the whole
- * classifier is testable without a client — the same trick `historyUploadPlan` uses.
- *
- * Recognised shapes, all relative to the root:
- *   <name>.json                              pre-tiering flat copy
- *   draft/<name>.json                        current draft
- *   live/<name>.json                         current live
- *   history/<tier>/<name>/<stamp>.json       tiered snapshot
- * Anything else is a stranger and is reported as such, never counted into a tier.
- */
 export const classifyInventoryKey = (key, prefix) => {
   const prefixText = String(key ?? "");
   const root = `${prefix}/`;
@@ -203,10 +169,6 @@ export const INVENTORY_TIER_ORDER = [
   "flat-pre-tier",
 ];
 
-/**
- * Group classified rows per root: per-tier count, total bytes, oldest and newest stamp, plus a
- * `not-in-any-tier` line that is never silently folded into a tier. Pure.
- */
 export const classifyInventoryRows = (rows, { prefix }) => {
   const classified = rows.map((row, index) => ({
     ...classifyInventoryKey(row.key, prefix),
@@ -313,10 +275,6 @@ const describeError = (err) => {
   return `${name}${code ? ` (${code})` : ""}${metadata}`;
 };
 
-/**
- * One root, listed with continuation. Returns `{ ok:false }` rather than a zero count on any client
- * error, and flags a truncated list instead of pretending it is complete.
- */
 export const listRoot = async (s3, bucket, prefix) => {
   const rows = [];
   let continuation = undefined;

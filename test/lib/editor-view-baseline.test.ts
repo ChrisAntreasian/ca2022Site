@@ -7,38 +7,6 @@ import { fakeCookies } from "../routes/fakeCookies";
 import { loadResult } from "../routes/loadResult";
 import { guardDataTree } from "./support/dataTree";
 
-/**
- * A page view files a baseline version, and may not re-stamp the record it filed.
- *
- * Opening an editor page does two things, and only the first is a write:
- *
- * 1. `load` calls `read*File()` and then `ensure*BaselineSnapshot(file)`, so a view **writes a file** — a
- *    history copy carrying the draft's own stamp.
- * 2. A view **cannot re-stamp the draft record**: `ensure*BaselineSnapshot` is a *copy* writer in both stores
- *    (`fsDataStore.ensureBaselineSnapshot` copies the current draft to
- *    `src/data/history/draft/<name>/<timestamp>.json` unless a copy of that stamp is already there, and
- *    `createS3DataStore` does the same in objects), while `writeFile` is a separate operation: history first,
- *    then the record.
- *
- * A stamp enters a record only through a write that changes it — `writeFile` serialises the incoming record
- * under the stamp that record already carries (`file.timestamp`, with `Date.now()` as the fallback only when a
- * record names no stamp at all), and `upsert*EditorValue` sets that stamp from the `Date` the seam is given.
- *
- * This suite pins that distinction on two keys, one per shape: `terms-of-service` (whole-record) and `poems`
- * (entry-list). Per key: one seeded draft at a pinned stamp, the route's REAL `load` run twice with no save
- * posted, and the whole `src/data` tree read back as bytes each time — the stamp unchanged, the payload
- * byte-identical, and the single history copy the first load filed (the second files nothing, because a copy
- * under that stamp already exists) removed with the sandbox it was written in. Every path in `fsDataStore` is
- * `./src/data/...` relative to the process cwd, so pointing the real store at a throwaway directory is a
- * `chdir`; no file under the real `src/data/` is touched.
- *
- * The control tests keep the byte-identity assertions from being vacuous: a real save through
- * `saveTermsOfServiceEditorValue` / `savePoemEditorValue`, given a fixed `Date`, leaves the draft stamped with
- * that number and files a copy carrying the seeded stamp beside it; views of the saved record file nothing
- * further. The last test in each `describe` re-runs the loads after a control test has already moved a stamp,
- * so the suite is the same answer twice rather than one tidy first-run measurement.
- */
-
 /** The pinned stamp every seeded draft in this file carries. */
 const SEEDED_STAMP = 1793775110415;
 
@@ -55,14 +23,6 @@ const KEYS = {
 
 const env: Record<string, string | undefined> = {};
 
-/**
- * Every private variable name `src/env.ts` declares, as a getter each one reading `env` at access time.
- *
- * `CONTENT_LIVE_SOURCE` is left unset on purpose: `#lib/content.server` `contentDataStore()` returns the plain
- * `fsDataStore` when live content is not in S3, and that is the only store this suite may run against — the mirror
- * wrapper exists only around the S3 store, so a run that slipped into bucket mode would be writing `dev-data/` while
- * pretending to be local. The `#lib/s3` mock below is how that claim is provable rather than intended.
- */
 const privateEnvModule = () => ({
   get ENABLE_CONTENT_EDITOR() {
     return env.ENABLE_CONTENT_EDITOR;
@@ -111,10 +71,6 @@ const privateEnvModule = () => ({
 /** Names this suite counts as bucket contact, so "no bucket was touched" is a measured fact and not a mode guess. */
 let s3Contacts: string[] = [];
 
-/**
- * `#lib/s3` as a set of traps. Each export `#lib/dataStore.server.ts` and `#lib/content.server.ts` reach for is
- * recorded and refused, so a suite that ever wired an S3 store would report it instead of discovering it in a bucket.
- */
 const s3TrapModule = () => {
   const contact = (name: string) => {
     throw new Error(
@@ -142,11 +98,6 @@ const s3TrapModule = () => {
 const originalCwd = process.cwd();
 let sandbox = "";
 
-/**
- * Card `T20` step 3. This is the suite's other `process.chdir`-ing file and the one that reads the real bundled
- * payloads out of `src/data` (absolute) before writing into its own sandbox. The guard is absolute for the same
- * reason: a run that lands a write in the real tree fails this file. See `test/lib/support/dataTree.ts`.
- */
 guardDataTree("editor-view-baseline.test.ts");
 
 const draftPath = (key: string) =>
@@ -201,13 +152,6 @@ const filedCopies = (key: string): string[] => {
     .sort();
 };
 
-/**
- * Seed one draft from the tracked bundled payload `scripts/seed-s3.mjs` and `scratch/t10-seed-local-drafts.ts` seed
- * with, and pin its stamp, so every number a test reports is a number this file chose.
- *
- * The bundled payload is read out of the real working copy (absolute path) and written into the sandbox: nothing
- * under `src/data/draft/` in this checkout is seeded, written or re-stamped by this suite.
- */
 const seedDraft = (key: string, stamp = SEEDED_STAMP) => {
   const bundled = JSON.parse(
     fs.readFileSync(
@@ -235,13 +179,6 @@ const configureEditorEnv = () => {
   env.AWS_REGION = undefined;
 };
 
-/**
- * A genuine unlocked session, minted by the real gate rather than stubbed.
- *
- * Every editor `load` in scope calls `requireEditorAccess(cookies)` before it reads a byte, so a load that is to
- * reach the store has to arrive as one. `test/routes/editor-gate-direct-url.test.ts` mints its sessions the same
- * way, for the same reason: a stubbed gate would prove nothing about the run that files the copy.
- */
 const unlockedSession = async () => {
   const gate = await import("#lib/editing/core/session.server");
 
@@ -292,12 +229,8 @@ const carriedDraftVersion = (
 const guard = () => import("#lib/editing/core/draftGuard.server");
 
 beforeEach(() => {
-  // The convention every other mocking file in this suite follows, and the reason `vitest.config.ts`'s
-  // `isolate: false` is safe at all: mocks are re-registered inside `beforeEach` behind a `vi.resetModules()`,
-  // never once at module scope. Registered at module scope they stay in the worker's module graph after this
-  // file ends, and the next file loaded in that same worker reads `#lib/s3` and `$app/env/private` out of here -
-  // which is how a green suite turns into a run where `test/lib/dataStore.s3.test.ts` answers `[]` to its own
-  // write list, and where a broken file writes its own fixtures into the real `src/data/` instead of a sandbox.
+  // Mocks are re-registered inside `beforeEach` behind `vi.resetModules()`, never at module
+  // scope: a module-scope mock leaks into the next file sharing this worker's module graph.
   vi.resetModules();
   vi.doMock("$app/env/private", privateEnvModule);
   vi.doMock("#lib/s3", s3TrapModule);

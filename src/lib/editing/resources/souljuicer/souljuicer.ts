@@ -294,31 +294,13 @@ export const applySouljuicerImagePatch = (
   };
 };
 
-// --- Restoring one saved entry into the current draft --------------------------------
-//
-// Everything below belongs to `restoreSouljuicerEntryFromSnapshot` alone, the one place that puts a
-// saved version's copy of one SoulJuicer entry into a current draft, and it exists because a restore
-// is a merge of two files rather than a write of one editor value.
-//
-// `upsertSouljuicerEditorValue` is still reused, because it is the function that decides which ids
-// are decided, where a new entry lands in order, what a save stamps and how the pagination this
-// resource writes is derived. The draft the page reads and the draft the restore writes are built by
-// one function, and a second one carrying the same rules is one more place to keep in step. Reusing
-// it turned out not to be enough, and the gaps below say exactly what it could not express.
+// Restoring one saved entry into the current draft: the upsert decides ids, ordering, stamps and
+// pagination, but a restore is a merge of two files - the gaps below say what it misses.
 
-// One item of a version's `data` array: the shape a version held for one SoulJuicer entry, and the
-// only shape a restore can carry. `SouljuicerEditorEntry` is the same entry through the editor's own
-// fields, and those fields carry no image beyond a url, no timestamps, and no empty side of the two
-// fields a SoulJuicer entry may legitimately leave out.
+// One item of a version's `data` array - the only shape a restore can carry: the editor's own
+// fields carry no image beyond a url, no timestamps, and no empty side of the two optional fields.
 type SouljuicerEntryItem = SouljuicerFile["data"]["data"][number];
 
-/**
- * `data[].id` is typed a number, and every SoulJuicer file this repo holds has one. But a version is
- * untrusted JSON whatever the codec promised, and the entry a restore names comes out of a URL, where
- * an entry id is only as trustworthy as its own shape. A version whose id does not read as a positive
- * integer has nothing this restore can match it by, and an id read as zero can be matched against
- * nothing at all.
- */
 const souljuicerItemId = (item: SouljuicerEntryItem): number => {
   const raw: unknown = item.id;
   const id = typeof raw === "string" && raw.trim() !== "" ? Number(raw) : raw;
@@ -330,12 +312,6 @@ const souljuicerEntries = (
   file: SouljuicerFile,
 ): ReadonlyArray<SouljuicerEntryItem> => file.data?.data ?? [];
 
-/**
- * Find one entry in one file. `id` is the only key a SoulJuicer entry can be matched by; the two
- * fields a SoulJuicer entry may leave out are filled in by the editor's own defaults, so a restore
- * that matched on a title would be matching a name the editor wrote rather than the entry it is
- * restoring, and a SoulJuicer entry with no `title` of its own has no name to match by at all.
- */
 const findSouljuicerEntry = (
   file: SouljuicerFile,
   entryId: number,
@@ -344,12 +320,6 @@ const findSouljuicerEntry = (
     (item) => item.id === entryId || souljuicerItemId(item) === entryId,
   ) ?? null;
 
-/**
- * The entry as an editor value. The defaults `toSouljuicerEditorValue` applies are applied here too,
- * and only because the upsert it feeds writes every field the editor's fields can carry: a file that
- * holds no `title` gets one written into it by this projection whether or not the restore agrees, and
- * what the projection writes is what the merge below hands back over with the version's own item.
- */
 const toSouljuicerRestoreEntry = (
   item: SouljuicerEntryItem,
 ): SouljuicerEditorEntry => ({
@@ -362,12 +332,6 @@ const toSouljuicerRestoreEntry = (
   imageUrl: item.attributes.image?.data?.attributes?.url ?? null,
 });
 
-/**
- * The parameters `restoreSouljuicerEntryFromSnapshot` takes. They are spelled out here because each
- * one is how the route hands something over in the same order every time, and `now` is the optional
- * one: a restore files a baseline stamped with the moment it read, so a test that pins that moment
- * passes its own clock in instead of leaving `restore*` to read `new Date()`.
- */
 export type RestoreSouljuicerEntryInput = {
   snapshotFile: SouljuicerFile;
   currentFile: SouljuicerFile;
@@ -375,14 +339,6 @@ export type RestoreSouljuicerEntryInput = {
   now?: Date;
 };
 
-/**
- * Put one saved version's copy of one SoulJuicer entry into a current draft.
- *
- * This is a pure function over two files and a moment. Every rule below holds for every SoulJuicer
- * entry, and none of it is a judgement call about which version to read or which tier to write:
- * `souljuicer.server.ts` decides that, and this function knows neither a tier nor a store nor a
- * clock.
- */
 export const restoreSouljuicerEntryFromSnapshot = ({
   snapshotFile,
   currentFile,
@@ -430,24 +386,9 @@ export const restoreSouljuicerEntryFromSnapshot = ({
     attributes: { ...snapshotEntry.attributes },
   } satisfies SouljuicerEntryItem;
 
-  // The upsert's own entry list, with every entry but the restored one handed back as the draft's own
-  // item rather than the upsert's copy of it. Three gaps are why.
-  //
-  // The first gap is the entry the upsert could not write at all. It writes every entry out of a copy
-  // it already holds in the current draft, and drops every entry it does not: a deleted entry put back
-  // leaves it with nothing to write, and the entry it would have written out of the editor's fields
-  // alone would carry today's timestamps, an image of its own from the editor's url only, and a title
-  // and a medium the version never held.
-  //
-  // The second gap is what the upsert stamps. It re-stamps `updatedAt` on every entry it writes and
-  // hands each one the editor's projection of it, defaults and all. An ordinary save stamps the entry
-  // it actually saved; a restore that stamped and re-shaped every entry in the list would look to the
-  // next save and the next restore alike as if the editor had been shown every entry and saved them
-  // all, and it would quietly write a title into an entry the version held no title for.
-  //
-  // The third gap is what the upsert counts. It derives this resource's pagination from the list it
-  // managed to write, and that list is one entry short whenever the restored entry is one the draft
-  // had dropped. A restore that left the count alone would report an entry the draft does not hold.
+  // The upsert's own entry list, with every entry but the restored one handed back as the draft's
+  // own item: the upsert drops entries the draft no longer holds, re-stamps `updatedAt` on every
+  // entry it writes, and derives pagination from the list it managed to write.
   const heldById = new Map(
     souljuicerEntries(currentFile).map((item) => [item.id, item]),
   );

@@ -49,12 +49,6 @@ export const actions: Actions = {
   },
 };
 
-/**
- * A redirect target the visitor supplied, so it must be checked rather than trusted. `//host` and `/\host`
- * both start with a slash yet resolve to another origin - an open redirect here would send the freshly minted
- * session cookie to an attacker's domain. Only the leading pair matters: a doubled slash further along is just
- * an empty path segment, but it is rejected too because browsers collapse it and it signals a malformed target.
- */
 const isSafeRedirectTarget = (value: unknown): value is string => {
   if (typeof value !== "string" || !value.startsWith("/")) {
     return false;

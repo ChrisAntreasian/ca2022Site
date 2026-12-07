@@ -26,35 +26,6 @@ import type { DataStore, HistoryEntry } from "#lib/dataStore.server";
 import { fakeCookies } from "../routes/fakeCookies";
 import { loadResult } from "../routes/loadResult";
 
-/**
- * A save or a restore may not write over a draft the editor never saw.
- *
- * Two halves, and they are proved differently.
- *
- * The first half is the rule itself: two whole numbers, and what may be concluded from them. That part is
- * `#lib/editing/core/draftGuard.server.ts` on its own, with nothing under it and nothing above it, so the
- * tests below are the whole of what that module is for - including the parts a route would never notice:
- * that a `draftVersion` the module cannot read is a mismatch rather than a pass, and that the word `true` is
- * the only word that names an overwrite.
- *
- * The second half is what the seven editor pages do with it. For that this file runs the routes two ways.
- *
- * - Mostly with the resource modules' own `*.server.ts` replaced by spies, which is exactly how every suite in
- *   `test/routes/` runs a page server, because that is the only way to see which collaborators a route asked
- *   for and which it did not. A refusal that files no baseline and calls no writer is proved there as "the
- *   store was asked for the draft, and for nothing else".
- * - For two keys - `poems` as the entry case and `landing` as the whole-record case - the resource modules
- *   and the restore seam are left in place, and only the store under them is replaced. There the claim is
- *   plainer than any spy could make it: nothing at all was written, and the copy the refusal would have
- *   protected is still the only copy in the store.
- *
- * The restore side of the arrangement - the version list, the confirmation step, what a restore writes - is
- * still covered by `test/lib/poems-restore-ui.test.ts`, `test/lib/editor-restore-rollout.test.ts` and
- * `test/lib/editor-whole-record-restore.test.ts`, which now expect the guard's draft read to come first. What
- * this file adds is the case those suites cannot reach: the draft the form was built from is not the draft the
- * store holds.
- */
-
 // ------------------------------------------------------------------ the guard's rules
 
 describe("the draft guard's own rules", () => {
@@ -368,14 +339,6 @@ describe("the hidden version and the opt-in a draft-writing form carries", () =>
 
 // --------------------------------------------- the same rule, against a fake store
 
-/**
- * The two tiers of these pages, run against a stand-in store with the resource modules and the restore seam
- * left real underneath them.
- *
- * A spy can say "this function was not called", which is a claim about a route. A store that records what it
- * was asked to do says "nothing was written", which is a claim about the drafts - and lets a test read back the
- * copy a save or a restore was about to write over, still whole, in the only store these tests have.
- */
 const DRAFT_TIMESTAMP = 1_000;
 const SNAPSHOT_TIMESTAMP = 700;
 
@@ -414,11 +377,6 @@ const makeStateStore = (state: StoreState): DataStore => ({
     });
     state.draftText[name] = JSON.stringify(file);
   },
-  /**
-   * The store's own rule, kept: a baseline files a copy of the copy that is there now, and answers false when
-   * there is nothing to file. Recording what was filed is what makes "the refusal protected the draft it would
-   * have written over" a thing a test can read back.
-   */
   ensureBaselineSnapshot: async (name, scope) => {
     const scoped = scope ?? "draft";
     const current = state.draftText[name];
@@ -884,14 +842,6 @@ const newSpies = (): SpyBag => ({
   writeFile: vi.fn(async () => undefined),
 });
 
-/**
- * The store a route is asked to write through, in spy form.
- *
- * `readFile` reports the draft the store holds; every other function is a hole a route could fall into and
- * that a refusal must not let it fall into. The three that a route may keep a result of answer a record of
- * their own - a write answers with the record it wrote - because these tests are about which holes a route
- * asked about, not about what it wrote into them.
- */
 const draftReadingSpies = (spies: SpyBag) => {
   const record = {
     name: "stub",
@@ -1444,17 +1394,6 @@ describe("each editor page refuses to write over a draft it was not built from",
 
 // ------------- the forms these pages write the draft through, and the guard they navigate with
 
-/**
- * The last part of this card is a claim about the pages rather than a rule of the guard, and it has two shapes.
- *
- * The form claim is read out of the wiring: which form a control sits inside, which element is bound to the
- * shell that saves-and-then-navigates, and which function a restore link hands its path to are facts a reader
- * cannot get from behaviour alone, and the guard only works where a form posts the number.
- *
- * The navigation claim is mounted, because it is behaviour: the card says use the dirty guard the editor pages
- * already have rather than build a second one, so this test mounts the real guard in `EditorShell.svelte` and
- * runs a restore path through it.
- */
 const EDITOR_PAGE_SOURCES = [
   "src/routes/poems/edit/[...pid]/+page.svelte",
   "src/routes/web-experience/edit/[...wid]/+page.svelte",
@@ -1482,12 +1421,6 @@ const repoFile = (relative: string) =>
 const countOf = (haystack: string, needle: string) =>
   haystack.split(needle).length - 1;
 
-/**
- * The span of a screen's save form: from the form action it saves through to the next form it opens, if any.
- *
- * A guard component sitting anywhere else on the screen would post its fields to a different form, and the
- * action that reads them would never see them.
- */
 const saveFormSpan = (source: string) => {
   const start = source.indexOf("?/save");
   const next = source.indexOf("<form", start + 1);
@@ -1586,11 +1519,6 @@ describe("the dirty guard an editor page already has, running over a restore pat
   const RESTORE_HREF =
     "/poems/edit/4/the-carpal-tunnel?restore=700&scope=legacy";
 
-  /**
-   * `Shell.svelte` mounts its sidebar with a 300ms global fade, and happy-dom rejects an animation that is
-   * cancelled mid-flight. Letting the transition finish before the component is torn down is what keeps that
-   * machinery quiet: the tests below are about the guard, not about the shell's animation setup.
-   */
   const settleTransitions = () => new Promise((done) => setTimeout(done, 400));
 
   const shellGuards = () =>

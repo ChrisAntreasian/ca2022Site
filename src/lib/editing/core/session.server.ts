@@ -5,38 +5,15 @@ import { EDITOR_EDIT_KEY, EDITOR_SESSION_SECRET } from "$app/env/private";
 import { e403, e500 } from "#lib/error";
 import { isEditorEnabled } from "./auth.server";
 
-/**
- * Editor authentication.
- *
- * `ENABLE_CONTENT_EDITOR` decides whether the editor exists at all; it is not a credential. This module adds
- * the credential: an unlock form posts EDITOR_EDIT_KEY, which mints a signed, httpOnly session cookie that
- * every editor route then requires. A stolen edit key cannot be replayed as a cookie - only minting a fresh
- * one can, and only through the unlock route.
- */
-
 const SESSION_COOKIE = "editor_session";
 /** An unlocked editor is a working window, not a permanent state. */
 const SESSION_TTL_SECONDS = 12 * 60 * 60;
 
-/**
- * Read at runtime from `$app/env/private`, which re-reads the environment on each access, so a secret can be
- * rotated without rebuilding and never reaches the client bundle - only server modules can import this.
- */
 export const isEditorConfigured = () =>
   (EDITOR_EDIT_KEY ?? "").trim().length > 0;
 
-/**
- * The editor is usable when a key is configured and the feature flag is on. A missing key is treated as a
- * closed editor rather than an open one, so a misconfigured deploy cannot expose edit routes at all.
- */
 export const isEditorUsable = () => isEditorEnabled() && isEditorConfigured();
 
-/**
- * Ephemeral fallback is per-process, not per-call. Generating it lazily inside `signingSecret()` would mean
- * each call produced a different key, so a session minted by the unlock form would fail to verify on the next
- * request - the editor would look like it locked itself immediately after unlocking. Memoising keeps one
- * process consistent while still ensuring a restart cannot verify old sessions, which is the point of the flag.
- */
 let ephemeralSecret: string | null = null;
 
 const signingSecret = () => {
@@ -104,16 +81,6 @@ export const createEditorSession = () =>
     expiresAt: Date.now() + SESSION_TTL_SECONDS * 1000,
   });
 
-/**
- * Mirror of the `secure` default SvelteKit applies to its own cookies: production marks a cookie Secure
- * except for `http://localhost`, where browsers accept Secure-less cookies and no TLS exists.
- *
- * Marking the session Secure everywhere in production is what makes an unlock fail to stick on a plain-http
- * origin - including `npm run preview` locally, and any deployment reached over plain http - because the
- * browser silently drops the cookie rather than storing it, so every later request arrives unlocked and no
- * Edit link appears. Keeping localhost exempt leaves real production behaviour unchanged (the deployed host
- * is never localhost) while letting local prod-mode testing behave the way dev does.
- */
 const isSecureRequestDefault = () => {
   if (import.meta.env.DEV) {
     return false;
@@ -160,11 +127,6 @@ export const isEditorUnlocked = (cookies: {
 /** Which gate closed the editor, for DEV diagnostics only - see `traceEditorGateClosed`. */
 type EditorGate = "flag-off" | "missing-edit-key" | "no-session";
 
-/**
- * Why a page rendered no "Edit" link. Dev-only, and it names the gate rather than any value: never the edit
- * key, never the cookie, not even its presence. Production logs nothing at all, so an operator's console
- * cannot become a probe for which of the three conditions holds on a live deploy.
- */
 const traceEditorGateClosed = (gate: EditorGate) => {
   if (!import.meta.env.DEV) {
     return;
@@ -184,11 +146,6 @@ const traceEditorGateClosed = (gate: EditorGate) => {
   console.info(`[editor] Edit link hidden: ${gate}. ${advice}`);
 };
 
-/**
- * Whether public pages should offer an "Edit post" link. A locked editor must not advertise routes it will
- * refuse, so this is deliberately flag AND session rather than the flag alone - which is also why every page
- * that renders such a link needs no change beyond the value it receives.
- */
 export const isEditorUnlockedForRequest = (cookies: {
   get: (name: string) => string | undefined;
 }) => {
@@ -208,10 +165,6 @@ export const isEditorUnlockedForRequest = (cookies: {
   return true;
 };
 
-/**
- * The gate for every editor load and action. Order matters: a disabled feature flag should report "not
- * found" rather than "forbidden", so production never advertises that an editor exists behind a key.
- */
 export const requireEditorAccess = (cookies: {
   get: (name: string) => string | undefined;
 }) => {
@@ -228,10 +181,6 @@ export const requireEditorAccess = (cookies: {
   }
 };
 
-/**
- * Compare against the configured key. Returns false rather than throwing when no key is set, so a failed
- * comparison cannot reveal that the deploy is misconfigured.
- */
 export const verifyEditorEditKey = (candidate: string | null | undefined) => {
   const configured = (EDITOR_EDIT_KEY ?? "").trim();
   if (!configured) {

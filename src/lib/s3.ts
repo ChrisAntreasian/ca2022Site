@@ -53,16 +53,6 @@ export const initS3 = () =>
     });
   })();
 
-/**
- * A lazily-created, per-process singleton S3 client.
- *
- * `initS3` reads and validates the configuration the moment it is called, which is correct for the
- * editor modules that call it at module scope — those only load on editor routes, where missing
- * config genuinely should fail loudly. A data store has a different shape of problem: a read path
- * wants to attempt S3, fall back if the bucket or credentials are absent, and still be able to talk
- * to AWS when they are present. Constructing the client on first use makes both halves work without
- * either call site knowing about the other.
- */
 let lazyS3Client: S3Client | undefined;
 
 export const getS3Client = () => {
@@ -92,20 +82,6 @@ type SdkByteArrayBody = {
   transformToUint8Array: () => Promise<Uint8Array>;
 };
 
-/**
- * Read an object's body as text.
- *
- * aws-sdk v2 returned `Body` as a Buffer, so callers could treat it as one directly. In v3 the shape depends
- * on the runtime and the operation, and assuming any one of them is what breaks a real read: in Node,
- * `GetObject` hands back a `ChecksumStream` - a Node `Readable` that validates the object's checksum while
- * it is consumed - wrapped in the SDK's stream mixin, which attaches `transformToString`,
- * `transformToUint8Array` and `transformToWebStream`. That object is not a string, not a Buffer, not a
- * `Uint8Array`, and its `Symbol.asyncIterator` is inherited rather than own, so a normalizer written for
- * the shapes a test happened to hand it throws the moment a real bucket answers.
- *
- * The mixin's own accessors come first on purpose: `transformToString` consumes the stream through the SDK,
- * which also applies the checksum verification an iterator loop would silently skip.
- */
 export const s3BodyToString = async (body: unknown): Promise<string> => {
   if (typeof body === "string") return body;
   if (Buffer.isBuffer(body)) return body.toString("utf8");
@@ -175,15 +151,6 @@ export const getS3File = (s3: S3Client) => async (k: string) =>
     }),
   );
 
-/**
- * Upload an object through the managed uploader.
- *
- * aws-sdk v2 exposed `s3.upload()`, which handled multipart uploads of large media automatically.
- * That helper does not exist on a v3 client: it moved to `Upload` in `@aws-sdk/lib-storage`, which
- * takes the client and the PutObject params separately and performs the same multipart choreography.
- * Multipart is what makes the editor's image uploads work for files over 5MB, so this cannot degrade
- * to a plain `PutObjectCommand`.
- */
 export const uploadS3File =
   (s3: S3Client) => async (k: string, f: PutObjectCommandInput["Body"]) => {
     try {

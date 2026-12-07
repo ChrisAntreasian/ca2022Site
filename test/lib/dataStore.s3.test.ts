@@ -9,31 +9,12 @@ import {
 } from "#lib/dataStore.server";
 import { guardDataTree } from "./support/dataTree";
 
-/**
- * Characterization tests for the S3 store.
- *
- * `#lib/s3` is mocked wholesale rather than exercised against a live bucket: what matters here is
- * which key each operation targets and the order they land in, because those are what a draft/live
- * migration can get wrong while every payload still looks correct. `s3.test.ts` covers the client.
- */
-
 const BUCKET = "test-bucket";
 
-/**
- * v3 client double. aws-sdk v2 exposed `getObject`/`putObject`/`headObject` returning a `{ promise }`
- * envelope; v3 has one entry point, `send(command)`, returning a promise directly and carrying the
- * request on `command.input`. The double dispatches on command type so the call/order assertions below
- * still describe which key each operation targeted — those ordering guarantees are what a draft/live
- * migration can get wrong while every payload still looks correct.
- */
 const makeFakeS3 = (
   seed: Record<string, string>,
   options: {
     streamBodies?: boolean;
-    /**
-     * Pages a listing hands back one at a time, so a test can prove the store follows the listing's own
-     * pagination instead of treating the first thousand keys as the whole of a history.
-     */
     listPages?: string[][];
     /** An outage double: every read fails this way, whatever the key.
      */
@@ -134,19 +115,6 @@ const makeFakeS3 = (
 // Rebuilt per test so a release can be read back as an ordered sequence of key writes.
 let harness = makeFakeS3({});
 
-/**
- * The body aws-sdk v3 actually hands a Node client for `GetObject`: a `ChecksumStream`, which the SDK's
- * stream mixin gives `transformToString` and which inherits its async iterator from `Readable`. It is
- * nothing string-shaped - no `toString`, no `valueOf`, no `Symbol.toStringTag` that a coercion would use.
- *
- * Every other double in this file hands back a plain string, which is exactly how a store whose body
- * normalizer accepted only strings and Buffers passed here while throwing "Unexpected S3 object body" on
- * every read against a real bucket. The accessor is the one the store must prefer: the SDK verifies the
- * object's checksum as it reads through `transformToString`, which a bare iteration loop skips.
- *
- * Built by hand because `node:stream` is unusable in this runner: `resolve.conditions: ["browser"]` makes
- * it resolve to a browser stream polyfill with no `Readable.toReadable`.
- */
 class FakeChecksumStream {
   private readonly payload: string;
 
@@ -191,11 +159,6 @@ beforeEach(() => {
   harness = makeFakeS3({});
 });
 
-/**
- * The guard counts the real `src/data` before and after the file and fails the file if the two counts differ;
- * a `s3:HeadObject` miss here once let a production code path file a real copy into a real tier.
- * See `test/lib/support/dataTree.ts`.
- */
 guardDataTree("dataStore.s3.test.ts");
 
 describe("s3DataStore", () => {
@@ -324,10 +287,8 @@ describe("s3DataStore", () => {
         fallbacks: { poems: '{"bundled":true}' },
       });
 
-      // `fallbacksFor()` is keyed by content key, never by bucket key, so changing the prefix changes which
-      // object is missing and nothing about which payload answers the miss. The dev prefix asked for its own
-      // live object, found it absent, and was answered from the repo copy - not from the production object
-      // that is sitting in the same bucket one prefix over.
+      // `fallbacksFor()` is keyed by content key, never by bucket key: a miss under the dev
+      // prefix is answered from the repo copy, not from the production object one prefix over.
       await expect(store.readFile("poems", "live")).resolves.toBe(
         '{"bundled":true}',
       );
@@ -682,10 +643,8 @@ describe("s3DataStore", () => {
         "data/history/draft/poems/2000.json",
         "data/draft/poems.json",
       ]);
-      // The legacy tier is a tier a restore can read and no write can target. `writeFile`,
-      // `ensureBaselineSnapshot` and `release` all take a `DataScope`, so a save cannot create or replace a
-      // legacy snapshot - which is what keeps the 61 oldest versions of this site from being rewritten by a
-      // save that never meant to touch them.
+      // The legacy tier is a tier a restore can read and no write can target: `writeFile`,
+      // `ensureBaselineSnapshot` and `release` all take a `DataScope`.
     });
 
     it("refuses a version number that is not a real timestamp", async () => {

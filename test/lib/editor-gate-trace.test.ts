@@ -1,11 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-/**
- * The DEV gate trace. Its whole purpose is to tell an operator which of the three gates closed the editor, so
- * the assertions here are about the gate named in the message - and about what the message must never contain,
- * since a log line is the one thing this codebase hands to a console it cannot sanitize afterwards.
- */
-
 const KEY = "correct-stationary-key";
 const SECRET = "test-signing-secret";
 const SESSION_NAME = "editor_session";
@@ -30,13 +24,6 @@ const configureEnv = (overrides: Record<string, string | undefined> = {}) => {
   env.EDITOR_SESSION_SECRET = SECRET;
   Object.assign(env, overrides);
 };
-
-/**
- * Vitest runs in Vite's dev environment, so `import.meta.env.DEV` is true here and the trace is live for every
- * test below. The production half of the guard cannot be simulated - Vite replaces the DEV branch statically at
- * build time rather than leaving a runtime flag to flip - so "silent outside dev" is asserted by inspecting the
- * source instead: see the `!import.meta.env.DEV` early return in `traceEditorGateClosed`.
- */
 
 let infoSpy: ReturnType<typeof vi.spyOn>;
 

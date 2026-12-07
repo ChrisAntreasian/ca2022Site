@@ -1,11 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-/**
- * Editor authentication gate. This is the boundary that keeps `ENABLE_CONTENT_EDITOR=true` in production from
- * meaning "anyone can mutate durable storage", so it gets its own coverage instead of riding along with page
- * tests that mock the seam wholesale.
- */
-
 const KEY = "correct-stationary-key";
 const SESSION_NAME = "editor_session";
 
@@ -225,13 +219,6 @@ describe("editor session server", () => {
     expect(editorSessionDeleteOptions.path).toBe("/");
   });
 
-  /**
-   * `secure` is what silently breaks an unlock on a plain-http origin: the browser accepts the Set-Cookie,
-   * then refuses to store or resend it, so every later request comes back unlocked and no Edit link appears.
-   * Vitest runs with DEV true, so the expectation here is the dev/localhost exemption - matching the rule
-   * SvelteKit itself applies in cookie.js. A production deployment (non-local origin) is verified by the
-   * e2e script rather than a unit test, because `import.meta` cannot be faked per-origin in a unit run.
-   */
   it("leaves the session cookie unsecured on a local http origin so an unlock can survive", async () => {
     const { editorSessionCookieOptions, editorSessionDeleteOptions } =
       await loadModule();

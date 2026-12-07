@@ -1,13 +1,5 @@
 import { defineEnvVars } from "@sveltejs/kit/env";
 
-/**
- * What a bucket prefix is allowed to look like: one path segment, lowercase.
- *
- * A prefix is the root every draft, live and history key hangs off, so a value containing a slash, a space
- * or `..` would let a store reach objects outside the prefix it was configured for - straight into the
- * objects another run of the app is writing. Rejecting that is cheaper than discovering it in a bucket
- * where two prefixes have been writing over each other.
- */
 const S3_PREFIX_RX = /^[a-z0-9][a-z0-9-]*$/;
 
 export const variables = defineEnvVars({

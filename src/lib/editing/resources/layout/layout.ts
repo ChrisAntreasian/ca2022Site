@@ -2,12 +2,6 @@ import { Schema } from "effect";
 
 import type { EditorDefinition } from "../../core/definitions";
 
-/**
- * The editable surface for the site chrome. Only the fields `+layout.server.ts` actually consumes are
- * exposed: the header title (which also drives the shortened mobile title) and the logo image URL. The
- * logo is stored as a plain URL string rather than the full Strapi media record so the editor stays a
- * simple text field; the loader already passes only that URL to `Header.svelte`.
- */
 export const layoutEditorValueC = Schema.Struct({
   title: Schema.String,
   logoUrl: Schema.String,
@@ -77,11 +71,6 @@ export const toLayoutEditorValue = (file: LayoutFile): LayoutEditorValue => {
   };
 };
 
-/**
- * Preserve everything the loader and downstream pages rely on (timestamps, the media record's identity)
- * while replacing only the two editable fields. `image` keeps its nested shape so existing consumers of
- * the raw file continue to work unchanged.
- */
 export const upsertLayoutEditorValue = (
   file: LayoutFile,
   value: LayoutEditorValue,

@@ -8,25 +8,6 @@ import { localStateAvailable } from "./support/localState";
 // fresh checkout - a CI runner - cannot hold them. The two tests below measure them and skip where they are
 // absent; every other test here reads tracked files and runs everywhere.
 
-/**
- * Guard for the dev-editor / prod-no-editor split.
- *
- * The rule this protects: `npm run dev` may edit content, a deployed site must not. Nothing here changes how
- * `ENABLE_CONTENT_EDITOR` is read - it only proves the two properties that make the rule hold cannot be broken
- * by a careless edit:
- *
- *   1. The local files really do carry the split (`.env.local` on, `.env` off), so dev and a local prod-mode
- *      run behave as intended.
- *   2. Nothing in the repo can turn the flag on for a deployed environment - no committed env file sets it to
- *      "true", and the code never defaults it on.
- *
- * Why the second point is safe even though Vite loads `.env` and `.env.local` "in all cases" (including
- * `vite build`): private variables are not baked into the bundle. Kit's generated server chunk starts as
- * `dynamic_private_env = {}` and only fills it through `set_env(env)`, which adapter-vercel calls with the
- * platform's own environment at server init. Vercel deploys carry no `.env` files, so a deployed value can come
- * only from Vercel's own settings - never from this repo.
- */
-
 const repoRoot = resolve(process.cwd());
 const read = (relative: string) =>
   readFileSync(resolve(repoRoot, relative), "utf8");

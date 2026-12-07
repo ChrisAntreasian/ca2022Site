@@ -13,26 +13,6 @@ import {
   tinyGateDecision,
 } from "../../scripts/upload-history.mjs";
 
-/**
- * The tiny-snapshot gate.
- *
- * The local snapshot tree holds a handful of 38-70 byte scratch artifacts no read can open: six `{ name, data }`
- * landing copies with no `timestamp` key at all, three poems copies whose `data` is `{"a":1}`, and one
- * web-experience copy whose `data` is a bare `[]`. The backfill must not be able to put those in the root a
- * public page reads without a person naming each one.
- *
- * Size is the trigger, shape is the evidence, a person is the authority - so every assertion below is about
- * what the script reports and what a naming flag is allowed to promote. A fake tree does the work; the plan
- * function and the gate are both pure, so there is no filesystem walk and no AWS client here. `--apply` is
- * never run by this file: the applied-run behaviour is covered by `test/lib/upload-history.test.ts`, and this
- * file must not change what `--apply` does to the valid rows. The last test in this file is the exception to
- * "a fake tree does the work": it runs the real dry run against the real local tree, and
- * `scripts/upload-history.mjs` does a bucket listing and existence checks (ListObjectsV2 at line 515,
- * GetObject at line 536) to work out which planned paths are already there. A dry run *writes* nothing and
- * *uploads* nothing, but "prints counts only" is not the same as "touches nothing", and the closing line it
- * prints is a measurement of this machine plus this bucket, not a constant.
- */
-
 type Snapshot = { path: string; size: number; body: string };
 
 const snapshot = (path: string, body: string, size?: number): Snapshot => ({
@@ -250,10 +230,8 @@ describe("T14 tiny gate - a person is the authority", () => {
 });
 
 describe("T14 tiny gate - the summary line a human reads first", () => {
-  // Gated on local state: the dry-run test below execs `--env-file=.env.local` against the real
-  // `src/data/history/` tree, and both are git-ignored - a fresh checkout (a CI runner) cannot hold either.
-  // It runs in full wherever the inputs exist; everywhere else it skips visibly, with the helper's printed
-  // reason. The pure-function tests above it are unaffected and run everywhere.
+  // Gated on local state: the dry-run test below execs against the real git-ignored
+  // `src/data/history/` tree and `.env.local`; a fresh checkout skips it visibly.
   const HAS_LOCAL_BACKFILL_STATE = localStateAvailable(
     ".env.local",
     "src/data/history",
@@ -287,10 +265,8 @@ describe("T14 tiny gate - the summary line a human reads first", () => {
         { cwd: process.cwd(), encoding: "utf8" },
       );
 
-      // The plan counts are pinned on purpose: if this file cannot count the plan, it cannot show that the
-      // gate removed 10 rows from it, and 10 is the whole reason the gate exists. The closing line is a
-      // measurement of the local tree plus this bucket, not a constant; if the tree or the bucket moves, the
-      // pinned counts move with it and this expectation is the place that notices.
+      // The plan counts are pinned on purpose: the gate removing 10 rows is the whole reason
+      // the gate exists, and this expectation is where a moved tree or bucket notices.
       expect(out).toContain("Tiny gate: 10 local snapshot(s) are under 200 B");
       expect(out).toContain("Planned uploads (67):");
       expect(out).toContain("(10 of them tiny scratch copies), 78 walked");

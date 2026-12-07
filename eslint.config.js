@@ -32,10 +32,7 @@ export default [
       "pnpm-lock.yaml",
       "package-lock.json",
       "yarn.lock",
-      // `scratch/` is gitignored on purpose: the click-through probes a card runs by hand live there and are
-      // never committed, so `eslint .` must not read them as repo code. They are also the only thing
-      // `npm run lint` has ever reported from a whole-repo run - 21 errors of unused-import and `any` noise in
-      // probe scripts that were measuring behavior, not shipping it.
+      // `scratch/` is gitignored: the probes a card runs by hand live there, never committed.
       "scratch/",
       "**/*.clickthrough.ts",
     ],
@@ -54,10 +51,8 @@ export default [
   },
 
   // ---- .svelte files -----------------------------------------------------------
-  // `eslint-plugin-svelte` supplies the parser and the rule set for `.svelte` files. Flat config order is the
-  // whole trick: the plugin's blocks are appended *after* the JS/TS blocks so its parser wins for `.svelte`,
-  // and `flat/prettier` is appended after `flat/recommended` so every formatting rule Prettier disagrees with
-  // is switched off rather than argued with. `prettier --check .` decides layout; eslint decides code.
+  // Flat config order is the trick: the plugin's blocks come after the JS/TS blocks so its
+  // parser wins for `.svelte`, and `flat/prettier` switches off rules Prettier disagrees with.
   ...svelte.configs["flat/recommended"],
   ...svelte.configs["flat/prettier"],
   {
@@ -91,8 +86,6 @@ export default [
       "svelte/prefer-writable-derived": "off",
     },
   },
-  // Gotcha for whoever types a route load: `npx svelte-check` reads the generated proxy copies in
-  // `.svelte-kit/types/src/routes/proxy+*.ts`, and only `npm run dev`, `npm run build` or
-  // `npx svelte-kit sync` rewrite them. A stale copy makes a correct `+layout.server.ts` type change look
-  // like a type error in `+layout.svelte`. Run `npx svelte-kit sync` after touching a load signature.
+  // `svelte-check` reads the generated proxy copies in `.svelte-kit/types/`; run
+  // `npx svelte-kit sync` after touching a load signature.
 ];

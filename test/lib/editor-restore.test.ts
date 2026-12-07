@@ -6,16 +6,6 @@ import { createJsonEditorStore } from "#lib/editing/core/store.server";
 import { MissingSnapshotError } from "#lib/dataStore.server";
 import type { DataStore, HistoryEntry } from "#lib/dataStore.server";
 
-/**
- * The restore seam.
- *
- * These run against a fake `DataStore` built out of `vi.fn()`s rather than against a bucket or a disk,
- * because the two things worth proving here are not payloads, they are *decisions and their order*: which
- * tier a read goes to, which tier a write is allowed to land in, and whether the copy of the current draft
- * exists before the new draft replaces it. A store double that records its own call order is what makes the
- * ordering rule testable instead of documentable.
- */
-
 // ------------------------------------------------------------------ the fake store
 
 type FakeState = {
@@ -42,11 +32,6 @@ const makeState = (overrides: Partial<FakeState> = {}): FakeState => ({
   ...overrides,
 });
 
-/**
- * The two stores' shared vocabulary, expressed as call names: `readHistory:poems:700:legacy` says which
- * key, which version and which tier, which is exactly what a restore can get wrong while every value it
- * writes still looks correct.
- */
 const makeFakeStore = (state: FakeState): DataStore => ({
   readFile: vi.fn(async (name, scope) => {
     const scoped = scope ?? "draft";
@@ -100,10 +85,6 @@ const makeFake = (overrides: Partial<FakeState> = {}) => {
   return { store: makeFakeStore(state), state };
 };
 
-/**
- * The same double over a state object the caller owns, for the poems wiring tests: `poems.server.ts` builds
- * its store once, at import, so its fake has to outlive each test while the text it answers with does not.
- */
 const makeSharedFake = (state: FakeState) => makeFakeStore(state);
 
 // ------------------------------------------------------------- the seam under test
@@ -383,10 +364,8 @@ describe("the restore seam", () => {
       await makeSeam(store).restoreWholeRecord("draft", 1000, NOW);
 
       expect(state.writes).toHaveLength(1);
-      // `ensureBaselineSnapshot` resolves `false` for three different states - nothing to protect, a copy
-      // already filed under the draft's own timestamp, and a snapshot that failed. Both stores write a
-      // history copy of every file `writeFile` writes, so the superseded draft is already recoverable from
-      // its own timestamp: refusing a restore on `false` would refuse the ordinary case.
+      // `ensureBaselineSnapshot` resolves false for ordinary states too - a copy already
+      // filed under the draft's own timestamp - so refusing on false would refuse the case.
       expect(state.baselineCreated).toBe(false);
     });
   });
@@ -535,11 +514,6 @@ const SNAPSHOT_LEGACY_DATA = {
 
 // -------------------------------------------------- the poems wiring, through the same seam
 
-/**
- * `poems.server.ts` builds its store at module-load time, so the store a poems module reads through is
- * decided by `contentDataStore()`. Replacing only that one function - with the real module still in place
- * under it - is what lets these tests check the wiring without touching the bucket or the disk.
- */
 const poemsDraftText = JSON.stringify({
   name: "poems",
   timestamp: 1000,

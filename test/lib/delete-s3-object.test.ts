@@ -13,12 +13,6 @@ import {
 const execFileAsync = promisify(execFile);
 const source = readFileSync("scripts/delete-s3-object.mjs", "utf8");
 
-/**
- * The safety of the bucket DELETE tool is the behaviour this file tests. It runs the script the way an
- * operator would - dry run, real env file - for the refusal checks, and never reaches the real bucket: the
- * only assertions that could delete something assert the *refusal* before a request is issued.
- */
-
 describe("delete-s3-object: the guard before the delete", () => {
   it("refuses a key that lives outside the root it was named under", () => {
     const decision = deleteKeyDecision("data/draft/poems.json", "dev-data");

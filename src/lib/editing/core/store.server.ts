@@ -10,24 +10,8 @@ import type {
   SnapshotScope,
 } from "#lib/dataStore.server";
 
-/**
- * How many saved versions a screen gets when it does not say how many it wants. Five is the number the
- * restore cards show; the store's own default is 100, so a seam that never asked would let a screen list a
- * key's whole history and call it a version picker.
- */
-/**
- * How many versions `listHistoryVersions` offers when a screen does not ask for a number. A version picker
- * has room for a handful, and the store's own default (`100`) is a full history listing, not a preview.
- */
 const DEFAULT_VERSION_PREVIEW = 5;
 
-/**
- * The hook a resource supplies to `restoreEntry`: the merge decides what an *entry* is for this resource,
- * which id carries it, where it lands in the list and what its dates do.
- *
- * It runs after the seam has snapshotted the current draft and before it writes the new one, and it is given
- * both files: the version being restored from, and what is current now.
- */
 type SnapshotMerge<FileValue, EntryId> = (input: {
   snapshotFile: FileValue;
   currentFile: FileValue;
@@ -51,12 +35,6 @@ export const createJsonEditorStore = <
   contentKey,
   invalidDataMessage,
 }: JsonEditorStoreOptions<FileValue>) => {
-  /**
-   * The scope a read or write of this resource targets. `readFile`/`writeFile` default to draft, so
-   * the editor path is unchanged; `liveReadFile` and `release` are what a public page and a release
-   * action call instead. A read may also target `"bundled"`, which resolves to the payload the build
-   * ships — see `#lib/content.server`.
-   */
   const readFile = async (scope: ReadScope = "draft"): Promise<FileValue> => {
     const source = await store.readFile(contentKey, scope);
     const parsed = JSON.parse(source) as unknown;
@@ -83,39 +61,14 @@ export const createJsonEditorStore = <
   /** Publish this resource's draft to live. Returns the timestamp the released version carries. */
   const release = () => store.release(contentKey);
 
-  /**
-   * Snapshot the copy the store holds right now, with no file to hand it.
-   *
-   * `ensureBaselineSnapshot` above takes the file a route already read, which is how a save knows what it
-   * is about to replace. A restore has no such file - it may be restoring into a key that has no draft at
-   * all - so it asks the store directly, and the store answers `false` when there is nothing to protect.
-   * That answer is the point: no snapshot of a missing draft is invented, and nothing is written.
-   */
   const snapshotCurrentDraft = (scope: DataScope = "draft") =>
     store.ensureBaselineSnapshot(contentKey, scope);
 
-  /**
-   * The versions of this key a restore can be offered, newest first, each one carrying the tier it was
-   * found in.
-   *
-   * Asking for `"all"` is what makes the legacy tier visible: `createS3DataStore` lists draft, live and the
-   * legacy copies a backfill uploaded together in one history, and the scope on each entry is what a later
-   * `readHistory` must be told, because its own default is `"draft"`.
-   */
   const listHistoryVersions = (
     limit = DEFAULT_VERSION_PREVIEW,
   ): Promise<HistoryEntry[]> =>
     store.listHistory(contentKey, { scope: "all", limit });
 
-  /**
-   * One saved version, decoded through the same schema a current draft is read with.
-   *
-   * Two failures are refused the same way and neither of them is a write: a version that is genuinely not
-   * there (`MissingSnapshotError`, which the seam turns into the same 500 refusal a page sees for bad
-   * content) and a version whose JSON is not this resource's shape. Everything else - an unreachable
-   * bucket, a disk that is not mounted - propagates as itself, because "that version is gone" is not a
-   * conclusion a store outage supports.
-   */
   const readSnapshot = async (
     scope: SnapshotScope,
     timestamp: number,
@@ -154,13 +107,6 @@ export const createJsonEditorStore = <
     return Result.getOrThrow(decoded);
   };
 
-  /**
-   * Restore this resource's whole saved record as a new draft.
-   *
-   * Never touches live: a live snapshot may be restored *into* the draft, and a release of that draft then
-   * snapshots the outgoing live copy under its own timestamp, which is the store's own undo path. The
-   * ordering here is the whole feature - snapshot what is current, then replace it.
-   */
   const restoreWholeRecord = async (
     scope: SnapshotScope,
     timestamp: number,
@@ -181,13 +127,6 @@ export const createJsonEditorStore = <
     return restored;
   };
 
-  /**
-   * Restore one entry out of a saved version into the current draft, leaving every other entry as it is.
-   *
-   * The seam stays generic - it reads, snapshots and writes, and hands the decision about what an *entry*
-   * means to the resource module's merge. A resource owns its entry rules (which id wins, where the entry
-   * sits in its list, what its dates do) and the seam owns the ordering rule and the draft/live boundary.
-   */
   const restoreEntry = async <EntryId>(
     scope: SnapshotScope,
     timestamp: number,

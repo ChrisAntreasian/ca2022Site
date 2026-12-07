@@ -122,23 +122,9 @@ export const replaceQuintuplapusEntryImage = async (
   });
 };
 
-/**
- * The saved versions a Quintuplapus restore screen offers, newest first, each carrying the tier it was found
- * in - `draft`, `live`, or the `legacy` copies the backfill uploads. The scope travels with the entry because
- * `readHistory` defaults to `draft`, and a legacy version asked for with the default scope is a miss.
- *
- * `the-quintuplapus` has one saved version in the local store today, in two tiers at once: the same
- * `1686541284942` sits in `src/data/history/the-quintuplapus/` as a pre-S3 copy and in
- * `src/data/history/draft/the-quintuplapus/` as a draft-tier copy, so a picker shows it twice. It is a fact
- * about this key's local history, not about this function.
- */
 export const listQuintuplapusEditorHistoryVersions = (limit?: number) =>
   quintuplapusStore.listHistoryVersions(limit);
 
-/**
- * One saved version's Quintuplapus entries, in the editor's own entry shape: what a picker lists when the
- * version it was reached from is a snapshot rather than the current draft.
- */
 export const readQuintuplapusEditorSnapshotEntries = async (
   scope: SnapshotScope,
   timestamp: number,
@@ -157,12 +143,6 @@ export type RestoreQuintuplapusEditorEntryParams = {
   now?: Date;
 };
 
-/**
- * Put one entry back into the current draft out of one saved version.
- *
- * A new draft, never a live release: what a restore protects is the working copy, and publishing it stays an
- * explicit release the editor has to ask for.
- */
 export const restoreQuintuplapusEditorEntryFromSnapshot = async ({
   scope,
   timestamp,

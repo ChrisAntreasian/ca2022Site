@@ -20,16 +20,6 @@ import {
   shapeOfKey,
 } from "../../scripts/s3-inventory.mjs";
 
-/**
- * The read-only inventory probe.
- *
- * Two things this file has to prove, and they are separate: (1) the classifier reads the bucket's real
- * layout out of a key list without guessing a tier, and (2) the probe cannot write. (2) is proven twice —
- * once by recording every command a fake client is ever handed, and once by reading the script's own text
- * for the commands a bucket deletion needs. A comment saying "read-only" is how this repo gets a bucket
- * deleted, so the rule lives in an assertion instead.
- */
-
 const INVENTORY_SCRIPT = path.join(
   process.cwd(),
   "scripts",

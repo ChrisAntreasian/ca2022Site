@@ -1,26 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-// The browser-level chain no unit suite reaches: the unlock POST, the attributes the server sets on
-// `editor_session`, and whether a real browser actually keeps the cookie. The unit suites read the unlock
-// result back through `test/routes/fakeCookies.ts`, a plain object shaped like Kit's cookie interface - a
-// fake jar does not enforce attributes, so none of them can say a browser refused to store the cookie. That
-// link is what this file pins.
-//
-// Selectors, and the reason each is an `href` assertion rather than something softer:
-// - the nav affordance is `<a href="/layout/edit">Edit layout</a>` inside `{#if editorEnabled}` in
-//   `src/routes/_modules/Header.svelte`; the locked response carries zero occurrences of that href.
-// - the per-page affordance on `/terms-of-service` is `<a class="post-action-link"
-//   href="/terms-of-service/edit">Edit post</a>`; the locked response's only `post-action-link` occurrences
-//   are the two inside the SSR'd `<style>` block, which is why the locator is the anchor element
-//   `a.post-action-link`, not the string - a string search would match CSS in both states.
-// Markup, not form inputs: editor form inputs render empty in server HTML, so an input-shaped assertion
-// would not be evidence. And this suite asserts presence/absence only: no `?/save`,
-// no `?/release`, no `?/delete`, no history-dialog click-through - writing a draft from a browser suite is a
-// content change these tests are not authorized to make.
-//
-// The accepted key comes from `process.env.EDITOR_EDIT_KEY`, which `playwright.config.ts` resolves (from the
-// job env on CI, from `.env.local` here) so the spec and the dev server verify the same value. It is a
-// throwaway test value, public by design, never a deployment key.
+// The browser-level chain no unit suite reaches: the unlock POST, the attributes the server
+// sets on `editor_session`, and whether a real browser actually keeps the cookie. Presence/
+// absence only - no save, release or delete is posted; writing a draft from a browser suite
+// is a content change these tests are not authorized to make.
 
 const WRONG_EDIT_KEY = "definitely-not-the-edit-key";
 const EDITOR_SESSION_COOKIE = "editor_session";
@@ -91,15 +74,10 @@ test("unlocked: the key the server accepts mints the session, and the Edit link 
   expect(response.status()).toBe(303);
   await expect(page).toHaveURL(/\/poems$/);
 
-  // The attributes are the chain, and they are read from the browser's own cookie record rather than from
-  // the raw header: Playwright's header map for a redirected navigation response does not carry
-  // `set-cookie`, while `context.cookies()` is what Chromium actually stored and exposes every attribute
-  // that matters. `secure`
-  // is asserted ABSENT because `isSecureRequestDefault()` (session.server.ts:117-126) returns false under
-  // `import.meta.env.DEV`, and that is the attribute that makes the whole local chain possible - a Secure
-  // cookie on a plain-http dev origin would be dropped by the browser and every page would render as if the
-  // editor did not exist. Nothing is asserted about the cookie's value: httpOnly means page script cannot
-  // read it, and a suite has no business exposing it.
+  // Read from the browser's own cookie record: Playwright's header map for a redirected
+  // navigation does not carry `set-cookie`. `secure` is asserted ABSENT because
+  // isSecureRequestDefault() returns false under DEV - a Secure cookie on plain http would
+  // break the whole local chain.
   const session = (await page.context().cookies()).find(
     (c) => c.name === EDITOR_SESSION_COOKIE,
   );

@@ -9,20 +9,6 @@ import type { DataStore, HistoryEntry } from "#lib/dataStore.server";
 import { fakeCookies } from "../routes/fakeCookies";
 import { loadResult } from "../routes/loadResult";
 
-/**
- * The poems editor's restore UI, tested from the page-server side out.
- *
- * `test/lib/poems-restore.test.ts` proves what a restore *decides* and `test/lib/editor-restore.test.ts`
- * proves what the seam asks a store. What is left to prove is the page's own behaviour, and the things worth
- * pinning here are not values either: they are who is asked for what, and what is not written when a restore
- * cannot happen. A restore screen that reads one version, posts one entry id and then silently writes a
- * quarter of a draft is the failure this card has to be able to survive.
- *
- * So: the seam and `poems.ts` are real here, and only the store they read through is replaced - the same
- * trick `test/lib/editor-restore.test.ts` uses for the poems wiring, because `poems.server.ts` builds its
- * store once at import and `contentDataStore()` is the only door it has.
- */
-
 // ------------------------------------------------------------------ the fixtures
 
 /** The current draft: poems 2 and 4, with 19 long since deleted. */
@@ -60,10 +46,6 @@ const DRAFT_TEXT = JSON.stringify({
   },
 });
 
-/**
- * The same draft as it reads *after* poem 19 has been restored out of the version below - which is what a
- * status line looks a title up from, and why the fixture has to carry 19 to be tested at all.
- */
 const DRAFT_AFTER_RESTORE_TEXT = JSON.stringify({
   name: "poems",
   timestamp: 1001,
@@ -110,11 +92,6 @@ const DRAFT_AFTER_RESTORE_TEXT = JSON.stringify({
   },
 });
 
-/**
- * One saved version, held in `legacy`: poem 4 the way it then read, and poem 19 the current draft no longer
- * has. Both are needed to make the picker's marking observable: one entry the draft still holds and one it
- * lost.
- */
 const SNAPSHOT_TEXT = JSON.stringify({
   name: "poems",
   timestamp: 1792900000000,
@@ -149,12 +126,6 @@ const SNAPSHOT_TEXT = JSON.stringify({
   },
 });
 
-/**
- * A saved copy this page's own codec cannot read: an id stored as a string is not a number, and every local
- * snapshot - like every one of this project's poems files - stores its ids as numbers. `readSnapshot` reads
- * a version through the same schema a current draft is read with, so a copy shaped like this one refuses the
- * write it would have made, and nothing else.
- */
 const BAD_SNAPSHOT_TEXT = JSON.stringify({
   name: "poems",
   timestamp: 1792900000000,
@@ -180,10 +151,6 @@ const BAD_SNAPSHOT_TEXT = JSON.stringify({
 const RESTORED_VERSION = 1792900000000;
 const OUTAGE = new Error("The S3 bucket is unreachable");
 
-/**
- * Six versions across the three tiers, newest first by design so that the fifth one is the last one a picker
- * may show and the sixth is a version the screen never learns about.
- */
 const VERSION_ENTRIES: HistoryEntry[] = [
   { timestamp: 1793775110415, scope: "draft" },
   { timestamp: RESTORED_VERSION, scope: "legacy" },
@@ -222,12 +189,6 @@ const makeState = (overrides: Partial<FakeState> = {}): FakeState => ({
 const snapshotKey = (scope: string, timestamp: number) =>
   `${scope}:${timestamp}`;
 
-/**
- * `isMissingSnapshot` classifies a miss with `instanceof`, and `vi.resetModules()` re-evaluates the module the
- * class is exported from - so the fake has to throw whichever copy of the class the seam is holding, resolved
- * after each reset. A stale copy arrives at the seam as an object the seam passes through as itself, which
- * looks exactly like a store outage and is nothing of the kind.
- */
 let MissingSnapshotClass: typeof import("#lib/dataStore.server").MissingSnapshotError;
 
 const resetModulesAndStore = async () => {
@@ -296,10 +257,6 @@ const makeFakeStore = (state: FakeState): DataStore => ({
   }),
 });
 
-/**
- * The poems module reads its store through `contentDataStore()`, once, at import - so the fake has to outlive
- * each test while the text it answers with does not.
- */
 const poemsState = makeState();
 
 vi.mock("#lib/content.server", async () => {
@@ -621,10 +578,8 @@ describe("the poems restore action", () => {
 
     const after = Date.now();
 
-    // Two draft reads, and they are not the same read. The first is the draft-conflict guard asking what version
-    // the draft is, so it can compare with the version the form was built from; it is the only thing the guard
-    // asks the store for. The second is the seam reading the draft it is about to write over so a copy of it can
-    // be filed.
+    // Two draft reads: the guard's version check, and the seam filing a copy of the draft it
+    // is about to write over.
     expect(poemsState.calls).toEqual([
       "readFile:poems:draft",
       "readFile:poems:draft",
@@ -637,10 +592,8 @@ describe("the poems restore action", () => {
     const written = poemsState.writes[0];
     expect(written && writtenPoemIds(written.file)).toEqual([2, 4, 19]);
 
-    // The draft is written with the time the restore happened - not the version number the poem was restored
-    // from, and not the draft's own version that the guard compared the form's against either. The draft the
-    // editor is shown is the draft that was just written, and its timestamp is what the next save will compare
-    // against.
+    // The draft is stamped with the time the restore happened - not the restored version's
+    // number - and its timestamp is what the next save compares against.
     const writtenTimestamp = (written?.file as { timestamp: number }).timestamp;
 
     expect(writtenTimestamp).not.toBe(RESTORED_VERSION);
@@ -731,10 +684,8 @@ describe("the poems restore action", () => {
       location: REFUSAL_LOCATION,
     });
 
-    // The draft read is the draft-conflict guard's, and it is the first thing either the guard or the seam asks
-    // for: a draft this route cannot read is left to the route's own failure line rather than being called a
-    // draft conflict, so the log is where the difference between the two is recorded. Nothing is written, and no
-    // draft is invented to write into.
+    // A draft this route cannot read is left to the route's own failure line rather than
+    // being called a draft conflict. Nothing is written, and no draft is invented.
     expect(poemsState.calls).toEqual(["readFile:poems:draft"]);
     expect(poemsState.writes).toEqual([]);
     expect(consoleError).toHaveBeenCalledTimes(1);
@@ -961,10 +912,8 @@ describe("the picker, rendered", () => {
     expect(value("scope")).toBe("legacy");
     expect(value("timestamp")).toBe(String(RESTORED_VERSION));
     expect(value("entryId")).toBe("19");
-    // The draft-conflict guard reads this number out of the form and compares it with the draft the store holds
-    // at the moment the restore is posted. A restore posted without it - or with a number that is not the
-    // draft's - is refused, which is why a picker that does not carry it is a picker that cannot be trusted to
-    // restore anything.
+    // The guard compares the form's number with the draft the store holds at post time; a
+    // restore posted without it is refused.
     expect(value("draftVersion")).toBe("1000");
     expect(screen.getByRole("button", { name: "Restore" })).toBeInTheDocument();
   });

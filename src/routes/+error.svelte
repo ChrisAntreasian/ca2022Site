@@ -6,11 +6,8 @@
 
   let windowHeight: number = $state(0);
 
-  // `+error.svelte` renders for a page-level error *and* for a layout-level one. When the root layout
-  // itself failed, it never ran far enough to `setContext(contextHeightKey, ...)`, so asking for that
-  // context unconditionally made the boundary throw while it was trying to report an error — which
-  // looked like a broken landing page rather than a readable error. Presence is checked before use;
-  // absent heights read as zero, which only affects the min-height the section asks for.
+  // When the root layout itself failed, `contextHeightKey` was never set, so presence is checked before use;
+  // absent heights read as zero.
   const heights: LayoutElemH | undefined = hasContext(contextHeightKey)
     ? getContext<LayoutElemH>(contextHeightKey)
     : undefined;

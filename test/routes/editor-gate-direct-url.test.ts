@@ -2,15 +2,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeCookies } from "./fakeCookies";
 import { loadResult } from "./loadResult";
 
-/**
- * The direct-URL guarantee.
- *
- * Knowing `/layout/edit` or `/landing/edit/5` is not access: every editor `load` calls `requireEditorAccess`
- * before it reads a byte of content, so an unauthenticated request never reaches the data layer. These tests
- * run each route's REAL `load` against the REAL gate with only the storage seam stubbed - mocking the gate
- * itself would assert nothing about what happens when someone types the URL into an address bar.
- */
-
 const KEY = "correct-stationary-key";
 const SESSION_NAME = "editor_session";
 
@@ -41,10 +32,6 @@ const reachedStorage = () => {
   throw new Error("storage seam reached by an unauthenticated editor request");
 };
 
-/**
- * Every storage seam an editor route touches. Each one counts its calls, so the assertion on `readCount` is
- * what catches a gate that failed open - an unconsumed stub would otherwise just hand out content quietly.
- */
 let readCount = 0;
 
 const stubStorage = () => {

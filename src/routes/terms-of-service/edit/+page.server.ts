@@ -35,22 +35,8 @@ import {
 
 import type { Actions, PageServerLoad } from "./$types";
 
-/**
- * How many saved versions the restore picker shows. The seam answers with what it is asked for, and the
- * store's own default (`100`) is a whole history listing rather than a preview, so a screen that can render
- * five has to say so.
- */
 const MAX_RESTORE_VERSIONS = 5;
 
-/**
- * What each of the three tiers a version can be found in is called in the picker.
- *
- * `live` is called "published version" because a version in the live tier is not somebody's working copy, and
- * an editor choosing between two snapshots has to be able to tell them apart. `legacy` is the flat pre-S3
- * layout the one copy this key has ever been kept in lives in: that copy is restorable but has never been
- * published, so it gets a name that says where it came from rather than a tier word an editor would have to
- * look up.
- */
 const TIER_LABELS: Record<SnapshotScope, string> = {
   draft: "(draft)",
   live: "(published version)",
@@ -89,15 +75,6 @@ const parseRestoreScope = (raw: string | null): SnapshotScope | null => {
   return null;
 };
 
-/**
- * A snapshot timestamp in the words an editor reads: "4 November 2026 at 06:51".
- *
- * Built out of UTC parts rather than through `Intl.DateTimeFormat`, on purpose: with an implicit locale an
- * `Intl` formatter says one thing in a browser set to en-US, another in one set to de-DE, and a third thing
- * on the server that builds the status line - and a version the page names in one set of words and the
- * status line in another is exactly the confusion this line exists to remove. UTC because the number a
- * version is named after is a UTC millisecond value.
- */
 const formatVersionLabel = (timestamp: number): string => {
   const stamp = new Date(timestamp);
 
@@ -160,19 +137,6 @@ type RestorePanel = {
 
 type EditorStatus = { title: string; message: string };
 
-/**
- * The restore seam's outcome, kept as a value instead of an exception.
- *
- * A refusal has to reach the editor as `?restore-failed=1`, and a redirect is itself a thrown value: reading
- * the seam inside a `try` whose `catch` throws a redirect would let a redirect catch its own page. So the
- * seam's own failures are collected here and the action decides what the editor is told.
- *
- * What the seam dressed itself - a version that is not held in that tier, or a saved copy that is not a
- * terms-of-service file - arrives as an HTTP error and is reported to the editor without a log, because the
- * seam already named it. Everything else is written to the log first: an unreachable bucket, a disk that is
- * not mounted. "Nothing was restored" is not an explanation of a store that is down, and this page is not
- * allowed to call an outage a missing version.
- */
 const attemptTermsOfServiceRestore = async (
   params: RestoreTermsOfServiceRecordParams,
 ): Promise<{ ok: true; file: TermsOfServiceFile } | { ok: false }> => {
@@ -202,13 +166,6 @@ const recordLines = (file: TermsOfServiceFile): RestoreRecordLine[] => [
   },
 ];
 
-/**
- * The restore picker's data, built from the URL alone.
- *
- * Two steps: `?restore=1` asks for the version list, and `?restore=1` with a timestamp and a tier asks for one
- * version's whole terms page. Only one of them is ever asked for, and the ordinary editor view - no
- * `?restore` at all - pays for no history read whatsoever.
- */
 const buildRestorePanel = async ({
   url,
   current,
@@ -309,12 +266,6 @@ const buildRestorePanel = async ({
   }
 };
 
-/**
- * The line the editor shows after an action - the one this page already had, plus the two a restore builds.
- *
- * The restore statuses are checked last so an editor URL that meant something before this page could restore
- * still means the same thing.
- */
 const buildEditorStatus = (
   url: URL,
   terms: TermsOfServiceEditorValue,
@@ -336,13 +287,6 @@ const buildEditorStatus = (
   return buildRestoreStatus(url, terms);
 };
 
-/**
- * The success line: which record came back, and which version it came out of.
- *
- * A `?restored` this function cannot read (a hand-edited link) says nothing at all rather than claiming
- * nothing happened: it cannot tell the difference between a restore that just worked and an old link somebody
- * pasted again.
- */
 const buildRestoreStatus = (
   url: URL,
   terms: TermsOfServiceEditorValue,
@@ -444,21 +388,6 @@ export const actions: Actions = {
 
     throw redirect(303, `${termsOfServiceEditorPath()}?saved=1`);
   },
-  /**
-   * Restore the whole terms-of-service record out of one saved version.
-   *
-   * The card's whole-record case, and the clearest example of it: this key has no entries, no entry ids and
-   * no list to keep straight - it has one title and one markdown body, always restored together. It is also
-   * the only one of the three whole-record keys that has never had a draft tier at all, so a restore is the
-   * first thing its history has ever been good for.
-   *
-   * Everything the picker posted is checked before the seam is reached: a tier that is not one of the three
-   * and a version number that is not a whole number of milliseconds are refused without asking the store for
-   * anything - which also means nothing is written, because the seam is the only thing here that writes. The
-   * seam then protects the current draft itself, so the page the picker was reading when the form was opened
-   * is filed in history before it is written over - and on this key that protection is what creates its first
-   * draft-tier copy.
-   */
   restore: async ({ cookies, request, url }) => {
     requireEditorAccess(cookies);
 
@@ -473,13 +402,8 @@ export const actions: Actions = {
       throw redirect(303, `${url.pathname}?restore-failed=1`);
     }
 
-    // T9: the guard is a comparison of two numbers, made before the seam is reached so a restore heading for a
-    // draft the editor never saw writes nothing and files nothing. This draft read is the only store call a
-    // refused restore makes.
-    //
-    // A draft this route cannot read at all goes to the failure line the route already has, not to the conflict
-    // message: a store that cannot say what the draft is cannot be compared with, and claiming "your draft
-    // changed" about that would be a claim this route has no right to make.
+    // T9 guard: the draft this restore was built from, against the draft the store holds now -
+    // read before anything is written, so a refused restore writes and files nothing.
     let current: number;
 
     try {

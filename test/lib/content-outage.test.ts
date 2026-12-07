@@ -1,23 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-/**
- * Outage behaviour of the Phase 3 read path. Split from `content-tiers.test.ts` because these tests
- * assert what a visitor experiences when the bucket cannot serve, which is the fallback question Phase 3
- * was asked to answer. `#lib/s3` is mocked wholesale: what matters is the tier a read resolves to.
- */
-
 let s3Failure: string | "" = "not configured";
 let s3Objects = new Map<string, string>();
 let s3Calls: string[] = [];
 let liveSourceValue: string | undefined;
 let livePrefixValue: string | undefined;
 
-/**
- * Same reason as in `content-tiers.test.ts`: the flag arrives through `$app/env/private`, whose values Kit
- * publishes from the local env files. Left unmocked, an outage test would resolve whatever tier the
- * developer's `.env.local` happens to name. Kit's env module - not `process.env` - is where private
- * variables actually live, which is what the last test in this file is for.
- */
 vi.mock("$app/env/private", () => ({
   get CONTENT_LIVE_SOURCE() {
     return liveSourceValue;
@@ -36,12 +24,6 @@ vi.mock("$app/env/private", () => ({
   },
 }));
 
-/**
- * v3 client double. aws-sdk v2 exposed `getObject`/`putObject`/`headObject` returning a `{ promise }`
- * envelope; v3 has one entry point, `send(command)`, which returns a promise directly and hands back
- * the command's `input`. The double therefore dispatches on the command type so the existing call
- * recording (`s3Calls`) still describes which key each operation targeted.
- */
 const makeFakeS3 = () => ({
   send: async (command: {
     input: { Key?: string; Bucket?: string };
@@ -233,15 +215,8 @@ describe("content read path under an S3 outage", () => {
   });
 
   it("turns the tier on through the private env module rather than process.env", async () => {
-    // The defect that made a seeded bucket serve nothing. `isLiveContentFromS3` read `process.env`, and
-    // SvelteKit 3 confines private variables to `$app/env/private`: the switch was measured in the dev
-    // server as `process.env.CONTENT_LIVE_SOURCE === undefined` while `$app/env/private` reported "s3".
-    //
-    // Mocking the private module does not catch that read on its own, and neither does the runner - Vitest
-    // leaves `process.env.CONTENT_LIVE_SOURCE` undefined, so a `process.env` version of the line stayed
-    // invisible to every other test in this file while the site it described served the filesystem tier.
-    // The two sources are made to disagree here on purpose, and the fake bucket is left configured so the
-    // disk store cannot be chosen merely because the bucket is unusable.
+    // `isLiveContentFromS3` must read `$app/env/private`, not `process.env`: Kit 3 confines
+    // private variables there, and the two sources are made to disagree below on purpose.
     s3Failure = "";
     process.env.CONTENT_LIVE_SOURCE = "s3";
 

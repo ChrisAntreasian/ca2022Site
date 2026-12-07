@@ -1,20 +1,3 @@
-/**
- * The CI gate for suites that measure local state.
- *
- * Four test files measure state a fresh checkout cannot hold: `.env`, `.env.local` and the git-ignored
- * `src/data/history/` + `src/data/draft/` trees. On a bare CI runner those inputs do not exist, so gates that
- * are correct locally would otherwise fail there.
- *
- * The mechanism: a test that measures local state carries `it.skipIf(!localStateAvailable(...))`, so its
- * assertions still run in full where the inputs exist and are visibly skipped where they do not. Nothing is
- * weakened - when the inputs are present the test body is byte-for-byte what it always was. This helper only
- * answers the existence question and prints the reason once, so a skipped run reports _why_ a gate went dark
- * instead of leaving a silent count.
- *
- * The root is resolved from this file's own location rather than `process.cwd()`, the same rule
- * `test/lib/support/dataTree.ts` follows: a file that `process.chdir`s mid-run cannot move the gate off the
- * real tree.
- */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

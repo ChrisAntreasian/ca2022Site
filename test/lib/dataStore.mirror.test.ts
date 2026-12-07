@@ -18,27 +18,6 @@ import {
 import { contentDataStore, isLocalMirrorEnabled } from "#lib/content.server";
 import { guardDataTree } from "./support/dataTree";
 
-/**
- * Characterization tests for the write-only local mirror.
- *
- * The mirror exists for one reason: in S3 mode the bucket holds the only copy of a draft, so a lost
- * bucket means lost editing work. What these tests protect is the two rules that make that safe -
- * every mutation is mirrored *after* the primary's own version of it completes, and the mirror is
- * never read - because both rules are invisible from the outside: a wrapper that broke either one
- * would still return the right payloads and the site would look fine until a save silently replaced a
- * newer real draft with an older local one.
- *
- * The primary is a fake written from `vi.fn()` spies so a test can see which method ran and in what
- * order. The mirror is the real `fsDataStore`, pointed at a throwaway directory with `process.chdir`
- * (every path in that store is relative to the process cwd, so changing the cwd is what "pointed at a
- * tmp directory" means for it), wrapped in a spy layer so a test can count which of its methods the
- * wrapper touched. Disk assertions therefore read real files, not mock call records.
- *
- * The `#lib/s3` and `$app/env/private` mocks belong to the wiring block at the end of this file, which
- * asserts that `contentDataStore()` is the store that applies the wrapper. The unit tests above never
- * construct an S3 store.
- */
-
 const BUCKET = "test-bucket";
 
 let s3Objects = new Map<string, string>();
@@ -62,11 +41,6 @@ vi.mock("$app/env/private", () => ({
   },
 }));
 
-/**
- * A v3-shaped client double: one `send(command)` entry point, dispatching on the command's own class
- * name the way `dataStore.s3.test.ts` does. The commands here are the real aws-sdk classes, so those
- * names are the real ones.
- */
 vi.mock("#lib/s3", () => ({
   initS3: vi.fn(),
   getS3Client: () => ({
@@ -130,12 +104,6 @@ vi.mock("#lib/s3", () => ({
 const originalCwd = process.cwd();
 let sandbox = "";
 
-/**
- * This file `process.chdir`s so its `fsDataStore` writes land in a temp directory, which is exactly the kind
- * of store that can leave copies behind in the real tree if a chdir or a restore lands wrong. The guard's
- * counts are absolute (`test/lib/support/dataTree.ts`), so no chdir in this file can move the guard off the
- * real tree.
- */
 guardDataTree("dataStore.mirror.test.ts");
 
 beforeEach(() => {
@@ -181,11 +149,6 @@ type PrimaryMethod =
   | "listHistory"
   | "readHistory";
 
-/**
- * A fake primary that stores text under the same key layout the S3 store uses
- * (`draft/poems.json`, `history/draft/poems/100.json`) and records every method it is asked to run into
- * `order`, which is how a test proves the interleaving of the wrapper's two halves.
- */
 const makeFakePrimary = (
   options: {
     order: string[];
@@ -338,10 +301,6 @@ const makeFakePrimary = (
   return { store, objects };
 };
 
-/**
- * The real `fsDataStore` with a counting shell around it, so a test can say which half of the wrapper
- * ran - including the half that must never run, the mirror's own reads.
- */
 const makeMirrorSpy = (order: string[]) => {
   const reads = {
     readFile: vi.fn((name: string, scope: ReadScope = "draft") => {
@@ -432,16 +391,6 @@ describe("createMirroringDataStore", () => {
       ]);
     });
 
-    /**
-     * The assertion most likely to be written wrongly, and the reason the wrapper mirrors each mutation
-     * immediately after the primary's own copy of it. A wrapper that mirrored the whole batch in a
-     * different order - `writeFile` on the mirror before the mirror's `ensureBaselineSnapshot`, say -
-     * would leave the mirror snapshoting the payload that replaced the old draft instead of the draft
-     * that used to be there, and the version a restore screen would offer is the one nobody saved.
-     *
-     * So the test names the version that must exist on BOTH sides (100, holding the old payload) and
-     * then reads it off disk, rather than only counting calls.
-     */
     it("snapshots the pre-save draft on both stores", async () => {
       const order: string[] = [];
       const OLD = jsonText({
@@ -663,12 +612,6 @@ describe("createMirroringDataStore", () => {
       expect(mirror.reads.listHistory).not.toHaveBeenCalled();
     });
 
-    /**
-     * The failure case is where a mirror is dangerous, so it is asserted directly: a primary read that
-     * cannot answer must fail rather than hand back a copy, because a caller holding a copy would go on
-     * to save it over the draft it was trying to reach. These four assertions are what a "helpful"
-     * read fallback would have to survive.
-     */
     it("rejects a draft read the primary cannot answer, instead of serving the local copy", async () => {
       const order: string[] = [];
       const primary = makeFakePrimary({

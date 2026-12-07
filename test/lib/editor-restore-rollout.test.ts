@@ -27,26 +27,6 @@ import { souljuicerEditorPath } from "#lib/editing/resources/souljuicer/souljuic
 import { fakeCookies } from "../routes/fakeCookies";
 import { loadResult } from "../routes/loadResult";
 
-/**
- * The poems restore rule, rolled out to the three entry-list editors that were left behind.
- *
- * The seam (`restoreEntry`) and the poems rule that plugs into it were built first; what this file covers is
- * not a new rule. It is the same rule written three more times, once for each
- * resource's own shape, because "restore this entry" is decided by what an entry *is* in that resource: a
- * rich link with its own logo and screenshots for `web-experience`, one art piece inside one category for
- * `the-quintuplapus`, one page in a paginated list for `the-souljuicer`.
- *
- * So this file answers the same questions of each resource that `poems-restore.test.ts` answers of poems —
- * whose copy is the entry, which entries are not touched, where an entry the draft dropped lands, what may not
- * be re-stamped, what a version that never held the entry is told, and what a saved copy whose ids cannot be
- * trusted is told — and then wires each resource's server module through a fake `DataStore` to prove the tier
- * rule travels with it: a restore reads whatever tier it was given and writes exactly one tier, the draft.
- *
- * No bucket and no disk is involved. The fake store records its own calls in order, which is the only way the
- * ordering rule — a copy of the current draft exists *before* the new draft replaces it — is testable rather
- * than documentable.
- */
-
 const NOW = new Date("2026-03-01T00:00:00.000Z");
 
 // ------------------------------------------------------------------ web-experience
@@ -130,14 +110,6 @@ const wxFile = (input: {
   },
 });
 
-/**
- * A draft held with its rich links out of display order on purpose, exactly as the poems fixture holds its
- * poems out of date order: a rich link's index in the Strapi array is not its place on the page —
- * `toWebExperienceEditorValue` sorts the editor's list by each entry's own `position` — and a test that
- * assumed array index is display order would be looking at the wrong thing.
- *
- * Entry 7 is the one a later save deleted: version 700 holds it, this draft does not.
- */
 const wxCurrentFile = (): WxFile =>
   wxFile({
     timestamp: 1000,
@@ -340,13 +312,6 @@ const qpFile = (input: {
   },
 });
 
-/**
- * The draft's pieces are held out of `order` order, for the same reason as the rich links above.
- *
- * The one override a test needs is named here rather than written back into the file it returns:
- * `QuintuplapusFile` is Effect's output type, so every level of it is `readonly`, and a fixture that
- * wanted to add an `omit` list by assigning into it would be an assignment the compiler rightly refuses.
- */
 const qpCurrentFile = (
   categoryOverrides: Partial<QpFile["data"]["data"][number]["attributes"]> = {},
 ): QpFile =>
@@ -653,12 +618,8 @@ describe("restoring one web experience entry out of a saved version", () => {
       now: NOW,
     });
 
-    // The reused upsert re-stamps the page and re-writes its intro from the editor's projection of them,
-    // which is what an ordinary save does to a page it saves. A restore of one rich link must not do that to
-    // a page and an intro it was not asked about: the next save would read a restored entry as an edited
-    // page title.
-    // Neither the version's page (2020) nor a page the reused upsert re-stamped with today (2026): the
-    // draft's own, held byte-for-byte.
+    // A restore of one rich link must not keep the page and intro the reused upsert
+    // re-stamped: the draft's own page attributes are held byte-for-byte.
     expect(wxPage(result)?.title).toBe("Draft page title");
     expect(wxPage(result)?.updatedAt).toBe("2022-01-01T00:00:00.000Z");
     expect(JSON.stringify(wxPage(result)?.page_details)).toBe(
@@ -678,10 +639,8 @@ describe("restoring one web experience entry out of a saved version", () => {
   });
 
   it("refuses a saved copy it cannot trust an id from, instead of inventing or renaming one", () => {
-    // A poisoned copy is what a corrupt column (`id: NaN` is what the corrupted `src/data/web-experience.json`
-    // holds) or a plain `"id": 0` produces. Both questions get a loud answer and neither invents an id:
-    // `upsertWebExperienceEditorValue` would have handed that entry the next free id in the file, which is a
-    // rename into an id another version may already have restored.
+    // A poisoned copy (`id: NaN`, `"id": 0`) gets a loud answer and invents no id: the
+    // upsert's next-free-id would rename it into an id another version may have restored.
     const poisoned = {
       ...wxSnapshotFile(),
       data: {
@@ -878,10 +837,8 @@ describe("restoring one Quintuplapus entry out of a saved version", () => {
       now: NOW,
     });
 
-    // `toQuintuplapusEditorValue` drops every piece the category's `omit` list names, and the upsert writes
-    // `art_pieces` from the editor's list alone, so a save already removes those pieces from a draft before
-    // any restore is reached. A restore that kept piece 2 would be doing something no save of this file
-    // does, and the difference would be invisible until the next save dropped it again.
+    // A save already removes every piece the category's `omit` list names; a restore that
+    // kept one would be doing something no save of this file does.
     expect(qpPieces(result).map((item) => item.id)).toEqual([1, 3]);
     expect(qpCategory(result)?.omit).toEqual({
       data: [{ id: 2, attributes: null }],
@@ -1088,10 +1045,8 @@ describe("restoring one SoulJuicer entry out of a saved version", () => {
       now: NOW,
     });
 
-    // `toSouljuicerEditorValue` hands the editor a default title for an entry that has none, and the upsert
-    // writes that default back into the entry. A restore works from the version's own copy, and a version
-    // that held no title for an entry is no licence to invent one: the entry the next editor sees is the
-    // entry that version held.
+    // A version that held no title for an entry is no licence to invent one: the entry the
+    // next editor sees is the entry that version held.
     expect(sjEntryById(result, 1)?.attributes.title).toBeUndefined();
   });
 
@@ -1193,14 +1148,6 @@ const history = (): Record<string, HistoryEntry[]> => ({
   ],
 });
 
-/**
- * One fake store for all three resources, with its calls recorded in order.
- *
- * The ordering rule the card cares about — a copy of the current draft exists *before* the new draft replaces
- * it, and the tier a restore reads is never the tier it writes — is not observable from a returned file, and
- * a disk or a bucket is not something a test may run. Recording the calls a fake was actually asked to make
- * is what makes both halves testable.
- */
 const makeFakeStore = (state: FakeState): DataStore => ({
   readFile: async (name, scope) => {
     const scoped = scope ?? "draft";
@@ -1290,10 +1237,8 @@ vi.mock("#lib/s3", () => ({
   s3BodyToString: vi.fn(),
 }));
 
-// Each resource module builds its store at module-load time out of `contentDataStore()`, so replacing that one
-// function — with the real module still in place under it — is what lets these tests check the wiring without
-// a bucket or a disk. Every key shares one double, and the content-key name each call records is what tells
-// them apart.
+// Each resource module builds its store at module-load time out of `contentDataStore()`, so
+// replacing that one function is what lets these tests check the wiring without a bucket.
 vi.mock("#lib/content.server", async () => {
   const actual = await vi.importActual<typeof import("#lib/content.server")>(
     "#lib/content.server",
@@ -1327,11 +1272,6 @@ type ResourceWiring = {
   updatedAtOf: (file: unknown, id: number) => string | undefined;
   snapshotTitles: string[];
   listVersions: () => Promise<Array<{ timestamp: number; scope: string }>>;
-  /**
-   * What a snapshot's entries look like through the resource modules that read them: `ReadonlyArray`, because
-   * each module hands back Effect's decoded value, whose every level is readonly, and `sortOrder`, because a
-   * picker has to be able to say where each entry sat without reaching into the resource's own entry shape.
-   */
   readSnapshotEntries: (
     scope: "draft" | "live" | "legacy",
     timestamp: number,
@@ -1347,11 +1287,6 @@ type ResourceWiring = {
   importPage: () => Promise<unknown>;
 };
 
-/**
- * The three server modules are loaded with a dynamic import rather than a static one on purpose: each one
- * builds its store the moment it loads, and the mocked `contentDataStore` has to be in place before that
- * happens — not during the import of this file.
- */
 type ServerModules = {
   webExperience: typeof import("#lib/editing/resources/web-experience/web-experience.server");
   quintuplapus: typeof import("#lib/editing/resources/quintuplapus/quintuplapus.server");
@@ -1645,14 +1580,6 @@ describe("restoring one saved entry through each resource's own wiring", () => {
 });
 // ---------------------------------------------------- the three editor routes' restore screens
 
-/**
- * The flow the card is about, in the pages that actually show it: the version list, then one entry out of that
- * version, then the confirmation, then the line the page shows afterwards.
- *
- * The seams under these pages are the real ones - only the store under them is faked - because what has to be
- * proven here is what each of the three pages *does* with a refusal: which link it sends the editor to, whether
- * it asked the store for anything before refusing, and which of its two notes a version it could not read gets.
- */
 vi.mock("#lib/editing/core/session.server", () => ({
   // Editor auth is mocked wholesale here, exactly as every route suite in `test/routes/` mocks it: the gate is
   // covered by test/lib/editor-auth.test.ts rather than repeated in every page.

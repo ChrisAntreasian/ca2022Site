@@ -58,24 +58,6 @@ vi.mock("fs", () => {
   };
 });
 
-/**
- * The bucket-to-disk half of `scripts/pull-content.mjs`.
- *
- * The mirroring store copies every bucket write into `src/data/`, which protects a laptop that is still
- * working and does nothing for a disk that is gone: the only copy of the tree then lives in a bucket
- * nobody can open. This script is the reverse of the seed, and the decision it has to get right is where a
- * bucket key lands on
- * disk — because the point of pulling is that the app's own local store can read what the pull wrote.
- *
- * `src/lib/dataStore.server.ts` keeps its records in `./src/data/draft/<name>.json`,
- * `./src/data/live/<name>.json`, tiered snapshots in `./src/data/history/<tier>/<name>/<ts>.json`, and the
- * pre-tier legacy snapshots in the **flat** `./src/data/history/<name>/<ts>.json`. A pull that mirrors the
- * bucket's directory names instead of those paths writes files the app cannot open.
- *
- * Tests cover the three pure decisions only: key → path, clobber or not, and layout refusal. `main` is the
- * part that lists, gets and writes.
- */
-
 type BucketObject = { key: string; size: number; body?: string };
 
 const obj = (key: string, body?: string): BucketObject => ({
@@ -553,10 +535,8 @@ describe("what the app's own local store can read after a pull", () => {
   });
 
   it("would leave the local store blind to a legacy tier mapped 1:1 into history/legacy/", async () => {
-    // The 1:1 reading of the card's mapping: write the bucket's `history/legacy/...` key into a directory
-    // called `legacy`. The local store's legacy tier is the flat dir, so this file is not a version of
-    // anything — it is a content key called "legacy" with a folder under it. Kept as a test so the next
-    // reader of this file can see why the plan does not do it.
+    // The 1:1 reading of the mapping, kept as a test: a bucket `history/legacy/...` key
+    // written 1:1 would be a content key called "legacy", not a version of anything.
     await fs.promises.writeFile(
       "src/data/history/legacy/landing/999.json",
       '{"timestamp":999}',

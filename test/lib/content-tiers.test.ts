@@ -1,15 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-/**
- * Characterization tests for the Phase 3 public read path.
- *
- * These cover the question Phase 3 has to answer: what happens to a page when S3 cannot serve it. The
- * answers are load-bearing and mutually contradictory unless tested together — bundled content must be
- * immune to the bucket, live content must degrade to the repo copy, and a draft read must never do
- * either. `#lib/s3` is mocked wholesale rather than contacted: what matters is which tier a read
- * resolves to, not network behaviour.
- */
-
 const BUCKET = "test-bucket";
 
 /** An S3 double whose every call fails, standing in for an outage or an unconfigured bucket. */
@@ -18,21 +8,13 @@ let s3Objects = new Map<string, string>();
 let s3Calls: string[] = [];
 let liveSourceValue: string | undefined;
 
-/**
- * `CONTENT_LIVE_SOURCE` is read from `$app/env/private` (Kit 3), not from `process.env`. Vitest loads
- * `.env.local` the way any other Vite run does, so the real env module would hand these tests whatever the
- * author happens to have set locally and every tier assertion would drift with it. Mocking the module with
- * live getters puts the value under each test's control.
- */
 vi.mock("$app/env/private", () => ({
   get CONTENT_LIVE_SOURCE() {
     return liveSourceValue;
   },
   get CONTENT_S3_PREFIX() {
-    // Left unset here on purpose: these tests assert which *tier* a read resolves to, and the prefix that
-    // tier hangs under is asserted where a bucket is actually reached - `content-outage.test.ts`. Returning
-    // undefined is what a production deploy that configures no prefix reports, so these tests keep using the
-    // layout `npm run seed:s3` writes.
+    // Left unset here on purpose: these tests assert which tier a read resolves to; the
+    // prefix is asserted where a bucket is actually reached (content-outage.test.ts).
     return undefined;
   },
   get CONTENT_LOCAL_MIRROR() {
@@ -154,10 +136,8 @@ describe("content server tiers", () => {
     it("switches layout and landing to live too, so the shell can be S3-driven", async () => {
       const content = await loadContent("s3");
 
-      // The CMS goal: a non-dev should be able to publish nav/home changes into S3 without a git push.
-      // With the flag on, layout and landing resolve to the live tier like every other key. They stay out
-      // of S3_CONTENT_KEYS (no editor releases them), but publicReadScope still routes them to "live" -
-      // createS3DataStore then falls back to their bundled payload on any bucket failure (see content-outage).
+      // With the flag on, layout and landing resolve to the live tier like every other key;
+      // they stay out of S3_CONTENT_KEYS, so publicReadScope routes them to "live".
       expect(content.publicReadScope("layout")).toBe("live");
       expect(content.publicReadScope("landing")).toBe("live");
     });

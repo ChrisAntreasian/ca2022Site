@@ -4,17 +4,8 @@
 
   /**
    * The saved-version picker an editor restores out of - one entry at a time, or a whole record at a time.
-   *
-   * It is two steps in one dialog, and both steps are server data behind server forms and links: step one
-   * lists the versions the seam can offer, step two - reached by clicking one version's link - lists what that
-   * version held. On an entry-list screen that is the version's entries, each row carrying its own restore
-   * form. On a whole-record screen it is the version's own record, shown with a plain-language warning of what
-   * it replaces and one restore form. Nothing here decides what a restore does: the route's `restore` action
-   * and the restore seam do, and this component only names them in a form the browser can post.
-   *
-   * `open` comes from the URL, not from local state. A picker whose open state is a query parameter is a
-   * picker the back button leaves working, and one that survives a reload of the page - which is the whole
-   * reason every control below is a link or a form rather than a click handler.
+   * `open` comes from the URL so the back button and reload leave the picker working; every control is a link
+   * or a form because both steps are server data.
    */
 
   interface RestoreVersionItem {
@@ -46,13 +37,7 @@
     value: string;
   }
 
-  /**
-   * The version a whole-record screen is about to restore.
-   *
-   * There is no list of entries to pick one out of: a whole-record version is one record, and what the route
-   * worked out on the server - this version's own contents, and how they compare with what the editor is
-   * holding now - is what the confirm step shows.
-   */
+  /** The version a whole-record screen is about to restore: one record, no entry list to pick from. */
   interface RestoreRecordItem {
     timestamp: number;
     scope: string;
@@ -68,12 +53,7 @@
     open: boolean;
     /** The versions step 1 offers, newest first. */
     versions: RestoreVersionItem[];
-    /**
-     * The version whose entries step 2 lists, or `null` while the picker is on step 1.
-     *
-     * A whole-record screen passes `null` on every step: it has no entry to single out, and `record` is what
-     * its step 2 holds instead.
-     */
+    /** The version whose entries step 2 lists, or `null` while the picker is on step 1 or on a whole record. */
     target: RestoreTargetItem | null;
     /** The whole record step 2 offers a restore of, on a screen that restores records rather than entries. */
     record?: RestoreRecordItem | null;
@@ -85,29 +65,13 @@
     actionHref: string;
     versionsHref: string;
     closeHref: string;
-    /**
-     * The draft this restore would replace, carried through the form for the server to compare. Both restore
-     * actions in every route refuse a restore this number does not match - see
-     * `#lib/editing/core/draftGuard.server.ts` - so it is not decoration: it is what makes a restore aimed at a
-     * draft the editor was never shown impossible.
-     */
+    /** The draft this restore would replace, carried through the form for the server's draft guard to compare. */
     draftVersion: number;
-    /**
-     * What the thing being restored is called, so the picker reads in the resource's own words. It is a prop
-     * and not a fixed "poem" because this dialog now serves four resources, and a picker that says "poem" on
-     * the SoulJuicer screen is a lie about what is inside it. It defaults to the word the poems editor has
-     * always used, so that screen reads exactly as it did before.
-     */
+    /** What the thing being restored is called, in the resource's own words; defaults to the poems editor's. */
     entryNoun?: string;
     /**
-     * Whether a restore this screen was just told about was refused because the draft had moved. Like the save
-     * forms' opt-in, this renders only after such a refusal, and it is what makes the deliberate way round a
-     * second refusal reachable: an editor who reloads, sees the newer draft, and still wants this older version
-     * gets a box to tick rather than a message they cannot act on.
-     *
-     * It is a prop rather than a read of the page's own action data because this dialog is rendered by seven
-     * screens and every one of them already knows, in its own words, whether the refusal it is showing is about
-     * a draft that moved.
+     * Whether a restore this screen was just told about was refused because the draft had moved. The opt-in
+     * only ever renders after such a refusal, and it makes the deliberate way round a second refusal reachable.
      */
     restoreConflict?: boolean;
   }
@@ -128,12 +92,8 @@
   }: Props = $props();
 
   /**
-   * Which kind of screen called this dialog: one that restores one entry out of a list, or one that restores a
-   * record whole.
-   *
-   * It is decided by the prop and not by `target == null`, because a whole-record screen leaves `target` empty
-   * on purpose - and a component that read the difference from what was left out would have its wording change
-   * on a screen it was never meant for.
+   * Which kind of screen called this dialog, decided by the prop and not by `target == null`, because a
+   * whole-record screen leaves `target` empty on purpose.
    */
   const isWholeRecord = $derived(wholeRecordNoun !== null);
 </script>

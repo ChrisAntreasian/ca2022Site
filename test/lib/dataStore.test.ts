@@ -43,11 +43,6 @@ describe("fsDataStore", () => {
     );
   });
 
-  /**
-   * `readdir` is Node's overloaded signature, which the mock helper cannot describe well enough for a
-   * test that dispatches on which directory it was given. The cast goes through `unknown` so the
-   * double's own arguments stay typed at the call sites below.
-   */
   const readdirMock = () => fs.promises.readdir as unknown as Mock;
 
   describe("readFile", () => {
@@ -123,11 +118,8 @@ describe("fsDataStore", () => {
       const snapshotPath = writeCalls()[0]?.[0] as string;
       const stamp = Number(snapshotPath.match(/\/(\d+)\.json$/)?.[1]);
 
-      // The filename is stamped, but the payload keeps its original `name`/`data` shape and gains
-      // no timestamp field - matching `writeVersionedDataFile`, which stamps the snapshot from the
-      // caller's value rather than rewriting that value. The editor path always supplies a
-      // timestamp (the resource upsert helpers stamp it), so this fallback only ever fires for a
-      // caller that forgot to, and silently keeping the payload intact is the safer reading of it.
+      // The filename is stamped, but the payload keeps its original shape and gains no
+      // timestamp field - the caller's value is stamped, not rewritten.
       expect(stamp).toBeGreaterThanOrEqual(before);
       expect(stamp).toBeLessThanOrEqual(after);
 

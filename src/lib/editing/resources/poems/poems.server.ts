@@ -18,11 +18,6 @@ import {
 
 const poemsContentKey = "poems" satisfies ContentKey;
 
-/**
- * The store poems read and write through. `publicReadScope` decides the tier a visitor sees: `"draft"`
- * while live content is still on disk, `"live"` once it is released into S3 — so this module does not
- * need to know whether the migration has happened yet.
- */
 const poemsStore = createJsonEditorStore<PoemsFile>({
   store: contentDataStore(),
   schema: poemsFileC,
@@ -84,18 +79,9 @@ export const deletePoemEditorValue = async (
   return updated;
 };
 
-/**
- * The saved versions a poems restore screen offers, newest first, each carrying the tier it was found in -
- * `draft`, `live`, or the `legacy` copies the backfill uploads. The scope travels with the entry because
- * `readHistory` defaults to `draft`, and a legacy version asked for with the default scope is a miss.
- */
 export const listPoemEditorHistoryVersions = (limit?: number) =>
   poemsStore.listHistoryVersions(limit);
 
-/**
- * One saved version's poems, in the editor's own entry shape: what a picker lists when the version it was
- * reached from is a snapshot rather than the current draft.
- */
 export const readPoemEditorSnapshotEntries = async (
   scope: SnapshotScope,
   timestamp: number,
@@ -112,12 +98,6 @@ export type RestorePoemEditorEntryParams = {
   now?: Date;
 };
 
-/**
- * Put one poem back into the current draft out of one saved version.
- *
- * A new draft, never a live release: what a restore protects is the working copy, and publishing it stays an
- * explicit release the editor has to ask for.
- */
 export const restorePoemEditorEntryFromSnapshot = async ({
   scope,
   timestamp,

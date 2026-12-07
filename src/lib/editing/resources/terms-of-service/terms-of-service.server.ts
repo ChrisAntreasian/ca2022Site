@@ -49,23 +49,9 @@ export const saveTermsOfServiceEditorValue = async (
   return updated;
 };
 
-/**
- * The saved versions a terms-of-service restore screen offers, newest first, each carrying the tier it was
- * found in.
- *
- * The fastest whole-record restore on the site: one record, two fields, no entry to name and no list to keep
- * straight.
- */
 export const listTermsOfServiceEditorHistoryVersions = (limit?: number) =>
   termsOfServiceStore.listHistoryVersions(limit);
 
-/**
- * One saved version read as a whole terms-of-service record.
- *
- * `termsOfServiceFileC` names every field the record has - `name`, `timestamp`, `data.title`,
- * `data.bodyMarkdown` - so this is the one whole-record key where the projection a restore writes is the
- * saved copy it came out of, field for field.
- */
 export const readTermsOfServiceEditorSnapshotRecord = async (
   scope: SnapshotScope,
   timestamp: number,
@@ -80,12 +66,6 @@ export type RestoreTermsOfServiceRecordParams = {
   now?: Date;
 };
 
-/**
- * Put one saved version of the terms-of-service record back as the current draft.
- *
- * `terms-of-service` has never had a draft tier, so this is the first thing that key's history is good for:
- * an old copy of the page, read back into a draft the editor can publish later.
- */
 export const restoreTermsOfServiceRecordFromSnapshot = async ({
   scope,
   timestamp,

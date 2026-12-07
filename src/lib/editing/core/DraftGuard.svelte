@@ -1,32 +1,15 @@
 <script lang="ts">
   /**
-   * The two pieces of markup every draft-writing form needs.
-   *
-   * The hidden field names the draft this page was built from, and every action that writes the draft has to be
-   * handed it back unchanged before it writes: `#lib/editing/core/draftGuard.server.ts` says what happens when
-   * the number does not match what the store holds. Putting the field here rather than in each of the seven
-   * screens is what keeps the two ends of the arrangement honest - the page builds one number, the form posts
-   * that number, and the action compares them.
-   *
-   * The opt-in is a checkbox named `overwrite` with the value `true`, and it is only rendered after a save has
-   * already been refused. Two things follow from that, and both are the design:
-   *
-   * - An ordinary save does not carry it. A form's implicit submission (a keyboard's Enter) and
-   *   `formElement.requestSubmit()` - which is what `EditorShell.svelte` calls to save and then navigate - pick
-   *   the form's first submit button, and this component renders no submit button at all. A checkbox only
-   *   contributes a field when it is ticked, and a fresh render starts unticked: naming the overwrite is
-   *   therefore something the editor does on purpose, never what a save does by default.
-   *
-   * - It cannot arrive from a link. Every one of these forms is a `POST`, and the guard reads the field out of
-   *   the posted form data; a `?overwrite=1` typed into a URL is not in that data, so a GET-style link cannot
-   *   carry the opt-in anywhere.
+   * The two pieces of markup every draft-writing form needs: a hidden `draftVersion` field the guard compares,
+   * and an `overwrite=true` checkbox that only renders after a save has been refused for a moved draft, so an
+   * ordinary save never carries the opt-in.
    */
   interface Props {
     /** The draft version this page was built from: the same number the restore picker is given. */
     draftVersion: number;
     /**
      * Whether the save this form was last told about was refused because the draft had moved. The opt-in only
-     * ever appears after such a refusal, and it disappears with the refusal's message.
+     * ever appears after such a refusal.
      */
     draftConflict?: boolean;
   }

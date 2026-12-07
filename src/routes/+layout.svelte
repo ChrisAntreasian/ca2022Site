@@ -11,11 +11,8 @@
   import type { LayoutServerData } from "./$types";
   import { initMixpanel } from "#lib/analytics";
 
-  // `headerHeight` and `footerHeight` were never props: SvelteKit instantiates the root layout with `data` and
-  // `children` and nothing else, and these two are written by `bind:clientHeight` on `<Header>` and `<Footer>` at
-  // the bottom of this file, then handed to pages through the `contextHeightKey` context right below them. Being
-  // declared in `interface Props` as `$bindable()` is what made `svelte/valid-prop-names-in-kit-pages` call a route
-  // component's exports page-shaped. As `$state` locals the rule is satisfied without changing one binding.
+  // `headerHeight`/`footerHeight` are not props: they are `$state` locals written by `bind:clientHeight` on
+  // `<Header>`/`<Footer>` — declaring them in `Props` is what tripped `valid-prop-names-in-kit-pages`.
   interface Props {
     data: LayoutServerData;
     children?: import("svelte").Snippet;

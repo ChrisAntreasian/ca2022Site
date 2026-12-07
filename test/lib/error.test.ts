@@ -16,13 +16,6 @@ vi.mock("@sveltejs/kit", () => ({
   }),
 }));
 
-/**
- * `isolate: false` keeps one module registry per worker, for the reason recorded in vitest.config.ts and
- * in the note at the top of test/lib/history.test.ts: a file that runs earlier in the same worker can leave
- * `src/lib/error` in that registry holding a different kit mock than the mock registered just above. The
- * helpers are re-imported after a reset so every call counted below lands on the mock this file registers,
- * whichever copy the worker was holding before.
- */
 let error: Mock;
 let throwErrIO: Mock;
 let e500: Mock;

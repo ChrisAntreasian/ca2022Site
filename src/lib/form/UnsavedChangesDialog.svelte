@@ -9,11 +9,7 @@
   interface Props {
     open: boolean;
     title?: string;
-    /**
-     * The line the dialog shows under its title. `children` replaces it when one is passed, so a dialog that
-     * renders its own body (a version list, a picker) does not have to fork this one - and every call site
-     * that only passes `message` keeps getting exactly the paragraph it got before.
-     */
+    /** The line the dialog shows under its title; `children` replaces it when one is passed. */
     message?: string;
     children?: Snippet;
     stayLabel?: string;

@@ -4,22 +4,6 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // before evaluation, so this documents the client's shape without pulling the real module in.
 import type { S3Client } from "@aws-sdk/client-s3";
 
-/**
- * aws-sdk v2 → v3 notes relevant to this file.
- *
- * - A client is constructed as `new S3Client({ region, credentials: {...} })`. v2 took flat
- *   `accessKeyId`/`secretAccessKey`; v3 nests them under `credentials`, so assertions check the nested
- *   shape rather than flat keys.
- * - There is no `.promise()` chain. `client.send(command)` returns a promise directly, so the double
- *   stubs `send` and tests assert against the command object that was handed over.
- * - The managed uploader (`s3.upload()`) moved to `Upload` in `@aws-sdk/lib-storage`, so upload tests
- *   assert against that module rather than a client method.
- *
- * Unlike the v2 version of this file, which mocked `#lib/s3` wholesale and therefore tested its own
- * stand-in rather than the helpers, these tests exercise the real module: only `$app/env/private`, the
- * client constructor and `Upload` are replaced.
- */
-
 const mockSend = vi.fn();
 const mockUploadDone = vi.fn();
 let capturedUploadOptions: Array<{ client: unknown; params: unknown }> = [];
@@ -49,12 +33,6 @@ vi.doMock("$app/env/private", () => ({
   VITE_AWS_REGION: undefined,
 }));
 
-/**
- * Stub the client constructor only, leaving the real command classes intact. `getS3File` and
- * `uploadS3File` build genuine commands, and "a GetObjectCommand was sent" is worth little if the test
- * fabricated its own stand-in. The factory is async for that reason: `vi.doMock` defers enough that
- * `importOriginal` is safe here, unlike a hoisted `vi.mock`.
- */
 vi.doMock("@aws-sdk/client-s3", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@aws-sdk/client-s3")>();
 
@@ -412,28 +390,7 @@ describe("S3 Utilities", () => {
     });
   });
 
-  /**
-   * `s3BodyToString` is where an object body becomes text, so the shapes it tolerates have to be the ones
-   * aws-sdk v3 actually produces rather than the ones a double finds convenient.
-   *
-   * In Node, a `GetObjectCommand` response carries a `ChecksumStream`: a `Readable` subclass that verifies
-   * the object's checksum while it is read, given `transformToString`, `transformToWebStream` and friends by
-   * the SDK's stream mixin. It is not a string, not a Buffer, not a `Uint8Array`, and its
-   * `Symbol.asyncIterator` is inherited rather than own. `dataStore.server` used to carry its own
-   * normalizer accepting only a string or a Buffer, and the store tests handed it strings - so a bucket that
-   * served an object correctly produced "Unexpected S3 object body" on every read while the suite stayed
-   * green. These cases are the shape assertions that were missing.
-   */
   describe("s3BodyToString", () => {
-    /**
-     * A stand-in for the body a real `GetObjectCommand` hands back in Node: the SDK stream-mixin accessors
-     * are own members, and the async iterator lives on the prototype because `ChecksumStream` inherits it
-     * from `Readable`. The inherited part is the load-bearing detail - the helper reads `Symbol.asyncIterator`
-     * through the prototype chain, so a double that declares nothing would not exercise that.
-     *
-     * Building the shape by hand is also the only option in this runner: `resolve.conditions: ["browser"]`
-     * makes `node:stream` resolve to a browser stream polyfill, which has no `Readable.toReadable`.
-     */
     class FakeChecksumStream {
       private readonly payload: string;
       private accessorSeen = false;
@@ -516,10 +473,8 @@ describe("S3 Utilities", () => {
     it("refuses a body that is no readable shape at all", async () => {
       const { s3BodyToString } = await loadS3();
 
-      // A body of the wrong shape must be refused loudly rather than degraded: an `undefined` or an empty
-      // string reads back as a corrupt payload, and an editor saving what it was handed would write the
-      // corruption straight back into the bucket. Kit's `HttpError` carries the message on `body.message`
-      // rather than on `message`, which is the same reason `content.server`'s `messageOf` looks there first.
+      // A body of the wrong shape must be refused loudly: an empty string reads back as a
+      // corrupt payload an editor would write straight back into the bucket.
       for (const body of [{ contents: "not a body" }, undefined, 42]) {
         const rejected = await s3BodyToString(body).catch(
           (err: unknown) => err,

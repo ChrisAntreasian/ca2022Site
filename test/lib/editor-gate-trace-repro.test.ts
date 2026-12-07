@@ -23,16 +23,6 @@ const cookies = (session: string | undefined) => ({
   get: () => session,
 });
 
-/**
- * Server-side reproduction of the browser symptom. `isEditorUnlockedForRequest` is what every public page
- * calls to decide whether to render an "Edit" link, and it is also what emits the `[editor] Edit link hidden`
- * trace - so these tests drive the same three gates a dev sees in a terminal, and prove the trace names the
- * gate that closed the editor rather than merely hiding the link.
- *
- * The gate module is re-imported per test because its env reads are live getters: with `isolate: false` the
- * registry is shared across files, so a fresh import is what makes each test's own `env` values authoritative
- * rather than whichever factory another file registered last.
- */
 const loadGate = () => import("../../src/lib/editing/core/session.server");
 
 describe("editor gate traces which condition failed", () => {

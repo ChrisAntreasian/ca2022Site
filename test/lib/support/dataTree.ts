@@ -1,15 +1,3 @@
-/**
- * The data-tree guard in the suite. `src/data/draft/` and `src/data/history/` are git-ignored, so a suite run
- * that writes into them is invisible to `git status` - a guard, not a diff, is what catches it.
- *
- * The rule this file enforces is that a suite run may not write into the real `src/data/`. It is an assertion, not
- * a warning: `beforeAll` counts the tree, `afterAll` counts it again, and any added copy, removed copy or changed
- * byte size fails the file that ran it. The counts are printed, so a green run still reports what it compared
- * instead of asking a later reader to trust that a guard ran at all.
- *
- * `REAL_SRC_DATA` is resolved from this file's own location rather than `process.cwd()`, because the two files
- * that sandbox `fsDataStore` do it with `process.chdir`, and a guard that reads the cwd would move with them.
- */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -125,12 +113,6 @@ export const describeDamage = (damage: TreeDamage): string =>
     }`,
   ].join("; ");
 
-/**
- * Registers the guard in the calling test file. Call it once at module scope.
- *
- * `root` defaults to the real `src/data`. A probe that wants to prove this assertion is not a no-op can point it
- * at a scratch copy of the tree and damage that copy instead of the checkout (card `T20` step 3 does exactly that).
- */
 export const guardDataTree = (label: string, root = REAL_SRC_DATA): void => {
   let before: TreeCount;
 

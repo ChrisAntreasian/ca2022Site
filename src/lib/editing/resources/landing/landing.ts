@@ -2,12 +2,6 @@ import { Schema } from "effect";
 
 import type { EditorDefinition } from "../../core/definitions";
 
-/**
- * A single home-page section. Only `title`, `description` and `link` are editable; the section `id` is
- * preserved because `+page.server.ts` classifies intro vs link sections by id, and the image record is
- * left untouched so existing consumers of the raw file keep working. `link` is kept as a plain string in
- * the editor value (empty means "no link") so form binding stays simple; it maps back to null on write.
- */
 export const landingSectionC = Schema.Struct({
   id: Schema.Number,
   title: Schema.String,
@@ -86,11 +80,6 @@ export const toLandingEditorValue = (file: LandingFile): LandingEditorValue => {
   };
 };
 
-/**
- * Write editable fields back onto each section while keeping the section's identity and every other
- * attribute (image, timestamps) intact. Sections are matched by id; unknown ids are ignored so the file
- * cannot drift from what the loader expects.
- */
 export const upsertLandingEditorValue = (
   file: LandingFile,
   value: LandingEditorValue,

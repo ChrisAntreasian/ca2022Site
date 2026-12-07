@@ -2,12 +2,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeCookies } from "./fakeCookies";
 import { loadResult } from "./loadResult";
 
-/**
- * The public "Edit" links the site offers. These two loaders are the only thing standing between a visitor and
- * an editor URL they can guess, so what matters is not that a link exists but that it exists only for a request
- * that has actually unlocked the editor - which is why the real gate drives these tests rather than a mock.
- */
-
 const KEY = "correct-stationary-key";
 const SESSION_NAME = "editor_session";
 

@@ -19,12 +19,6 @@ import {
   webExperienceEditorPath,
 } from "../../src/lib/editing/resources/web-experience/web-experience-editor";
 
-/**
- * `imageC` unions Strapi's minimal upload shape with the full record shape, and its `formats`
- * may be null or empty for legacy data. `applyWebExperienceMediaPatch` always writes the full
- * record arm with `small` + `thumbnail` populated, so these aliases narrow that once here and
- * the assertions below read as plain property chains instead of re-casting at each access.
- */
 type ImageAttributes = Schema.Schema.Type<typeof imageC>;
 type RecordedImageAttributes = Extract<ImageAttributes, { formats: unknown }>;
 type PopulatedFormats = Extract<

@@ -322,17 +322,8 @@ export const applyQuintuplapusImagePatch = (
   };
 };
 
-// --- Restoring one saved entry into the current draft --------------------------------
-//
-// Everything below belongs to `restoreQuintuplapusEntryFromSnapshot` alone, the one place that
-// puts a saved version's copy of one Quintuplapus entry into a current draft, and it exists
-// because a restore is a merge of two files rather than a write of one editor value.
-//
-// `upsertQuintuplapusEditorValue` is still reused, because it is the function that decides which
-// ids are decided, where a new entry lands in order, and what a save stamps. The draft the page
-// reads and the draft the restore writes are built by one function, and a second one carrying the
-// same rules is one more place to keep in step. Reusing it turned out not to be enough, and the
-// three gaps below say exactly what it could not express.
+// Restoring one saved entry into the current draft: the upsert decides ids, ordering and stamps,
+// but a restore is a merge of two files - the gaps below say what it could not express.
 
 // One item of a version's `art_pieces` array: the shape a version held for one Quintuplapus entry,
 // and the only shape a restore can carry. `QuintuplapusEditorEntry` is the same entry through the
@@ -343,13 +334,6 @@ type QuintuplapusArtPieceItem = NonNullable<
   NonNullable<QuintuplapusCategoryItem["attributes"]["art_pieces"]>["data"]
 >[number];
 
-/**
- * `art_pieces[].id` is typed a number, and every Quintuplapus file this repo holds has one. But a
- * version is untrusted JSON whatever the codec promised, and the entry a restore names comes out of
- * a URL, where an entry id is only as trustworthy as its own shape. A version whose id does not read
- * as a positive integer has nothing this restore can match it by, and an id read as zero can be
- * matched against nothing at all.
- */
 const quintuplapusItemId = (item: QuintuplapusArtPieceItem): number => {
   const raw: unknown = item.id;
   const id = typeof raw === "string" && raw.trim() !== "" ? Number(raw) : raw;
@@ -365,11 +349,6 @@ const quintuplapusArtPieces = (
   return Array.isArray(data) ? data : [];
 };
 
-/**
- * Find one entry in one file. `id` is the only key a Quintuplapus entry can be matched by; `title`
- * is free text a save rewrites, and a restore that matched on it would put the entry the current
- * draft calls by that name into a version it never held.
- */
 const findQuintuplapusArtPiece = (
   file: QuintuplapusFile,
   entryId: number,
@@ -391,12 +370,6 @@ const toQuintuplapusRestoreEntry = (
   imageUrl: item.attributes.image?.data?.attributes?.url ?? null,
 });
 
-/**
- * The parameters `restoreQuintuplapusEntryFromSnapshot` takes. They are spelled out here because
- * each one is how the route hands something over in the same order every time, and `now` is the
- * optional one: a restore files a baseline stamped with the moment it read, so a test that pins that
- * moment passes its own clock in instead of leaving `restore*` to read `new Date()`.
- */
 export type RestoreQuintuplapusEntryInput = {
   snapshotFile: QuintuplapusFile;
   currentFile: QuintuplapusFile;
@@ -404,14 +377,6 @@ export type RestoreQuintuplapusEntryInput = {
   now?: Date;
 };
 
-/**
- * Put one saved version's copy of one Quintuplapus entry into a current draft.
- *
- * This is a pure function over two files and a moment. Every rule below holds for every Quintuplapus
- * entry, and none of it is a judgement call about which version to read or which tier to write:
- * `quintuplapus.server.ts` decides that, and this function knows neither a tier nor a store nor a
- * clock.
- */
 export const restoreQuintuplapusEntryFromSnapshot = ({
   snapshotFile,
   currentFile,
@@ -468,24 +433,8 @@ export const restoreQuintuplapusEntryFromSnapshot = ({
   } satisfies QuintuplapusArtPieceItem;
 
   // The upsert's own `art_pieces` list, with every entry but the restored one handed back as the
-  // draft's own item rather than the upsert's copy of it. Two gaps are why.
-  //
-  // The first gap is the entry the upsert could not write at all. It writes every entry out of a copy
-  // it already holds in the current draft, and drops every entry it does not: a deleted entry put back
-  // leaves it with nothing to write, and the entry it would have written out of the editor's fields
-  // alone would carry today's timestamps and an image built from the editor's url alone.
-  //
-  // The second gap is what the upsert stamps. It re-stamps `updatedAt` on every entry it writes and
-  // hands each one the editor's projection of it. An ordinary save stamps the entry it actually saved;
-  // a restore that stamped and re-shaped every entry in the list would look to the next save and the
-  // next restore alike as if the editor had been shown every entry and saved them all.
-  //
-  // What the upsert carries with it is worth naming out loud rather than hiding: `toQuintuplapusEditorValue`
-  // drops every art piece the category's `omit` list names, and `upsert*` writes `art_pieces` from the
-  // editor's list alone, so a save has already removed those pieces from a draft before this point, and a
-  // restore inherits that. It is the only choice consistent with what the editor does today, and the copy
-  // of `the-quintuplapus` this repo holds names nothing in its `omit` list, so nothing real is dropped by
-  // it.
+  // draft's own item: the upsert drops entries the current draft no longer holds, and re-stamps
+  // `updatedAt` on every entry it does write.
   const heldById = new Map(
     quintuplapusArtPieces(currentFile).map((item) => [item.id, item]),
   );

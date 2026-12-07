@@ -1,40 +1,4 @@
 #!/usr/bin/env node
-/**
- * Pull the bucket's draft, live and history back onto disk, dry run by default.
- *
- * T2 mirrors every bucket write into `src/data/`, which protects a laptop that is still working. It does
- * nothing for a disk that is gone: at that moment the only copy of the tree lives in a bucket nobody can
- * open. This script is the reverse of `scripts/seed-s3.mjs` — it reads the bucket and writes the local
- * store's own paths, so the rebuilt tree is a tree the app can actually open.
- *
- *   node --env-file=.env.local scripts/pull-content.mjs              # dry run
- *   node --env-file=.env.local scripts/pull-content.mjs --apply      # writes src/data/ from the bucket
- *   node --env-file=.env.local scripts/pull-content.mjs --apply --overwrite
- *
- * The pure parts (`pullLayoutPlan`, `pullWriteDecision`, `pullSummary`) decide mapping, clobbering and
- * layout refusals; only `main` lists, gets and writes. Tests cover the pure parts and the round trip
- * through the app's own filesystem store.
- *
- * ## Why the legacy tier is written flat
- *
- * The bucket names its pre-tier history `history/legacy/<name>/<ts>.json` (that is how T3 uploads it and
- * how `createS3DataStore` writes new legacy snapshots). `src/lib/dataStore.server.ts` names the same
- * history the **flat** `src/data/history/<name>/<ts>.json` — its legacy tier has no `legacy` directory in
- * front of it. A 1:1 copy of the bucket's names would land the only legacy snapshots in a directory the
- * local store reads as a content key called `legacy`, i.e. nowhere at all. So a bucket legacy key maps
- * onto the flat local legacy dir, and says so in its row. `test/lib/pull-content.test.ts` proves both
- * halves: the remap is readable by `fsDataStore`, and the 1:1 version is not.
- *
- * ## Where it refuses to be clever
- *
- * - Only the seven content keys this repo serves are pulled, and only from `draft/`, `live/` and
- *   `history/`. Anything else in the root is reported, not written.
- * - A key whose path is not one of the layouts the stores read is refused, not renamed.
- * - An existing local file is never replaced unless `--overwrite` is named. `src/data/live/` is
- *   git-tracked, so every write into it is reported as a content change to review as a diff.
- * - An object whose JSON does not parse is never written. A half-written local file is worse than a
- *   missing one: the app would serve it to an editor and let an editor save it back into the bucket.
- */
 
 import fs from "node:fs";
 import path from "node:path";
@@ -57,13 +21,6 @@ import {
   TIMESTAMP_RX,
 } from "./upload-history.mjs";
 
-/**
- * The root the app's store defaults to (`DEFAULT_S3_PREFIX` in `src/lib/dataStore.server.ts`).
- *
- * Scripts in this repo do not import app modules - `#lib/*` points at TypeScript, which plain Node cannot
- * resolve. `test/lib/pull-content.test.ts` asserts this constant and the store's constant stay equal, so
- * a drift in either one fails a test rather than rebuilding the wrong tree.
- */
 export const DEFAULT_PULL_PREFIX = DEFAULT_BACKFILL_PREFIX;
 
 /** Records read from the root itself: `<prefix>/draft/<name>.json` and `<prefix>/live/<name>.json`. */
@@ -299,13 +256,6 @@ const recordRow = (key, bytes, prefix, dir, segments) => {
   });
 };
 
-/**
- * Decide, without a filesystem or a bucket, where every listed object belongs on disk.
- *
- * @param {{ key: string, size: number }[]} objects
- * @param {{ prefix?: string }} [options]
- * @returns {(ReturnType<typeof layoutRow>|ReturnType<typeof refusedRow>)[]}
- */
 export const pullLayoutPlan = (objects, options = {}) => {
   const prefix = validatePrefix(options.prefix);
 
@@ -349,14 +299,6 @@ export const pullLayoutPlan = (objects, options = {}) => {
   });
 };
 
-/**
- * Decide whether one planned pull happens, given what is already on disk and whether the human named
- * `--overwrite`. `body` is the bucket's bytes when they have been read: an unread object has no parse
- * decision, because the script has not seen it yet.
- *
- * @param {ReturnType<typeof pullLayoutPlan>[number]} row
- * @param {{ local?: { exists: boolean, size?: number }, overwrite?: boolean, body?: string }} options
- */
 export const pullWriteDecision = (row, options = {}) => {
   const local = options.local ?? { exists: false };
   const overwrite = options.overwrite === true;
@@ -428,12 +370,6 @@ export const pullWriteDecision = (row, options = {}) => {
   return write;
 };
 
-/**
- * What a set of decisions adds up to. Kept separate so the numbers a run prints and the numbers a test
- * checks are the same numbers.
- *
- * @param {ReturnType<typeof pullWriteDecision>[]} decisions
- */
 export const pullSummary = (decisions) => {
   let written = 0;
   let writtenBytes = 0;

@@ -487,22 +487,11 @@ export const buildWebExperienceTarget = (
   };
 };
 
-// --- Restoring one saved entry into the current draft --------------------------------
-//
-// Everything below belongs to `restoreWebExperienceEntryFromSnapshot` alone, the one place that
-// puts a saved version's copy of one web experience entry into a current draft, and it exists
-// because a restore is a merge of two files rather than a write of one editor value.
-//
-// `upsertWebExperienceEditorValue` is still reused, because it is the function that decides which
-// ids are decided, where a new entry lands in position order, and what a page-level save stamps.
-// The draft the page reads and the draft the restore writes are built by one function, and a
-// second one carrying the same rules is one more place to keep in step. Reusing it turned out not
-// to be enough, and what it could not express is what the rest of this block closes.
+// Restoring one saved entry into the current draft: the upsert decides ids, ordering and stamps,
+// but a restore is a merge of two files - the rest of this block closes its gaps.
 
-// One item of a version's `rich_links` array: the shape a version held for one web experience
-// entry, and the only shape a restore can carry. `WebExperienceEntry` is the same entry through
-// the editor's own fields, and those fields carry no logo, no screenshots and no ordering key of
-// their own.
+// One item of a version's `rich_links` array - the only shape a restore can carry: the editor's
+// own fields carry no logo, no screenshots and no ordering key of their own.
 type WebExperiencePageItem = NonNullable<
   WebExperienceFile["data"]["data"]
 >[number];
@@ -511,13 +500,6 @@ type WebExperienceRichLinkItem = NonNullable<
   NonNullable<WebExperiencePageItem["attributes"]["rich_links"]>["data"]
 >[number];
 
-/**
- * `rich_links[].id` is typed a number, and every web experience file this repo holds has one. But
- * a version is untrusted JSON whatever the codec promised, and the entry a restore names comes out
- * of a URL, where an entry id is only as trustworthy as its own shape. A version whose id does not
- * read as a positive integer has nothing this restore can match it by, and an id read as zero can
- * be matched against nothing at all.
- */
 const webExperienceItemId = (item: WebExperienceRichLinkItem): number => {
   const raw: unknown = item.id;
   const id = typeof raw === "string" && raw.trim() !== "" ? Number(raw) : raw;
@@ -530,11 +512,6 @@ const webExperienceRichLinks = (
 ): ReadonlyArray<WebExperienceRichLinkItem> =>
   file.data?.data?.[0]?.attributes?.rich_links?.data ?? [];
 
-/**
- * Find one entry in one file. `id` is the only key a web experience entry can be matched by;
- * `title` is free text a save rewrites, and a restore that matched on it would put the entry the
- * current draft calls by that name into a version it never held.
- */
 const findWebExperienceRichLink = (
   file: WebExperienceFile,
   entryId: number,
@@ -555,12 +532,6 @@ const toWebExperienceRestoreEntry = (
   sortOrder: item.attributes.position,
 });
 
-/**
- * The parameters `restoreWebExperienceEntryFromSnapshot` takes. They are spelled out here because
- * each one is how the route hands something over in the same order every time, and `now` is the
- * optional one: a restore files a baseline stamped with the moment it read, so a test that pins
- * that moment passes its own clock in instead of leaving `restore*` to read `new Date()`.
- */
 export type RestoreWebExperienceEntryInput = {
   snapshotFile: WebExperienceFile;
   currentFile: WebExperienceFile;
@@ -568,14 +539,6 @@ export type RestoreWebExperienceEntryInput = {
   now?: Date;
 };
 
-/**
- * Put one saved version's copy of one web experience entry into a current draft.
- *
- * This is a pure function over two files and a moment. Every rule below holds for every web
- * experience entry, and none of it is a judgement call about which version to read or which tier
- * to write: `web-experience.server.ts` decides that, and this function knows neither a tier nor a
- * store nor a clock.
- */
 export const restoreWebExperienceEntryFromSnapshot = ({
   snapshotFile,
   currentFile,
@@ -663,10 +626,8 @@ export const restoreWebExperienceEntryFromSnapshot = ({
           ...currentPage,
           attributes: {
             ...currentPage.attributes,
-            // The page's own attributes and its intro are handed back from the draft. The upsert
-            // re-stamped the page and re-wrote the intro from the editor's projection of it, and a
-            // restore that left them stamped and re-written would read to the next save exactly as
-            // though the intro and the page title had been edited.
+            // The page's own attributes and intro are handed back from the draft: the upsert
+            // re-stamped and re-wrote them, which would read to the next save as an edited page.
             page_details: currentPage.attributes.page_details,
             rich_links: {
               ...currentPage.attributes.rich_links,
