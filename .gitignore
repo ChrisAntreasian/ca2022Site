@@ -34,3 +34,6 @@ e2e-prod.ps1
 # card bodies are still readable in commit 66d1a7a. Consequence, recorded in AGENTS fact 17(c): a fresh clone has no
 # card files and no /ca-t* commands, and AGENTS.md is the only durable card map.
 .pi/
+
+# Per-ticket worker worktrees (ticket-manager skill): nested checkouts, never committed.
+/.worktrees/

@@ -33,6 +33,11 @@ export default [
       "yarn.lock",
       // `scratch/` is gitignored: the probes a card runs by hand live there, never committed.
       "scratch/",
+      // `.worktrees/` holds per-ticket worker checkouts (ticket-manager skill,
+      // 2026-12-06). Gitignored too, but ESLint 9+ flat config does not read
+      // `.gitignore` — measured: `eslint .` descended into `.worktrees/probe/`
+      // and reported its files. This entry is what keeps that from recurring.
+      ".worktrees/",
       "**/*.clickthrough.ts",
     ],
   },
