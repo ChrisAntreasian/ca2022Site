@@ -1,8 +1,7 @@
 <script lang="ts">
   /**
-   * The two pieces of markup every draft-writing form needs: a hidden `draftVersion` field the guard compares,
-   * and an `overwrite=true` checkbox that only renders after a save has been refused for a moved draft, so an
-   * ordinary save never carries the opt-in.
+   * The two pieces of markup every draft-writing form needs: a hidden `draftVersion` field the guard
+   * compares, and an `overwrite=true` checkbox that only renders after a save was refused for a moved draft.
    */
   interface Props {
     /** The draft version this page was built from: the same number the restore picker is given. */

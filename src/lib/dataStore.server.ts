@@ -111,9 +111,8 @@ export const fsDataStore: DataStore = {
   writeFile: async (name, file, scope = DEFAULT_SCOPE) => {
     const json = `${JSON.stringify(file, null, 2)}\n`;
 
-    // History first, then the current file — mirrors `writeVersionedDataFile`, which wrote the
-    // timestamped snapshot before overwriting the live file. Reversing the order would leave an
-    // overwrite with nothing to recover from.
+    // History first, then the current file - reversing the order would leave an overwrite with nothing
+    // to recover from.
     await fs.promises.mkdir(historyDirPath(name, scope), { recursive: true });
     await fs.promises.writeFile(
       historyFilePath(
@@ -235,9 +234,8 @@ export const fsDataStore: DataStore = {
       }
     }
 
-    // Numeric, not lexical: history files are named with millisecond timestamps, and a 12-digit one
-    // from 2006 sorts *after* a 13-digit one from 2026 by filename. Sorting by name would hand a
-    // screen the oldest five versions of a key and call them the newest.
+    // Numeric, not lexical: history files are named with millisecond timestamps, so a 12-digit name from
+    // 2006 would sort after a 13-digit one from 2026 and the five "newest" would be the oldest.
     return entries
       .sort((a, b) => b.timestamp - a.timestamp)
       .slice(0, Math.max(limit, 0));
@@ -447,9 +445,8 @@ export const createS3DataStore = (
       } catch (err) {
         const fallback = fallbacks[name];
 
-        // Only a live read may degrade to the bundled copy, and only when S3 genuinely has nothing
-        // to serve. A draft read failing is a real failure: falling back would show an editor a
-        // stale payload and let it be saved back over the current one.
+        // Only a live read may degrade to the bundled copy, and only on a genuine miss: a failing draft read
+        // must stay a failure, or an editor would see a stale payload and save it over the current one.
         if (scope === "live" && fallback !== undefined) {
           console.error(
             `[dataStore] live read failed for ${name}, using bundled fallback:`,
@@ -636,9 +633,8 @@ export const createMirroringDataStore = ({
     ensureBaselineSnapshot: async (name, scope = DEFAULT_SCOPE) => {
       const snapshotted = await primary.ensureBaselineSnapshot(name, scope);
 
-      // Mirrored here rather than deferred: on both stores this step has to copy the version that was
-      // current before the save that is about to overwrite it, and a mirror whose copy has already been
-      // written has nothing left to snapshot.
+      // Mirrored here rather than deferred: this step copies the version current before a save about to
+      // overwrite it, and a mirror whose copy is already written has nothing left to snapshot.
       await mirrorAfter("ensureBaselineSnapshot", name, scope, () =>
         mirror.ensureBaselineSnapshot(name, scope),
       );

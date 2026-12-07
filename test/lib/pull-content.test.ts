@@ -151,8 +151,8 @@ describe("pullLayoutPlan", () => {
     });
 
     it("gives the two names of the same legacy snapshot the same local path", () => {
-      // T3 uploads `src/data/history/poems/111.json` as `…/history/legacy/poems/111.json`. A pull that
-      // mapped that key anywhere else would not put the tree back where it started.
+      // The backfill uploads `src/data/history/poems/111.json` as `…/history/legacy/poems/111.json`. A pull
+      // that mapped that key anywhere else would not put the tree back where it started.
       const fromFlatBucket = oneLayout("data/history/poems/111.json");
       const fromLegacyBucket = oneLayout("data/history/legacy/poems/111.json");
 

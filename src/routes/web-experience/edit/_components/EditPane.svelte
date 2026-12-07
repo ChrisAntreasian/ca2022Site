@@ -16,7 +16,7 @@
     showDeleteButton?: boolean;
     onRequestDelete?: () => void;
     submitFailed?: boolean;
-    /** T9: the draft version this page was built from, posted back by this form for the save to compare. */
+    /** The draft version this page was built from, posted back by this form for the save to compare. */
     draftVersion: number;
     /** Whether the save this page was last told about was refused because that draft had moved. */
     draftConflict?: boolean;

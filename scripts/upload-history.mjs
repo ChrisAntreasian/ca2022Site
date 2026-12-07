@@ -337,9 +337,8 @@ export const historyUploadPlan = (files, options = {}) => {
 
     const key = `${prefix}/history/${tier}/${name}/${stamp}.json`;
 
-    // A body that disagrees with the path it is filed under is not a reason to skip the copy - it is a
-    // reason to say so before something restores from it. The key is built from the path, so a mismatched
-    // body is a version whose own text contradicts the number a restore screen was handed.
+    // A body that disagrees with the path it is filed under is surfaced as a warning, not skipped: the key
+    // is built from the path, so a mismatched body contradicts the number a restore screen was handed.
     const warning = (() => {
       if (body === null || typeof body !== "object") return undefined;
 

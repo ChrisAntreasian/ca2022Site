@@ -13,8 +13,7 @@ const config: PlaywrightTestConfig = {
   testDir: "./test/e2e",
   testMatch: "**/*.e2e.ts",
   use: {
-    // Required, not decoration: Playwright does not derive it from webServer.url, so page.goto("/")
-    // fails with "Invalid URL" without it.
+    // Playwright does not derive baseURL from webServer.url: without it page.goto("/") fails "Invalid URL".
     baseURL: "http://localhost:5173",
   },
   webServer: {

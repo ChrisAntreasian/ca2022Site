@@ -325,9 +325,8 @@ export const applyQuintuplapusImagePatch = (
 // Restoring one saved entry into the current draft: the upsert decides ids, ordering and stamps,
 // but a restore is a merge of two files - the gaps below say what it could not express.
 
-// One item of a version's `art_pieces` array: the shape a version held for one Quintuplapus entry,
-// and the only shape a restore can carry. `QuintuplapusEditorEntry` is the same entry through the
-// editor's own fields, and those fields carry no image beyond a url, and no timestamps at all.
+// One item of a version's `art_pieces` array: the shape a restore can carry. The editor's own fields carry no
+// image beyond a url and no timestamps, so a restore cannot express those.
 type QuintuplapusCategoryItem = QuintuplapusFile["data"]["data"][number];
 
 type QuintuplapusArtPieceItem = NonNullable<
@@ -409,9 +408,8 @@ export const restoreQuintuplapusEntryFromSnapshot = ({
   const holdsEntry = current.entries.some((entry) => entry.id === entryId);
   const restoredEntry = toQuintuplapusRestoreEntry(snapshotEntry);
 
-  // Reuse the editor's own upsert for whatever it can express. `value.entries` is the whole entry
-  // list, so this hands it the current list with the restored entry substituted in place, or
-  // appended whole when the current draft never held it, which is a deleted entry put back.
+  // Reuse the editor's upsert for what it can express: hand it the current list with the restored entry
+  // substituted in place, or appended whole when the current draft never held it (a deleted entry put back).
   const merged = upsertQuintuplapusEditorValue(
     currentFile,
     {
@@ -432,9 +430,8 @@ export const restoreQuintuplapusEntryFromSnapshot = ({
     attributes: { ...snapshotEntry.attributes },
   } satisfies QuintuplapusArtPieceItem;
 
-  // The upsert's own `art_pieces` list, with every entry but the restored one handed back as the
-  // draft's own item: the upsert drops entries the current draft no longer holds, and re-stamps
-  // `updatedAt` on every entry it does write.
+  // The upsert's own `art_pieces` list, with every entry but the restored one handed back as the draft's own:
+  // the upsert drops entries the current draft no longer holds and re-stamps `updatedAt` on each it writes.
   const heldById = new Map(
     quintuplapusArtPieces(currentFile).map((item) => [item.id, item]),
   );
@@ -465,9 +462,8 @@ export const restoreQuintuplapusEntryFromSnapshot = ({
           ...currentCategory,
           attributes: {
             ...currentCategory.attributes,
-            // The category's own attributes are handed back from the draft: the upsert re-stamped it
-            // and re-wrote its title from the editor's projection, and a restore that left them
-            // stamped and re-written would read as though the category itself had been edited.
+            // The category's own attributes are handed back from the draft: the upsert re-stamped it and
+            // re-wrote its title, and a restore leaving that would read as though the category had been edited.
             art_pieces: {
               ...currentCategory.attributes.art_pieces,
               data: artPieces,

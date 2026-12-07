@@ -1,3 +1,7 @@
+// "Mojibake" is the standard term for garbled text - UTF-8 bytes misread as
+// Windows-1252. PATTERNS holds those byte sequences; the garbled-looking comment
+// beside each pattern shows what the escape renders as, so a maintainer can match
+// it visually against a corrupted file.
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";

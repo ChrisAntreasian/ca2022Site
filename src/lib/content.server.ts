@@ -100,9 +100,8 @@ export const contentDataStore = (): DataStore => {
 
 export const publicReadScope = (name: ContentKey): ContentScope => {
   if (isInScope(name, BUNDLED_CONTENT_KEYS)) {
-    // With live content in S3, layout and landing read the released copy too - createS3DataStore falls
-    // back to their bundled payload on any bucket failure, so a failed read still renders the shell from
-    // git. Without the flag they stay pinned to bundle exactly as before: no code path touches S3.
+    // With live content in S3, layout and landing read the released copy too; a failed bucket read falls
+    // back to their bundled payload, so a failed read still renders the shell from git.
     return isLiveContentFromS3() ? "live" : "bundled";
   }
 

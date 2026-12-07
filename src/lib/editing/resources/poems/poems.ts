@@ -166,9 +166,8 @@ const findPoemItem = (
   poemId: number,
 ): PoemItem | undefined => {
   const items = readItems(file);
-  // `poems` is the only content key in this app, so a version key has no id part to read off its name. But
-  // `restoreEntry` hands `entryId` through without knowing what an id means to a poems file, so a key of the
-  // form `poems-27` is read here rather than guessed at by the seam.
+  // `restoreEntry` hands `entryId` through without knowing what an id means to a poems file, so a version key
+  // of the form `poems-27` is parsed here rather than guessed at by the seam.
   const keyId = Number(/^(?:.*\/)?poems-(\d+)$/.exec(file.name)?.[1]);
   const requested = Number.isInteger(keyId) && keyId > 0 ? keyId : poemId;
 
@@ -225,9 +224,8 @@ export const restorePoemEntryFromSnapshot = ({
     now,
   );
 
-  // The reused upsert re-stamps `updatedAt` on every entry and re-sorts by `sortOrder`. A restore
-  // of one poem may not do that to the others: every entry that is not the restored one is handed
-  // back the item the current draft already held.
+  // The reused upsert re-stamps `updatedAt` and re-sorts every entry; a restore of one poem must not do that to
+  // the others, so every entry that is not the restored one is handed back as the current draft already held it.
   const currentItems = readItems(currentFile);
 
   const data = (merged.data.data ?? []).map((item) => {

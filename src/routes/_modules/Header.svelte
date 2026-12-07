@@ -7,9 +7,8 @@
   import { captureBehavior } from "#lib/analytics";
   import { noScroll } from "#lib/body";
 
-  // `logo` is `readPublicLayoutFile()`'s `attributes.image` - the Strapi media envelope `safeImageString("thumbnail")`
-  // already takes. Naming that type here (instead of `any`) is what lets `@typescript-eslint/no-explicit-any` stay
-  // on for this file; `src/routes/+layout.server.ts:26` is where the value comes from.
+  // `logo` is `readPublicLayoutFile()`'s `attributes.image` - the Strapi media envelope `safeImageString` takes.
+  // Naming the type (instead of `any`) is what lets `@typescript-eslint/no-explicit-any` stay on for this file.
   import type { StrapiImageData } from "#lib/typing/art";
 
   interface Props {

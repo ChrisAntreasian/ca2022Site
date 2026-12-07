@@ -571,9 +571,8 @@ export const restoreWebExperienceEntryFromSnapshot = ({
   const holdsEntry = current.entries.some((entry) => entry.id === entryId);
   const restoredEntry = toWebExperienceRestoreEntry(snapshotEntry);
 
-  // Reuse the editor's own upsert for whatever it can express. `value.entries` is the whole entry
-  // list, so this hands it the current list with the restored entry substituted in place, or
-  // appended whole when the current draft never held it, which is a deleted entry put back.
+  // Reuse the editor's upsert for what it can express: hand it the current list with the restored entry
+  // substituted in place, or appended whole when the current draft never held it (a deleted entry put back).
   const merged = upsertWebExperienceEditorValue(
     currentFile,
     {

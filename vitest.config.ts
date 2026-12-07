@@ -12,9 +12,8 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./test/setup.ts"],
     include: ["test/**/*.{test,spec}.{js,ts}"],
-    // Isolation must stay ON (module-scope mocks leak across files in a shared worker), and the
-    // default forks pool must stay: process.chdir is process-global, so the chdir'ing suites
-    // compete for the cwd under the threads pool.
+    // Isolation must stay ON (module-scope mocks leak across files in a shared worker) and the forks
+    // pool must stay: process.chdir is process-global, so chdir'ing suites compete for the cwd.
     isolate: true,
     exclude: ["test/**/Gallery.test.ts", "test/**/Article.test.ts"],
     coverage: {

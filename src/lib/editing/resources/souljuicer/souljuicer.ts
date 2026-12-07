@@ -363,9 +363,8 @@ export const restoreSouljuicerEntryFromSnapshot = ({
   const holdsEntry = current.entries.some((entry) => entry.id === entryId);
   const restoredEntry = toSouljuicerRestoreEntry(snapshotEntry);
 
-  // Reuse the editor's own upsert for whatever it can express. `value.entries` is the whole entry
-  // list, so this hands it the current list with the restored entry substituted in place, or appended
-  // whole when the current draft never held it, which is a deleted entry put back.
+  // Reuse the editor's upsert for what it can express: hand it the current list with the restored entry
+  // substituted in place, or appended whole when the current draft never held it (a deleted entry put back).
   const merged = upsertSouljuicerEditorValue(
     currentFile,
     {
@@ -386,9 +385,8 @@ export const restoreSouljuicerEntryFromSnapshot = ({
     attributes: { ...snapshotEntry.attributes },
   } satisfies SouljuicerEntryItem;
 
-  // The upsert's own entry list, with every entry but the restored one handed back as the draft's
-  // own item: the upsert drops entries the draft no longer holds, re-stamps `updatedAt` on every
-  // entry it writes, and derives pagination from the list it managed to write.
+  // The upsert's own entry list, with every entry but the restored one handed back as the draft's own: the
+  // upsert drops entries the draft no longer holds, re-stamps `updatedAt`, and derives pagination from what it wrote.
   const heldById = new Map(
     souljuicerEntries(currentFile).map((item) => [item.id, item]),
   );

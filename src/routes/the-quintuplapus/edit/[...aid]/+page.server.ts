@@ -177,9 +177,8 @@ const buildRestorePanel = async ({
     target: null,
   };
 
-  // `?restore` is a sentinel meaning "this dialog is open", and its value is never read. Every control that
-  // opens it writes `?restore=1`, so parsing the value as a version number is how a timestamp from 1970 would
-  // arrive at a store - which is why the versions step 2 is named by its own `restoreVersion` parameter.
+  // `?restore` is a sentinel meaning "this dialog is open"; its value is never read, so parsing it as a version
+  // number is how a 1970 timestamp would reach a store - hence the separate `restoreVersion` parameter.
   if (!url.searchParams.has("restore")) return panel;
 
   panel.open = true;
@@ -318,15 +317,14 @@ export const load: PageServerLoad = async ({ cookies, params, url }) => {
   const restore = await buildRestorePanel({
     url,
     entries: value.entries,
-    // The draft this restore would replace, and the number T9's guard compares the restore form's own
+    // The draft this restore would replace, and the number the guard compares the restore form's own
     // `draftVersion` against. A `0` is a legal value: it names a copy this key has never written.
     draftVersion: file.timestamp,
   });
 
   return {
-    // T9: the copy this whole page was built from, named once here and carried by every form the page offers -
-    // the save form, the delete control inside it, and both restore forms in the picker. An action handed back
-    // unchanged is an action that has not been overtaken.
+    // The copy this whole page was built from, named once here and carried by every form the page offers - the
+    // save form, the delete control inside it, and both restore forms in the picker.
     draftVersion: file.timestamp,
     editorEnabled: isEditorUnlockedForRequest(cookies),
     savedTitle: status?.title ?? null,
@@ -378,9 +376,8 @@ export const actions: Actions = {
       });
     }
 
-    // T9: the draft this form was built from, against the draft this action found in the store. The comparison
-    // is made before any upload and before any write, so a conflict costs nothing: no image is persisted, no
-    // baseline is filed, no draft is rewritten.
+    // The draft this form was built from, against the draft this action found in the store. The comparison is
+    // made before any upload or write, so a conflict costs nothing: nothing is persisted, filed or rewritten.
     const refusal = refuseIfDraftChanged({
       ...readDraftGuard(formData),
       current: file.timestamp,
@@ -471,8 +468,8 @@ export const actions: Actions = {
       throw redirect(303, `${url.pathname}?restore-failed=1`);
     }
 
-    // T9 guard: the draft this restore was built from, against the draft the store holds now -
-    // read before anything is written, so a refused restore writes and files nothing.
+    // The draft this restore was built from, against the draft the store holds now - read before anything is
+    // written, so a refused restore writes and files nothing.
     let current: number;
 
     try {

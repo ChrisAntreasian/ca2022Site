@@ -21,9 +21,8 @@ export default [
       ".output/",
       "coverage/",
       "test-results/",
-      // Local env files hold real credentials and must never be committed or linted. `.env.example`
-      // is the exception: it carries names only, so a new checkout knows what to fill in. The `**/`
-      // form matches nested copies too, which a bare pattern at the repo root does not.
+      // Local env files hold real credentials: never commit or lint them. `.env.example` is the
+      // names-only exception; the `**/` form also matches nested copies.
       "**/.env",
       "**/.env.local",
       "**/.env.*",
@@ -70,16 +69,14 @@ export default [
 
   // ---- repo-scale rule debts --------------------------------------------------
   // Three rules whose every remaining site needs a source rewrite that deserves its own ticket, switched
-  // off deliberately. AGENTS.md's fact 16 carries the debt ledger.
+  // off deliberately.
   {
     rules: {
-      // Every site is a site-absolute path ("/poems/edit/…") or a `goto()` on one. Converting to
-      // `resolve()`/`$derived`-relative navigation is a repo-wide change to how the site routes and
-      // re-renders.
+      // Every site is a site-absolute path or a `goto()` on one; converting to `resolve()`-relative
+      // navigation is a repo-wide routing change, not a lint fix.
       "svelte/no-navigation-without-resolve": "off",
-      // Most sites are the entry lists of the editor pages. A keyed `{#each}` changes which component
-      // state survives a reorder, and the editor lists have ids a snapshot restore can hand twice - a
-      // duplicate `key` is a render error, not a lint error.
+      // Most sites are editor entry lists; a keyed `{#each}` changes which component state survives a
+      // reorder, and those lists hold ids a snapshot restore can hand twice (a duplicate key is a render error).
       "svelte/require-each-key": "off",
       // The rule wants `$state` + `$effect` replaced by writable `$derived`, which is a rewrite of the
       // `isDirty` / `requestNavigation` seam in `EditorShell.svelte`. Off by decision, not by omission.

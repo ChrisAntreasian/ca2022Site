@@ -188,9 +188,8 @@ const buildRestorePanel = async ({
     record: null,
   };
 
-  // `?restore` is a sentinel meaning "this dialog is open", and its value is never read. Every control that
-  // opens it writes `?restore=1`, so parsing the value as a version number is how a timestamp from 1970 would
-  // arrive at a store - which is why the versions step 2 is named by its own `restoreVersion` parameter.
+  // `?restore` is a sentinel meaning "this dialog is open"; its value is never read, so parsing it as a version
+  // number is how a 1970 timestamp would reach a store - hence the separate `restoreVersion` parameter.
   if (!url.searchParams.has("restore")) return panel;
 
   panel.open = true;
@@ -326,9 +325,8 @@ export const load: PageServerLoad = async ({ cookies, url }) => {
   });
 
   return {
-    // T9: the copy this whole page was built from, named once here and carried by every form the page offers -
-    // the save form and both restore forms in the picker. An action handed back unchanged is an action that has
-    // not been overtaken.
+    // The copy this whole page was built from, named once here and carried by every form the page offers - the
+    // save form and both restore forms in the picker.
     draftVersion: file.timestamp,
     editorEnabled: isEditorUnlockedForRequest(cookies),
     savedTitle: status?.title ?? null,
@@ -365,7 +363,7 @@ export const actions: Actions = {
       });
     }
 
-    // T9: the draft this form was built from, against the draft the store holds now. The comparison is made
+    // The draft this form was built from, against the draft the store holds now. The comparison is made
     // before anything is written - a refused save files no baseline snapshot and rewrites no record.
     const refusal = refuseIfDraftChanged({
       ...readDraftGuard(formData),
@@ -402,8 +400,8 @@ export const actions: Actions = {
       throw redirect(303, `${url.pathname}?restore-failed=1`);
     }
 
-    // T9 guard: the draft this restore was built from, against the draft the store holds now -
-    // read before anything is written, so a refused restore writes and files nothing.
+    // The draft this restore was built from, against the draft the store holds now - read before anything is
+    // written, so a refused restore writes and files nothing.
     let current: number;
 
     try {

@@ -11,8 +11,8 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 
-// The seven names and the tier words are T3's. Importing them keeps one list in the repo, because a pull
-// that recognises a different set of names than the upload wrote would rebuild a different tree.
+// Importing the shared names and tier words keeps one list in the repo: a pull that recognised a
+// different set of names than the upload wrote would rebuild a different tree.
 import {
   CONTENT_KEY_NAMES,
   DEFAULT_BACKFILL_PREFIX,
@@ -319,8 +319,8 @@ export const pullWriteDecision = (row, options = {}) => {
     };
   }
 
-  // `src/data/live/` is the one pulled directory git tracks (T2 un-ignored it). Everything else a pull
-  // writes is working content the repo has agreed to ignore.
+  // `src/data/live/` is the one pulled directory git tracks; everything else a pull writes is working
+  // content the repo has agreed to ignore.
   const tracked = row.tier === "live";
   const trackedNote = tracked
     ? `src/data/${row.tier}/ is tracked by git, so this is a content change: review it as a diff before committing it`

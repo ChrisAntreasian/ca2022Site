@@ -31,10 +31,7 @@
 
   let saveAndContinueForm: HTMLFormElement | null = $state(null);
 
-  /**
-   * T9: the page's half of the guard in `#lib/editing/core/draftGuard.server.ts`. The opt-in control appears
-   * only with a refusal that says the draft had moved, and never on an ordinary form.
-   */
+  /** The page's half of the draft guard: the opt-in overwrite control only appears after a draft-moved refusal. */
   const draftConflict = $derived(
     !!form && "conflict" in form && form.conflict === true,
   );

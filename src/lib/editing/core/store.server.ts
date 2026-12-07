@@ -87,9 +87,8 @@ export const createJsonEditorStore = <
       throw err;
     }
 
-    // `readFile` can afford to let a body it cannot parse stay raw - it is the read a page renders from.
-    // A snapshot read is the step *before a write*, so every failure of it has to refuse the write with the
-    // message the resource's own readers expect.
+    // `readFile` can let a body it cannot parse stay raw - it is the read a page renders from. A snapshot read
+    // is the step *before a write*, so every failure of it must refuse the write with the resource's own message.
     let parsed: unknown;
 
     try {
@@ -134,9 +133,8 @@ export const createJsonEditorStore = <
     merge: SnapshotMerge<FileValue, EntryId>,
     now = new Date(),
   ): Promise<FileValue> => {
-    // A per-entry restore needs a draft to restore *into*. If this key has no draft yet, this read fails as
-    // every other editor draft read fails, and it fails before anything is written: a draft assembled from
-    // one entry out of nowhere would be a whole-record replacement wearing the words "one entry".
+    // A per-entry restore needs a draft to restore *into*: if this key has no draft yet, this read fails before
+    // anything is written, since a draft assembled from one entry would be a whole-record replacement in disguise.
     const currentFile = await readFile("draft");
     const snapshotFile = await readSnapshot(scope, timestamp);
 

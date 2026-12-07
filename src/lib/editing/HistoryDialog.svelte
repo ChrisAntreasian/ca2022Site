@@ -3,9 +3,8 @@
   import Button from "#lib/form/Button.svelte";
 
   /**
-   * The saved-version picker an editor restores out of - one entry at a time, or a whole record at a time.
-   * `open` comes from the URL so the back button and reload leave the picker working; every control is a link
-   * or a form because both steps are server data.
+   * The saved-version picker an editor restores out of - one entry at a time or a whole record at a time.
+   * `open` comes from the URL, and every control is a link or a form because both steps are server data.
    */
 
   interface RestoreVersionItem {
