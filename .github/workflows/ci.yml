@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [master, feature/s3-json-data-store, "ticket/**"]
+    branches: [master, "ticket/**"]
   pull_request:
-    branches: [master, feature/s3-json-data-store]
+    branches: [master]
   workflow_dispatch:
 
 # A second run on the same branch cancels the previous one so a fix pushed while CI is still
