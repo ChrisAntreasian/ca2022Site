@@ -202,9 +202,9 @@
 
   <div class="actions">
     {#if showDeleteButton}
-      <Button type="button" variant="warning" onclick={onRequestDelete}
-        >Delete entry</Button
-      >
+      <Button type="button" variant="warning" onclick={onRequestDelete}>
+        Delete entry
+      </Button>
     {/if}
     <Button type="submit">{saveLabel}</Button>
     <button

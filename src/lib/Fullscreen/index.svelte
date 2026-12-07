@@ -147,9 +147,9 @@
       class="close-control modal-control-wrap"
       style={`--width: ${toRem(maxOverlayWidth) - 2}rem`}
     >
-      <button onclick={close} onkeypress={close} class="btn btn-bg close"
-        >x</button
-      >
+      <button onclick={close} onkeypress={close} class="btn btn-bg close">
+        x
+      </button>
     </div>
     <img
       src={`${img}`}

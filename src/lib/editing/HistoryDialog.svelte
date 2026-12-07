@@ -205,9 +205,9 @@
       <input type="hidden" name="timestamp" value={record.timestamp} />
       <input type="hidden" name="draftVersion" value={draftVersion} />
       {@render restoreOptIn()}
-      <Button type="submit" variant="submit"
-        >{`Restore the whole ${wholeRecordNoun}`}</Button
-      >
+      <Button type="submit" variant="submit">
+        {`Restore the whole ${wholeRecordNoun}`}
+      </Button>
     </form>
 
     <div class="restore-foot">

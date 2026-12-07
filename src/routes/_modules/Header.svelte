@@ -78,9 +78,9 @@
     <div class="header-title">
       <a onclick={headlineClick} href="/" aria-label="Home">
         <h1>
-          <span class="desktop-title">{title}</span><span class="mobile-title"
-            >{mobileTitle}</span
-          >{headlineBit}
+          <span class="desktop-title">{title}</span><span class="mobile-title">
+            {mobileTitle}
+          </span>{headlineBit}
         </h1>
       </a>
     </div>
@@ -105,24 +105,26 @@
           <a onclick={() => clickNav("Home")} href="/">Home</a>
         </li>
         <li class:active={page.url.pathname === "/web-experience"}>
-          <a onclick={() => clickNav("Web Experience")} href="/web-experience"
-            >Web Experience</a
-          >
+          <a onclick={() => clickNav("Web Experience")} href="/web-experience">
+            Web Experience
+          </a>
         </li>
         <li class:active={page.url.pathname === "/the-quintuplapus"}>
           <a
             onclick={() => clickNav("The Quintuplapus")}
-            href="/the-quintuplapus">The Quintuplapus</a
+            href="/the-quintuplapus"
           >
+            The Quintuplapus
+          </a>
         </li>
         <li class:active={page.url.pathname === "/poems"}>
           <a onclick={() => clickNav("Poems")} href="/poems">Poems</a>
         </li>
         {#if editorEnabled}
           <li class:active={page.url.pathname.startsWith("/layout/edit")}>
-            <a onclick={() => clickNav("Edit layout")} href="/layout/edit"
-              >Edit layout</a
-            >
+            <a onclick={() => clickNav("Edit layout")} href="/layout/edit">
+              Edit layout
+            </a>
           </li>
         {/if}
       </ul>

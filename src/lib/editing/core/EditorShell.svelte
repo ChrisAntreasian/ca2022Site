@@ -207,9 +207,9 @@
     {@render navigationPane?.(requestNavigation)}
 
     <form class="editor-logout" method="POST" action="/_editor/logout">
-      <button class="editor-logout__button" type="submit"
-        >Log out of editor</button
-      >
+      <button class="editor-logout__button" type="submit">
+        Log out of editor
+      </button>
     </form>
   {/snippet}
 </Shell>
