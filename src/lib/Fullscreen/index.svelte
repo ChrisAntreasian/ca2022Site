@@ -21,8 +21,8 @@
       length: number;
       position: number;
     } | null;
-    onClose?: any;
-    onOpen?: any;
+    onClose?: () => void;
+    onOpen?: (id: number) => void;
   }
 
   let {
@@ -33,14 +33,16 @@
     analyticsKey,
     btnOffset = 50,
     targetImage = null,
-    paginateItem = (s?: string) => (n: number) => null,
+    paginateItem = () => () => null,
     paginationDetails = null,
     onClose = () => null,
-    onOpen = (id: number) => null,
+    onOpen = () => null,
   }: FullscreenProps = $props();
 
   let displayBg = $state(false);
   let displayImg = $state(false);
+  /* eslint-disable-next-line @typescript-eslint/no-unused-vars -- assigned in the measurement handler below
+  and read nowhere in this component. Deleting that write is the fullscreen component's call, not a lint card's. */
   let imageHeight;
   let windowWidth = $state(0);
 
@@ -114,7 +116,7 @@
 
 {#if targetImage}
   <button onclick={open} onkeypress={open} class="img open">
-    <img src={targetImage} alt={"click for fullscreen"} />
+    <img src={targetImage} alt="click for fullscreen" />
   </button>
 {:else}
   <button
@@ -123,7 +125,7 @@
     class="btn btn-bg open"
     style={`--btn-offset: ${btnOffset}%`}
   >
-    <img src={fullscreenIcon} alt={"click for fullscreen"} />
+    <img src={fullscreenIcon} alt="click for fullscreen" />
   </button>
 {/if}
 

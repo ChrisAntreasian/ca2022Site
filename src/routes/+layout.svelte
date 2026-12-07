@@ -11,19 +11,17 @@
   import type { LayoutServerData } from "./$types";
   import { initMixpanel } from "#lib/analytics";
 
+  // `headerHeight`/`footerHeight` are not props: they are `$state` locals written by `bind:clientHeight` on
+  // `<Header>`/`<Footer>` — declaring them in `Props` is what tripped `valid-prop-names-in-kit-pages`.
   interface Props {
-    headerHeight: number;
-    footerHeight: number;
     data: LayoutServerData;
     children?: import("svelte").Snippet;
   }
 
-  let {
-    headerHeight = $bindable(),
-    footerHeight = $bindable(),
-    data,
-    children,
-  }: Props = $props();
+  let headerHeight = $state(0);
+  let footerHeight = $state(0);
+
+  let { data, children }: Props = $props();
 
   onMount(() => {
     initMixpanel();
@@ -39,6 +37,7 @@
   logo={data.logo}
   title={data.title}
   mobileTitle={data.mobileTitle}
+  editorEnabled={data.editorEnabled}
   bind:headerHeight
 />
 

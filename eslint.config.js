@@ -1,6 +1,7 @@
 import globals from "globals";
 import pluginJs from "@eslint/js";
 import tseslint from "typescript-eslint";
+import svelte from "eslint-plugin-svelte";
 
 const nodeAndBrowser = { ...globals.browser, ...globals.node };
 
@@ -20,12 +21,24 @@ export default [
       ".output/",
       "coverage/",
       "test-results/",
-      ".env",
-      ".env.*",
+      // Local env files hold real credentials: never commit or lint them. `.env.example` is the
+      // names-only exception; the `**/` form also matches nested copies.
+      "**/.env",
+      "**/.env.local",
+      "**/.env.*",
       "!.env.example",
+      "**/!.env.example",
       "pnpm-lock.yaml",
       "package-lock.json",
       "yarn.lock",
+      // `scratch/` is gitignored: the probes a card runs by hand live there, never committed.
+      "scratch/",
+      // `.worktrees/` holds per-ticket worker checkouts (ticket-manager skill,
+      // 2026-12-06). Gitignored too, but ESLint 9+ flat config does not read
+      // `.gitignore` — measured: `eslint .` descended into `.worktrees/probe/`
+      // and reported its files. This entry is what keeps that from recurring.
+      ".worktrees/",
+      "**/*.clickthrough.ts",
     ],
   },
   { files: ["**/*.{js,mjs,cjs,ts}"] },
@@ -40,4 +53,41 @@ export default [
     languageOptions: { sourceType: "commonjs" },
     rules: { "@typescript-eslint/no-require-imports": "off" },
   },
+
+  // ---- .svelte files -----------------------------------------------------------
+  // Flat config order is the trick: the plugin's blocks come after the JS/TS blocks so its
+  // parser wins for `.svelte`, and `flat/prettier` switches off rules Prettier disagrees with.
+  ...svelte.configs["flat/recommended"],
+  ...svelte.configs["flat/prettier"],
+  {
+    // `<script lang="ts">` inside a component is parsed by svelte-eslint-parser, which then needs the TS
+    // parser for the script content itself.
+    files: ["**/*.svelte"],
+    languageOptions: {
+      parserOptions: {
+        parser: tseslint.parser,
+        extraFileExtensions: [".svelte"],
+      },
+      globals: nodeAndBrowser,
+    },
+  },
+
+  // ---- repo-scale rule debts --------------------------------------------------
+  // Three rules whose every remaining site needs a source rewrite that deserves its own ticket, switched
+  // off deliberately.
+  {
+    rules: {
+      // Every site is a site-absolute path or a `goto()` on one; converting to `resolve()`-relative
+      // navigation is a repo-wide routing change, not a lint fix.
+      "svelte/no-navigation-without-resolve": "off",
+      // Most sites are editor entry lists; a keyed `{#each}` changes which component state survives a
+      // reorder, and those lists hold ids a snapshot restore can hand twice (a duplicate key is a render error).
+      "svelte/require-each-key": "off",
+      // The rule wants `$state` + `$effect` replaced by writable `$derived`, which is a rewrite of the
+      // `isDirty` / `requestNavigation` seam in `EditorShell.svelte`. Off by decision, not by omission.
+      "svelte/prefer-writable-derived": "off",
+    },
+  },
+  // `svelte-check` reads the generated proxy copies in `.svelte-kit/types/`; run
+  // `npx svelte-kit sync` after touching a load signature.
 ];

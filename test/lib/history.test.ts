@@ -1,15 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { Mock } from "vitest";
 
-// Mock $app/navigation before importing anything else
 vi.mock("$app/navigation", () => ({
+  afterNavigate: vi.fn(),
+  beforeNavigate: vi.fn(),
   goto: vi.fn(),
+  invalidate: vi.fn(),
+  invalidateAll: vi.fn(),
+  preloadData: vi.fn(),
+  preloadCode: vi.fn(),
 }));
 
-// Un-mock #lib/history to test the real implementation
-vi.doUnmock("#lib/history");
-
-import { cleanUrlSlug, clientNavigate } from "../../src/lib/history";
-import { goto } from "$app/navigation";
+import { cleanUrlSlug } from "../../src/lib/history";
 
 describe("History Utilities", () => {
   describe("cleanUrlSlug", () => {
@@ -74,8 +76,18 @@ describe("History Utilities", () => {
   });
 
   describe("clientNavigate", () => {
-    beforeEach(() => {
-      vi.mocked(goto).mockClear();
+    let clientNavigate: (
+      scroll: boolean,
+    ) => (url: string, slug?: string) => void;
+    /** Typed as the mock Vitest produces, since these tests register `goto: vi.fn()` above. */
+    let goto: Mock;
+
+    beforeEach(async () => {
+      vi.resetModules();
+
+      const history = await import("../../src/lib/history");
+      clientNavigate = history.clientNavigate;
+      goto = (await import("$app/navigation")).goto as Mock;
 
       // Mock window.scrollTo
       Object.defineProperty(window, "scrollTo", {

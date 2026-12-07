@@ -151,3 +151,93 @@ export const removePoemEditorValue = (
     data: buildStrapiPoemData(file, remainingValues, timestamp),
   };
 };
+
+type PoemItem = NonNullable<PoemsFile["data"]["data"]>[number];
+
+const poemItemId = (item: PoemItem): number => {
+  const raw: unknown = item.id;
+  const id = typeof raw === "string" && raw.trim() !== "" ? Number(raw) : raw;
+
+  return typeof id === "number" && Number.isInteger(id) && id > 0 ? id : 0;
+};
+
+const findPoemItem = (
+  file: PoemsFile,
+  poemId: number,
+): PoemItem | undefined => {
+  const items = readItems(file);
+  // `restoreEntry` hands `entryId` through without knowing what an id means to a poems file, so a version key
+  // of the form `poems-27` is parsed here rather than guessed at by the seam.
+  const keyId = Number(/^(?:.*\/)?poems-(\d+)$/.exec(file.name)?.[1]);
+  const requested = Number.isInteger(keyId) && keyId > 0 ? keyId : poemId;
+
+  const matched = items.find((item) => poemItemId(item) === requested);
+
+  if (matched) return matched;
+
+  // A requested id that is not in this version is a genuine miss. Answering a caller who named
+  // no id with the version's first poem would restore a poem nobody asked for.
+  if (requested > 0) return undefined;
+
+  return items.find((item) => poemItemId(item) === 0);
+};
+
+const toPoemEditorEntry = (item: PoemItem): PoemEditorValue => ({
+  id: poemItemId(item),
+  title: item.attributes.title,
+  bodyMarkdown: item.attributes.body,
+  sortOrder: item.attributes.position,
+});
+
+export type RestorePoemEntryInput = {
+  snapshotFile: PoemsFile;
+  currentFile: PoemsFile;
+  poemId: number;
+  now?: Date;
+};
+
+export const restorePoemEntryFromSnapshot = ({
+  snapshotFile,
+  currentFile,
+  poemId,
+  now = new Date(),
+}: RestorePoemEntryInput): PoemsFile => {
+  const snapshotPoem = findPoemItem(snapshotFile, poemId);
+
+  if (!snapshotPoem) {
+    throw new Error(
+      `Version ${snapshotFile.timestamp} of ${snapshotFile.name} holds no poem ${poemId} to restore.`,
+    );
+  }
+
+  // A restore may not let the upsert hand out a fresh id: `poemItemId` answers "no id a restore
+  // can use" with 0, and 0 here is a refusal, not a rename into a restored id.
+  if (poemItemId(snapshotPoem) <= 0) {
+    throw new Error(
+      `Cannot restore poem ${poemId}: the saved copy carries no id this restore can trust.`,
+    );
+  }
+
+  const merged = upsertPoemEditorValue(
+    currentFile,
+    toPoemEditorEntry(snapshotPoem),
+    now,
+  );
+
+  // The reused upsert re-stamps `updatedAt` and re-sorts every entry; a restore of one poem must not do that to
+  // the others, so every entry that is not the restored one is handed back as the current draft already held it.
+  const currentItems = readItems(currentFile);
+
+  const data = (merged.data.data ?? []).map((item) => {
+    if (item.id === poemId) {
+      return { id: item.id, attributes: { ...snapshotPoem.attributes } };
+    }
+
+    return currentItems.find((held) => held.id === item.id) ?? item;
+  });
+
+  return {
+    ...merged,
+    data: { ...merged.data, data },
+  };
+};

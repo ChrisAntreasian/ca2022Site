@@ -1,19 +1,26 @@
-import { error, fail, redirect } from "@sveltejs/kit";
+import { error, fail, isHttpError, redirect } from "@sveltejs/kit";
 import { Result, Schema } from "effect";
 
 import {
-  isEditorEnabled,
-  requireEditorEnabled,
-} from "#lib/editing/core/auth.server";
+  isEditorUnlockedForRequest,
+  requireEditorAccess,
+} from "#lib/editing/core/session.server";
 import {
   poemEditorDefinition,
   toPoemEditorValues,
+  type PoemEditorValue,
+  type PoemsFile,
 } from "#lib/editing/resources/poems/poems";
 import {
   deletePoemEditorValue,
   ensurePoemsBaselineSnapshot,
+  listPoemEditorHistoryVersions,
+  readPoemEditorSnapshotEntries,
   readPoemsFile,
+  releasePoemsFile,
+  restorePoemEditorEntryFromSnapshot,
   savePoemEditorValue,
+  type RestorePoemEditorEntryParams,
 } from "#lib/editing/resources/poems/poems.server";
 import {
   parsePoemEditorParam,
@@ -21,12 +28,227 @@ import {
   poemEditorPath,
   selectPoem,
 } from "#lib/editing/resources/poems/poems-editor";
+import {
+  draftConflictMessage,
+  readDraftGuard,
+  refuseIfDraftChanged,
+} from "#lib/editing/core/draftGuard.server";
 import { getFormDataString } from "#lib/form-data";
+import { isReleasable } from "#lib/content.server";
 
+import {
+  formatVersionLabel,
+  MAX_RESTORE_VERSIONS,
+  parsePositiveInteger,
+  parseRestoreScope,
+  RESTORE_NAME_NOTE,
+  RESTORE_READ_NOTE,
+  tierLabel,
+} from "#lib/editing/core/restoreFormat";
+import type { SnapshotScope } from "#lib/dataStore.server";
 import type { Actions, PageServerLoad } from "./$types";
 
-export const load: PageServerLoad = async ({ params, url }) => {
-  requireEditorEnabled();
+/** The words a refusal is said in, whichever of the four ways it failed. */
+const RESTORE_REFUSAL_MESSAGE =
+  "Nothing was restored: that version could not be read, or no longer holds that poem. Your current draft is unchanged.";
+
+type RestoreVersionItem = {
+  timestamp: number;
+  scope: SnapshotScope;
+  dateLabel: string;
+  tierLabel: string;
+  href: string;
+};
+
+type RestoreEntryItem = {
+  id: number;
+  title: string;
+  /** Whether the current draft still holds this poem (`will replace`) or lost it (`will bring back`). */
+  willReplace: boolean;
+};
+
+type RestoreTarget = {
+  timestamp: number;
+  scope: SnapshotScope;
+  dateLabel: string;
+  tierLabel: string;
+  entries: RestoreEntryItem[];
+};
+
+type RestorePanel = {
+  open: boolean;
+  href: string;
+  closeHref: string;
+  versionsHref: string;
+  actionHref: string;
+  draftVersion: number;
+  note: string | null;
+  versions: RestoreVersionItem[];
+  target: RestoreTarget | null;
+};
+
+type EditorStatus = { title: string; message: string };
+
+const attemptPoemRestore = async (
+  params: RestorePoemEditorEntryParams,
+): Promise<{ ok: true; file: PoemsFile } | { ok: false }> => {
+  try {
+    return { ok: true, file: await restorePoemEditorEntryFromSnapshot(params) };
+  } catch (err) {
+    if (!isHttpError(err)) {
+      console.error(`poems restore: ${params.scope} version refused`, err);
+    }
+
+    return { ok: false };
+  }
+};
+
+const buildRestorePanel = async ({
+  url,
+  poems,
+  draftVersion,
+}: {
+  url: URL;
+  poems: ReadonlyArray<PoemEditorValue>;
+  draftVersion: number;
+}): Promise<RestorePanel> => {
+  const editorPath = url.pathname;
+  const panel: RestorePanel = {
+    open: false,
+    href: `${editorPath}?restore=1`,
+    closeHref: editorPath,
+    versionsHref: `${editorPath}?restore=1`,
+    actionHref: `${editorPath}?/restore`,
+    draftVersion,
+    note: null,
+    versions: [],
+    target: null,
+  };
+
+  // `?restore` is a sentinel meaning "this dialog is open"; its value is never read, so parsing it as a version
+  // number is how a 1970 timestamp would reach a store - hence the separate `restoreVersion` parameter.
+  if (!url.searchParams.has("restore")) return panel;
+
+  panel.open = true;
+
+  panel.versions = [
+    ...(await listPoemEditorHistoryVersions(MAX_RESTORE_VERSIONS)),
+  ]
+    .sort((left, right) => right.timestamp - left.timestamp)
+    .slice(0, MAX_RESTORE_VERSIONS)
+    .map((version) => ({
+      timestamp: version.timestamp,
+      scope: version.scope,
+      dateLabel: formatVersionLabel(version.timestamp),
+      tierLabel: tierLabel(version.scope),
+      href: `${editorPath}?restore=1&restoreVersion=${version.timestamp}&restoreScope=${version.scope}`,
+    }));
+
+  const namedVersion =
+    url.searchParams.has("restoreVersion") ||
+    url.searchParams.has("restoreScope");
+
+  if (!namedVersion) return panel;
+
+  const timestamp = parsePositiveInteger(
+    url.searchParams.get("restoreVersion"),
+  );
+  const scope = parseRestoreScope(url.searchParams.get("restoreScope"));
+
+  if (timestamp === null || scope === null) {
+    // Refused here, out loud: a version number that is not a whole number, or a tier that is not one of the
+    // three, is never sent to the seam - and reading nothing is what keeps a hand-edited link harmless.
+    panel.note = RESTORE_NAME_NOTE;
+
+    return panel;
+  }
+
+  try {
+    const snapshotEntries = await readPoemEditorSnapshotEntries(
+      scope,
+      timestamp,
+    );
+    const currentIds = new Set(poems.map((poem) => poem.id));
+
+    panel.target = {
+      timestamp,
+      scope,
+      dateLabel: formatVersionLabel(timestamp),
+      tierLabel: tierLabel(scope),
+      entries: snapshotEntries.map((entry) => ({
+        id: entry.id,
+        title: entry.title,
+        willReplace: currentIds.has(entry.id),
+      })),
+    };
+
+    return panel;
+  } catch (err) {
+    if (!isHttpError(err)) {
+      console.error(`poems restore: could not read ${scope} version`, err);
+    }
+
+    panel.note = RESTORE_READ_NOTE;
+
+    return panel;
+  }
+};
+
+const buildEditorStatus = (
+  url: URL,
+  poems: ReadonlyArray<PoemEditorValue>,
+): EditorStatus | null => {
+  if (url.searchParams.get("deleted") === "1") {
+    return { title: "Poem deleted", message: "Poem deleted." };
+  }
+
+  if (url.searchParams.get("saved") === "1") {
+    return { title: "Poem saved", message: "Poem saved." };
+  }
+
+  const released = url.searchParams.get("released");
+
+  if (released) {
+    return {
+      title: "Poems released",
+      message: `The working draft was published to live (version ${released}).`,
+    };
+  }
+
+  if (url.searchParams.has("restore-failed")) {
+    return { title: "Nothing restored", message: RESTORE_REFUSAL_MESSAGE };
+  }
+
+  return buildRestoreStatus(url, poems);
+};
+
+const buildRestoreStatus = (
+  url: URL,
+  poems: ReadonlyArray<PoemEditorValue>,
+): EditorStatus | null => {
+  const rawTimestamp = url.searchParams.get("restored");
+
+  if (rawTimestamp === null) return null;
+
+  const timestamp = parsePositiveInteger(rawTimestamp);
+  const entryId = parsePositiveInteger(url.searchParams.get("entry"));
+
+  if (timestamp === null || entryId === null) return null;
+
+  const scope = parseRestoreScope(url.searchParams.get("scope"));
+  const title = poems.find((poem) => poem.id === entryId)?.title?.trim();
+  const tier = scope === null ? "" : ` ${tierLabel(scope)}`;
+
+  return {
+    title: "Restore complete",
+    message: `Restored ${
+      title ? `"${title}"` : "a poem"
+    } from the version saved ${formatVersionLabel(timestamp)}${tier}.`,
+  };
+};
+
+export const load: PageServerLoad = async ({ cookies, params, url }) => {
+  requireEditorAccess(cookies);
 
   const poemsFile = await readPoemsFile();
   await ensurePoemsBaselineSnapshot(poemsFile);
@@ -49,17 +271,24 @@ export const load: PageServerLoad = async ({ params, url }) => {
     throw error(404, "Poem not found.");
   }
 
-  const status =
-    url.searchParams.get("deleted") === "1"
-      ? ({ title: "Poem deleted", message: "Poem deleted." } as const)
-      : url.searchParams.get("saved") === "1"
-        ? ({ title: "Poem saved", message: "Poem saved." } as const)
-        : null;
+  const status = buildEditorStatus(url, poems);
+  const restore = await buildRestorePanel({
+    url,
+    poems,
+    draftVersion: poemsFile.timestamp,
+  });
 
   return {
-    editorEnabled: isEditorEnabled(),
+    // The copy this whole page was built from, named once here and carried by every form the page offers - the
+    // save form, the delete control inside it, and both restore forms in the picker.
+    draftVersion: poemsFile.timestamp,
+    editorEnabled: isEditorUnlockedForRequest(cookies),
     savedTitle: status?.title ?? null,
     savedMessage: status?.message ?? null,
+    // Drives whether the release control appears at all, so the UI cannot offer an action the guard on
+    // the server side would reject.
+    releaseAvailable: isReleasable("poems"),
+    restore,
     editor: {
       key: poemEditorDefinition.key,
       label: poemEditorDefinition.label,
@@ -72,8 +301,8 @@ export const load: PageServerLoad = async ({ params, url }) => {
 };
 
 export const actions: Actions = {
-  save: async ({ request }) => {
-    requireEditorEnabled();
+  save: async ({ cookies, request }) => {
+    requireEditorAccess(cookies);
 
     const formData = await request.formData();
     const candidate = parsePoemForm(formData);
@@ -91,6 +320,27 @@ export const actions: Actions = {
     }
 
     const poem = decoded.success;
+
+    // The draft this form was built from, against the draft the store holds now, read before anything is
+    // written - a refusal files no snapshot and calls no writer.
+    const current = await readPoemsFile();
+    const refusal = refuseIfDraftChanged({
+      ...readDraftGuard(formData),
+      current: current.timestamp,
+      message: draftConflictMessage("save"),
+    });
+
+    if (refusal) {
+      // `values: poem` is the editor's own text, returned: a refusal that threw their draft away would be a
+      // worse outcome than the one it refused.
+      return fail(refusal.status, {
+        action: "save",
+        message: refusal.message,
+        values: poem,
+        conflict: true,
+      });
+    }
+
     const file = await savePoemEditorValue(poem);
     const savedItems = file.data.data ?? [];
     const savedId =
@@ -102,8 +352,8 @@ export const actions: Actions = {
 
     throw redirect(303, `${destination}?saved=1`);
   },
-  delete: async ({ request }) => {
-    requireEditorEnabled();
+  delete: async ({ cookies, request }) => {
+    requireEditorAccess(cookies);
 
     const formData = await request.formData();
     const poemId = Number(getFormDataString(formData, "id") || "0");
@@ -130,5 +380,89 @@ export const actions: Actions = {
       : poemEditorPath("new");
 
     throw redirect(303, `${destination}?deleted=1`);
+  },
+  restore: async ({ cookies, request, url }) => {
+    requireEditorAccess(cookies);
+
+    const formData = await request.formData();
+    const scope = parseRestoreScope(
+      getFormDataString(formData, "scope").trim(),
+    );
+    const timestamp = parsePositiveInteger(
+      getFormDataString(formData, "timestamp").trim(),
+    );
+    const entryId = parsePositiveInteger(
+      getFormDataString(formData, "entryId").trim(),
+    );
+
+    if (scope === null || timestamp === null || entryId === null) {
+      throw redirect(303, `${url.pathname}?restore-failed=1`);
+    }
+
+    // The draft this restore was built from, against the draft the store holds now - read here because an
+    // action is given no load data, and before anything is written.
+    let current: number;
+
+    try {
+      current = (await readPoemsFile()).timestamp;
+    } catch (err) {
+      console.error(
+        `poems restore: no draft to compare the posted version with`,
+        err,
+      );
+      throw redirect(303, `${url.pathname}?restore-failed=1`);
+    }
+
+    const refusal = refuseIfDraftChanged({
+      ...readDraftGuard(formData),
+      current,
+      message: draftConflictMessage("restore"),
+    });
+
+    if (refusal) {
+      return fail(refusal.status, {
+        action: "restore",
+        message: refusal.message,
+        conflict: true,
+      });
+    }
+
+    const restored = await attemptPoemRestore({
+      scope,
+      timestamp,
+      poemId: entryId,
+    });
+
+    if (!restored.ok) {
+      throw redirect(303, `${url.pathname}?restore-failed=1`);
+    }
+
+    const restoredItem = (restored.file.data.data ?? []).find(
+      (item) => item.id === entryId,
+    );
+    const restoredTitle = restoredItem?.attributes.title?.trim();
+    const destination = restoredTitle
+      ? poemEditorPath(entryId, restoredTitle)
+      : poemEditorPath(entryId);
+
+    throw redirect(
+      303,
+      `${destination}?restored=${timestamp}&entry=${entryId}&scope=${scope}`,
+    );
+  },
+  release: async ({ cookies }) => {
+    requireEditorAccess(cookies);
+
+    if (!isReleasable("poems")) {
+      return fail(400, {
+        action: "release",
+        message:
+          "Releases are not available yet: live content is still bundled. Set CONTENT_LIVE_SOURCE=s3 once the data has been seeded.",
+      });
+    }
+
+    const timestamp = await releasePoemsFile();
+
+    throw redirect(303, `/poems?released=${timestamp}`);
   },
 };

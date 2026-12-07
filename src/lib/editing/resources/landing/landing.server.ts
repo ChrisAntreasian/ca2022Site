@@ -1,0 +1,109 @@
+import {
+  landingFileC,
+  upsertLandingEditorValue,
+  type LandingEditorValue,
+  type LandingFile,
+  type LandingSection,
+} from "./landing";
+import { createJsonEditorStore } from "../../core/store.server";
+import {
+  contentDataStore,
+  publicReadScope,
+  type ContentKey,
+} from "#lib/content.server";
+import type { SnapshotScope } from "#lib/dataStore.server";
+
+const landingContentKey = "landing" satisfies ContentKey;
+const landingStore = createJsonEditorStore<LandingFile>({
+  store: contentDataStore(),
+  schema: landingFileC,
+  contentKey: landingContentKey,
+  invalidDataMessage: "Invalid landing data file.",
+});
+
+export const readLandingFile = async (): Promise<LandingFile> =>
+  landingStore.readFile();
+
+/** What the public page loader reads. Under S3 this resolves to the live version. */
+export const readPublicLandingFile = async (): Promise<LandingFile> =>
+  landingStore.readFile(publicReadScope(landingContentKey));
+
+export const ensureLandingBaselineSnapshot = async (file?: LandingFile) =>
+  landingStore.ensureBaselineSnapshot(file);
+
+export const writeLandingFile = async (file: LandingFile) => {
+  await landingStore.writeFile(file);
+};
+
+export const saveLandingEditorValue = async (
+  value: LandingEditorValue,
+  now = new Date(),
+) => {
+  const current = await readLandingFile();
+  await ensureLandingBaselineSnapshot(current);
+  const updated = upsertLandingEditorValue(current, value, now);
+
+  await writeLandingFile(updated);
+
+  return updated;
+};
+
+/** The draft holds no section with this id - a stale or malformed POST. Thrown rather than returned
+ * so no caller can mistake "nothing was saved" for success; the edit route turns it into a 404. */
+export class LandingSectionNotFoundError extends Error {
+  constructor(sectionId: number) {
+    super(`The landing draft holds no section with id ${sectionId}.`);
+    this.name = "LandingSectionNotFoundError";
+  }
+}
+
+export const saveLandingSectionEditorValue = async (
+  section: LandingSection,
+  now = new Date(),
+) => {
+  const current = await readLandingFile();
+
+  // Checked before any write, so a save for a section that is not in the draft files no baseline
+  // snapshot and rewrites no record - the same rule the draft guard applies to a refused save.
+  if (
+    !current.data.data?.[0]?.attributes.page_details?.data?.some(
+      (s) => s.id === section.id,
+    )
+  ) {
+    throw new LandingSectionNotFoundError(section.id);
+  }
+
+  await ensureLandingBaselineSnapshot(current);
+
+  const editorValue: LandingEditorValue = {
+    sections: [section],
+  };
+  const updated = upsertLandingEditorValue(current, editorValue, now);
+
+  await writeLandingFile(updated);
+
+  return updated;
+};
+
+export const listLandingEditorHistoryVersions = (limit?: number) =>
+  landingStore.listHistoryVersions(limit);
+
+export const readLandingEditorSnapshotRecord = async (
+  scope: SnapshotScope,
+  timestamp: number,
+): Promise<LandingFile> => landingStore.readSnapshot(scope, timestamp);
+
+export type RestoreLandingRecordParams = {
+  /** The tier the version was found in, exactly as `listLandingEditorHistoryVersions` reported it. */
+  scope: SnapshotScope;
+  /** Which saved version of the whole home page record to read out of that tier. */
+  timestamp: number;
+  now?: Date;
+};
+
+export const restoreLandingRecordFromSnapshot = async ({
+  scope,
+  timestamp,
+  now = new Date(),
+}: RestoreLandingRecordParams) =>
+  landingStore.restoreWholeRecord(scope, timestamp, now);

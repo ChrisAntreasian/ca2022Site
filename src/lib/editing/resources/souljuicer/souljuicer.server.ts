@@ -1,10 +1,13 @@
-import { deleteS3File, initS3, uploadS3File } from "#lib/s3";
+import { deleteS3File, getS3Client, uploadS3File } from "#lib/s3";
 
 import {
   applySouljuicerImagePatch,
   removeSouljuicerEntry,
+  restoreSouljuicerEntryFromSnapshot,
   souljuicerFileC,
+  toSouljuicerEditorValue,
   upsertSouljuicerEditorValue,
+  type SouljuicerEditorEntry,
   type SouljuicerEditorValue,
   type SouljuicerFile,
   type UploadedImageAsset,
@@ -14,20 +17,36 @@ import {
   replaceEntryImageMedia,
 } from "../../core/media.server";
 import { createJsonEditorStore } from "../../core/store.server";
+import {
+  contentDataStore,
+  publicReadScope,
+  requireReleasable,
+  type ContentKey,
+} from "#lib/content.server";
+import type { SnapshotScope } from "#lib/dataStore.server";
 
-const souljuicerFilePath = "./src/data/the-souljuicer.json";
+const souljuicerContentKey = "the-souljuicer" satisfies ContentKey;
 const souljuicerUploadKeyPrefix = "the-souljuicer";
 const souljuicerStore = createJsonEditorStore<SouljuicerFile>({
-  filePath: souljuicerFilePath,
+  store: contentDataStore(),
   schema: souljuicerFileC,
-  contentKey: "the-souljuicer",
+  contentKey: souljuicerContentKey,
   invalidDataMessage: "Invalid Souljuicer data file.",
 });
 
-const souljuicerS3 = initS3();
-
 export const readSouljuicerFile = async (): Promise<SouljuicerFile> =>
   souljuicerStore.readFile();
+
+/** What a public page reads: the tier `publicReadScope` selects for this key. */
+export const readPublicSouljuicerFile = async (): Promise<SouljuicerFile> =>
+  souljuicerStore.readFile(publicReadScope(souljuicerContentKey));
+
+/** Publish the draft. Guarded so a bundled-tier configuration cannot reach it. */
+export const releaseSouljuicerFile = async () => {
+  requireReleasable(souljuicerContentKey);
+
+  return souljuicerStore.release();
+};
 
 export const ensureSouljuicerBaselineSnapshot = async (file?: SouljuicerFile) =>
   souljuicerStore.ensureBaselineSnapshot(file);
@@ -71,7 +90,7 @@ export const persistSouljuicerUpload = async (
   return persistUploadedMedia({
     file,
     prefix: souljuicerUploadKeyPrefix,
-    uploadFile: uploadS3File(souljuicerS3),
+    uploadFile: uploadS3File(getS3Client()),
     errorMessage: "Failed to upload Souljuicer media.",
     now,
   });
@@ -93,7 +112,47 @@ export const replaceSouljuicerEntryImage = async (
     applyPatch: (current, targetEntryId, asset, patchNow) =>
       applySouljuicerImagePatch(current, targetEntryId, asset, patchNow),
     saveFile: writeSouljuicerFile,
-    deleteFile: (key) => deleteS3File(souljuicerS3)(key),
+    deleteFile: (key) => deleteS3File(getS3Client())(key),
     now,
   });
 };
+
+export const listSouljuicerEditorHistoryVersions = (limit?: number) =>
+  souljuicerStore.listHistoryVersions(limit);
+
+export const readSouljuicerEditorSnapshotEntries = async (
+  scope: SnapshotScope,
+  timestamp: number,
+): Promise<ReadonlyArray<SouljuicerEditorEntry>> =>
+  toSouljuicerEditorValue(await souljuicerStore.readSnapshot(scope, timestamp))
+    .entries;
+
+export type RestoreSouljuicerEditorEntryParams = {
+  /** The tier the version was found in, exactly as `listSouljuicerEditorHistoryVersions` reported it. */
+  scope: SnapshotScope;
+  /** Which saved version to read, out of that tier. */
+  timestamp: number;
+  /** Which entry to put back. Every other current entry is left where it is. */
+  entryId: number;
+  now?: Date;
+};
+
+export const restoreSouljuicerEditorEntryFromSnapshot = async ({
+  scope,
+  timestamp,
+  entryId,
+  now = new Date(),
+}: RestoreSouljuicerEditorEntryParams) =>
+  souljuicerStore.restoreEntry(
+    scope,
+    timestamp,
+    entryId,
+    ({ snapshotFile, currentFile, entryId: restoredEntryId }) =>
+      restoreSouljuicerEntryFromSnapshot({
+        snapshotFile,
+        currentFile,
+        entryId: restoredEntryId,
+        now,
+      }),
+    now,
+  );

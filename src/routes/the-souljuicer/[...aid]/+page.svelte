@@ -22,7 +22,7 @@
 <Gallary
   artPieces={data.artPieces}
   artPiece={data.artPiece}
-  categoryTitle={"The SoulJuicer"}
+  categoryTitle="The SoulJuicer"
   {parentRoute}
   {analyticsKey}
   actionHref={editHref}

@@ -1,10 +1,13 @@
-import { deleteS3File, initS3, uploadS3File } from "#lib/s3";
+import { deleteS3File, getS3Client, uploadS3File } from "#lib/s3";
 
 import {
   applyQuintuplapusImagePatch,
   quintuplapusFileC,
   removeQuintuplapusEntry,
+  restoreQuintuplapusEntryFromSnapshot,
+  toQuintuplapusEditorValue,
   upsertQuintuplapusEditorValue,
+  type QuintuplapusEditorEntry,
   type QuintuplapusEditorValue,
   type QuintuplapusFile,
   type UploadedImageAsset,
@@ -14,20 +17,36 @@ import {
   replaceEntryImageMedia,
 } from "../../core/media.server";
 import { createJsonEditorStore } from "../../core/store.server";
+import {
+  contentDataStore,
+  publicReadScope,
+  requireReleasable,
+  type ContentKey,
+} from "#lib/content.server";
+import type { SnapshotScope } from "#lib/dataStore.server";
 
-const quintuplapusFilePath = "./src/data/the-quintuplapus.json";
+const quintuplapusContentKey = "the-quintuplapus" satisfies ContentKey;
 const quintuplapusUploadKeyPrefix = "the-quintuplapus";
 const quintuplapusStore = createJsonEditorStore<QuintuplapusFile>({
-  filePath: quintuplapusFilePath,
+  store: contentDataStore(),
   schema: quintuplapusFileC,
-  contentKey: "the-quintuplapus",
+  contentKey: quintuplapusContentKey,
   invalidDataMessage: "Invalid Quintuplapus data file.",
 });
 
-const quintuplapusS3 = initS3();
-
 export const readQuintuplapusFile = async (): Promise<QuintuplapusFile> =>
   quintuplapusStore.readFile();
+
+/** What a public page reads: the tier `publicReadScope` selects for this key. */
+export const readPublicQuintuplapusFile = async (): Promise<QuintuplapusFile> =>
+  quintuplapusStore.readFile(publicReadScope(quintuplapusContentKey));
+
+/** Publish the draft. Guarded so a bundled-tier configuration cannot reach it. */
+export const releaseQuintuplapusFile = async () => {
+  requireReleasable(quintuplapusContentKey);
+
+  return quintuplapusStore.release();
+};
 
 export const ensureQuintuplapusBaselineSnapshot = async (
   file?: QuintuplapusFile,
@@ -72,7 +91,7 @@ export const persistQuintuplapusUpload = async (
   return persistUploadedMedia({
     file,
     prefix: quintuplapusUploadKeyPrefix,
-    uploadFile: uploadS3File(quintuplapusS3),
+    uploadFile: uploadS3File(getS3Client()),
     errorMessage: "Failed to upload Quintuplapus media.",
     now,
   });
@@ -98,7 +117,48 @@ export const replaceQuintuplapusEntryImage = async (
     applyPatch: (current, targetEntryId, asset, patchNow) =>
       applyQuintuplapusImagePatch(current, targetEntryId, asset, patchNow),
     saveFile: writeQuintuplapusFile,
-    deleteFile: (key) => deleteS3File(quintuplapusS3)(key),
+    deleteFile: (key) => deleteS3File(getS3Client())(key),
     now,
   });
 };
+
+export const listQuintuplapusEditorHistoryVersions = (limit?: number) =>
+  quintuplapusStore.listHistoryVersions(limit);
+
+export const readQuintuplapusEditorSnapshotEntries = async (
+  scope: SnapshotScope,
+  timestamp: number,
+): Promise<ReadonlyArray<QuintuplapusEditorEntry>> =>
+  toQuintuplapusEditorValue(
+    await quintuplapusStore.readSnapshot(scope, timestamp),
+  ).entries;
+
+export type RestoreQuintuplapusEditorEntryParams = {
+  /** The tier the version was found in, exactly as `listQuintuplapusEditorHistoryVersions` reported it. */
+  scope: SnapshotScope;
+  /** Which saved version to read, out of that tier. */
+  timestamp: number;
+  /** Which entry to put back. Every other current entry is left where it is. */
+  entryId: number;
+  now?: Date;
+};
+
+export const restoreQuintuplapusEditorEntryFromSnapshot = async ({
+  scope,
+  timestamp,
+  entryId,
+  now = new Date(),
+}: RestoreQuintuplapusEditorEntryParams) =>
+  quintuplapusStore.restoreEntry(
+    scope,
+    timestamp,
+    entryId,
+    ({ snapshotFile, currentFile, entryId: restoredEntryId }) =>
+      restoreQuintuplapusEntryFromSnapshot({
+        snapshotFile,
+        currentFile,
+        entryId: restoredEntryId,
+        now,
+      }),
+    now,
+  );

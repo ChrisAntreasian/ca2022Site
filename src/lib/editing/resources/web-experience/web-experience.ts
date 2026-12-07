@@ -486,3 +486,155 @@ export const buildWebExperienceTarget = (
       }),
   };
 };
+
+// Restoring one saved entry into the current draft: the upsert decides ids, ordering and stamps,
+// but a restore is a merge of two files - the rest of this block closes its gaps.
+
+// One item of a version's `rich_links` array - the only shape a restore can carry: the editor's
+// own fields carry no logo, no screenshots and no ordering key of their own.
+type WebExperiencePageItem = NonNullable<
+  WebExperienceFile["data"]["data"]
+>[number];
+
+type WebExperienceRichLinkItem = NonNullable<
+  NonNullable<WebExperiencePageItem["attributes"]["rich_links"]>["data"]
+>[number];
+
+const webExperienceItemId = (item: WebExperienceRichLinkItem): number => {
+  const raw: unknown = item.id;
+  const id = typeof raw === "string" && raw.trim() !== "" ? Number(raw) : raw;
+
+  return typeof id === "number" && Number.isInteger(id) && id > 0 ? id : 0;
+};
+
+const webExperienceRichLinks = (
+  file: WebExperienceFile,
+): ReadonlyArray<WebExperienceRichLinkItem> =>
+  file.data?.data?.[0]?.attributes?.rich_links?.data ?? [];
+
+const findWebExperienceRichLink = (
+  file: WebExperienceFile,
+  entryId: number,
+): WebExperienceRichLinkItem | null =>
+  webExperienceRichLinks(file).find(
+    (item) => item.id === entryId || webExperienceItemId(item) === entryId,
+  ) ?? null;
+
+/** The entry as an editor value: the version's own title, body, links and saved position. */
+const toWebExperienceRestoreEntry = (
+  item: WebExperienceRichLinkItem,
+): WebExperienceEntry => ({
+  id: webExperienceItemId(item),
+  title: item.attributes.title,
+  bodyMarkdown: item.attributes.body,
+  primaryLink: item.attributes.link,
+  secondaryLink: item.attributes.secondLink,
+  sortOrder: item.attributes.position,
+});
+
+export type RestoreWebExperienceEntryInput = {
+  snapshotFile: WebExperienceFile;
+  currentFile: WebExperienceFile;
+  entryId: number;
+  now?: Date;
+};
+
+export const restoreWebExperienceEntryFromSnapshot = ({
+  snapshotFile,
+  currentFile,
+  entryId,
+  now = new Date(),
+}: RestoreWebExperienceEntryInput): WebExperienceFile => {
+  const snapshotEntry = findWebExperienceRichLink(snapshotFile, entryId);
+
+  if (!snapshotEntry) {
+    throw new Error(
+      `Version ${snapshotFile.timestamp} of ${snapshotFile.name} holds no web experience entry ${entryId} to restore.`,
+    );
+  }
+
+  if (webExperienceItemId(snapshotEntry) <= 0) {
+    throw new Error(
+      `Cannot restore web experience entry ${entryId}: the saved copy carries no id this restore can trust.`,
+    );
+  }
+
+  const currentPage = currentFile.data?.data?.[0];
+
+  if (!currentPage) {
+    throw new Error(
+      `The draft being restored into holds no web experience page to restore entry ${entryId} into.`,
+    );
+  }
+
+  const current = toWebExperienceEditorValue(currentFile);
+  const holdsEntry = current.entries.some((entry) => entry.id === entryId);
+  const restoredEntry = toWebExperienceRestoreEntry(snapshotEntry);
+
+  // Reuse the editor's upsert for what it can express: hand it the current list with the restored entry
+  // substituted in place, or appended whole when the current draft never held it (a deleted entry put back).
+  const merged = upsertWebExperienceEditorValue(
+    currentFile,
+    {
+      ...current,
+      entries: holdsEntry
+        ? current.entries.map((entry) =>
+            entry.id === entryId ? restoredEntry : entry,
+          )
+        : [...current.entries, restoredEntry],
+    },
+    now,
+  );
+
+  const heldById = new Map(
+    webExperienceRichLinks(currentFile).map((item) => [item.id, item]),
+  );
+  const restoredItem = {
+    id: entryId,
+    // A copy, so writing the version's own item into the draft's own array never touches the
+    // version's file or the draft's item the version was copied out of.
+    attributes: { ...snapshotEntry.attributes },
+  } satisfies WebExperienceRichLinkItem;
+
+  const richLinks = (
+    merged.data?.data?.[0]?.attributes?.rich_links?.data ?? []
+  ).map((item) =>
+    item.id === entryId ? restoredItem : (heldById.get(item.id) ?? item),
+  ) as Array<WebExperienceRichLinkItem>;
+
+  if (!richLinks.some((item) => item.id === entryId)) {
+    // The upsert writes the entry list in position order, so an entry the upsert could not write
+    // lands where its saved position puts it, which is where an ordinary save would have put it.
+    const positionOf = (item: WebExperienceRichLinkItem) =>
+      item.attributes?.position ?? 0;
+    const restoredPosition = positionOf(restoredItem);
+    const before = richLinks.findIndex(
+      (item) => positionOf(item) > restoredPosition,
+    );
+
+    if (before === -1) richLinks.push(restoredItem);
+    else richLinks.splice(before, 0, restoredItem);
+  }
+
+  return {
+    ...merged,
+    data: {
+      ...merged.data,
+      data: [
+        {
+          ...currentPage,
+          attributes: {
+            ...currentPage.attributes,
+            // The page's own attributes and intro are handed back from the draft: the upsert
+            // re-stamped and re-wrote them, which would read to the next save as an edited page.
+            page_details: currentPage.attributes.page_details,
+            rich_links: {
+              ...currentPage.attributes.rich_links,
+              data: richLinks,
+            },
+          },
+        },
+      ],
+    },
+  };
+};

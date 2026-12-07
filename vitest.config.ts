@@ -3,16 +3,19 @@ import { sveltekit } from "@sveltejs/kit/vite";
 
 export default defineConfig({
   plugins: [sveltekit()],
+  resolve: {
+    // "browser" first so Svelte resolves its client build; happy-dom cannot run the server one.
+    conditions: ["browser"],
+  },
   test: {
     environment: "happy-dom",
     globals: true,
     setupFiles: ["./test/setup.ts"],
     include: ["test/**/*.{test,spec}.{js,ts}"],
-    exclude: [
-      "test/**/Gallery.test.ts",
-      "test/**/Article.test.ts",
-      "test/**/*component*.{test,spec}.{js,ts}",
-    ],
+    // Isolation must stay ON (module-scope mocks leak across files in a shared worker) and the forks
+    // pool must stay: process.chdir is process-global, so chdir'ing suites compete for the cwd.
+    isolate: true,
+    exclude: ["test/**/Gallery.test.ts", "test/**/Article.test.ts"],
     coverage: {
       reporter: ["text", "json", "html"],
       exclude: [

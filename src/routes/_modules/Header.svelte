@@ -7,10 +7,15 @@
   import { captureBehavior } from "#lib/analytics";
   import { noScroll } from "#lib/body";
 
+  // `logo` is `readPublicLayoutFile()`'s `attributes.image` - the Strapi media envelope `safeImageString` takes.
+  // Naming the type (instead of `any`) is what lets `@typescript-eslint/no-explicit-any` stay on for this file.
+  import type { StrapiImageData } from "#lib/typing/art";
+
   interface Props {
-    logo: any;
+    logo: StrapiImageData;
     title: string;
     mobileTitle: string;
+    editorEnabled: boolean;
     headerHeight: number;
   }
 
@@ -18,6 +23,7 @@
     logo,
     title,
     mobileTitle,
+    editorEnabled,
     headerHeight = $bindable(),
   }: Props = $props();
 
@@ -29,8 +35,6 @@
     "/poems": ": Poetry",
     "/web-experience": ": Web",
   } as const;
-
-  type HeadlinesKeys = keyof typeof headlinesDict;
 
   let headlineBit = $derived(
     !(page.url.pathname in headlinesDict)
@@ -114,6 +118,13 @@
         <li class:active={page.url.pathname === "/poems"}>
           <a onclick={() => clickNav("Poems")} href="/poems">Poems</a>
         </li>
+        {#if editorEnabled}
+          <li class:active={page.url.pathname.startsWith("/layout/edit")}>
+            <a onclick={() => clickNav("Edit layout")} href="/layout/edit"
+              >Edit layout</a
+            >
+          </li>
+        {/if}
       </ul>
     </nav>
   </div>

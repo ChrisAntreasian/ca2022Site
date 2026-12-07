@@ -293,3 +293,132 @@ export const applySouljuicerImagePatch = (
     timestamp: now.getTime(),
   };
 };
+
+// Restoring one saved entry into the current draft: the upsert decides ids, ordering, stamps and
+// pagination, but a restore is a merge of two files - the gaps below say what it misses.
+
+// One item of a version's `data` array - the only shape a restore can carry: the editor's own
+// fields carry no image beyond a url, no timestamps, and no empty side of the two optional fields.
+type SouljuicerEntryItem = SouljuicerFile["data"]["data"][number];
+
+const souljuicerItemId = (item: SouljuicerEntryItem): number => {
+  const raw: unknown = item.id;
+  const id = typeof raw === "string" && raw.trim() !== "" ? Number(raw) : raw;
+
+  return typeof id === "number" && Number.isInteger(id) && id > 0 ? id : 0;
+};
+
+const souljuicerEntries = (
+  file: SouljuicerFile,
+): ReadonlyArray<SouljuicerEntryItem> => file.data?.data ?? [];
+
+const findSouljuicerEntry = (
+  file: SouljuicerFile,
+  entryId: number,
+): SouljuicerEntryItem | null =>
+  souljuicerEntries(file).find(
+    (item) => item.id === entryId || souljuicerItemId(item) === entryId,
+  ) ?? null;
+
+const toSouljuicerRestoreEntry = (
+  item: SouljuicerEntryItem,
+): SouljuicerEditorEntry => ({
+  id: souljuicerItemId(item),
+  title: item.attributes.title ?? defaultSouljuicerTitle,
+  createdDate: getSouljuicerCreatedDate(item.attributes),
+  medium: item.attributes.medium ?? defaultSouljuicerMedium,
+  description: item.attributes.description,
+  sortOrder: item.attributes.order,
+  imageUrl: item.attributes.image?.data?.attributes?.url ?? null,
+});
+
+export type RestoreSouljuicerEntryInput = {
+  snapshotFile: SouljuicerFile;
+  currentFile: SouljuicerFile;
+  entryId: number;
+  now?: Date;
+};
+
+export const restoreSouljuicerEntryFromSnapshot = ({
+  snapshotFile,
+  currentFile,
+  entryId,
+  now = new Date(),
+}: RestoreSouljuicerEntryInput): SouljuicerFile => {
+  const snapshotEntry = findSouljuicerEntry(snapshotFile, entryId);
+
+  if (!snapshotEntry) {
+    throw new Error(
+      `Version ${snapshotFile.timestamp} of ${snapshotFile.name} holds no SoulJuicer entry ${entryId} to restore.`,
+    );
+  }
+
+  if (souljuicerItemId(snapshotEntry) <= 0) {
+    throw new Error(
+      `Cannot restore SoulJuicer entry ${entryId}: the saved copy carries no id this restore can trust.`,
+    );
+  }
+
+  const current = toSouljuicerEditorValue(currentFile);
+  const holdsEntry = current.entries.some((entry) => entry.id === entryId);
+  const restoredEntry = toSouljuicerRestoreEntry(snapshotEntry);
+
+  // Reuse the editor's upsert for what it can express: hand it the current list with the restored entry
+  // substituted in place, or appended whole when the current draft never held it (a deleted entry put back).
+  const merged = upsertSouljuicerEditorValue(
+    currentFile,
+    {
+      ...current,
+      entries: holdsEntry
+        ? current.entries.map((entry) =>
+            entry.id === entryId ? restoredEntry : entry,
+          )
+        : [...current.entries, restoredEntry],
+    },
+    now,
+  );
+
+  const restoredItem = {
+    id: entryId,
+    // A copy, so writing the version's own item into the draft's own array never touches the
+    // version's file or the draft's item the version was copied out of.
+    attributes: { ...snapshotEntry.attributes },
+  } satisfies SouljuicerEntryItem;
+
+  // The upsert's own entry list, with every entry but the restored one handed back as the draft's own: the
+  // upsert drops entries the draft no longer holds, re-stamps `updatedAt`, and derives pagination from what it wrote.
+  const heldById = new Map(
+    souljuicerEntries(currentFile).map((item) => [item.id, item]),
+  );
+  const entries = merged.data.data.map((item) =>
+    item.id === entryId ? restoredItem : (heldById.get(item.id) ?? item),
+  );
+
+  if (!entries.some((item) => item.id === entryId)) {
+    // The upsert writes the entry list in order, so an entry the upsert could not write lands where
+    // its saved order puts it, which is where an ordinary save would have put the same entry.
+    const restoredOrder = restoredItem.attributes?.order ?? 0;
+    const before = entries.findIndex(
+      (item) => (item.attributes?.order ?? 0) > restoredOrder,
+    );
+
+    if (before === -1) entries.push(restoredItem);
+    else entries.splice(before, 0, restoredItem);
+  }
+
+  return {
+    ...merged,
+    data: {
+      ...merged.data,
+      data: entries,
+      meta: {
+        ...merged.data.meta,
+        pagination: {
+          ...merged.data.meta.pagination,
+          pageCount: entries.length > 0 ? 1 : 0,
+          total: entries.length,
+        },
+      },
+    },
+  };
+};

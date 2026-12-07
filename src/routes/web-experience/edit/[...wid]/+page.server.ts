@@ -1,24 +1,29 @@
-import { error, fail, redirect } from "@sveltejs/kit";
+import { error, fail, isHttpError, redirect } from "@sveltejs/kit";
 
 import {
-  isEditorEnabled,
-  requireEditorEnabled,
-} from "#lib/editing/core/auth.server";
+  isEditorUnlockedForRequest,
+  requireEditorAccess,
+} from "#lib/editing/core/session.server";
 import {
   applyWebExperienceMediaPatch,
   buildWebExperienceTarget,
   toWebExperienceEditorValue,
   webExperienceEditorDefinition,
   type WebExperienceEntry,
+  type WebExperienceFile,
 } from "#lib/editing/resources/web-experience/web-experience";
 import {
   deleteWebExperienceEntry,
   deleteWebExperienceMedia,
   ensureWebExperienceBaselineSnapshot,
+  listWebExperienceEditorHistoryVersions,
   persistWebExperienceUpload,
+  readWebExperienceEditorSnapshotEntries,
   readWebExperienceFile,
+  restoreWebExperienceEditorEntryFromSnapshot,
   saveWebExperienceEditorValue,
   writeWebExperienceFile,
+  type RestoreWebExperienceEditorEntryParams,
 } from "#lib/editing/resources/web-experience/web-experience.server";
 import {
   mergeWebExperienceValue,
@@ -28,7 +33,22 @@ import {
   webExperienceEditorPath,
 } from "#lib/editing/resources/web-experience/web-experience-editor";
 import { getFormDataString } from "#lib/form-data";
+import {
+  draftConflictMessage,
+  readDraftGuard,
+  refuseIfDraftChanged,
+} from "#lib/editing/core/draftGuard.server";
 
+import {
+  formatVersionLabel,
+  MAX_RESTORE_VERSIONS,
+  parsePositiveInteger,
+  parseRestoreScope,
+  RESTORE_NAME_NOTE,
+  RESTORE_READ_NOTE,
+  tierLabel,
+} from "#lib/editing/core/restoreFormat";
+import type { SnapshotScope } from "#lib/dataStore.server";
 import type { Actions, PageServerLoad } from "./$types";
 
 const resolveSavedEntry = (
@@ -39,8 +59,212 @@ const resolveSavedEntry = (
     ? (entries.find((entry) => entry.id === requestedEntryId) ?? null)
     : ([...entries].sort((left, right) => right.id - left.id)[0] ?? null);
 
-export const load: PageServerLoad = async ({ params, url }) => {
-  requireEditorEnabled();
+/** The words a refusal is said in, whichever of the ways it failed. */
+const RESTORE_REFUSAL_MESSAGE =
+  "Nothing was restored: that version could not be read, or no longer holds that entry. Your current draft is unchanged.";
+
+type RestoreVersionItem = {
+  timestamp: number;
+  scope: SnapshotScope;
+  dateLabel: string;
+  tierLabel: string;
+  href: string;
+};
+
+type RestoreEntryItem = {
+  id: number;
+  title: string;
+  /** Whether the current draft still holds this entry (`will replace`) or lost it (`will bring back`). */
+  willReplace: boolean;
+};
+
+type RestoreTarget = {
+  timestamp: number;
+  scope: SnapshotScope;
+  dateLabel: string;
+  tierLabel: string;
+  entries: RestoreEntryItem[];
+};
+
+type RestorePanel = {
+  open: boolean;
+  href: string;
+  closeHref: string;
+  versionsHref: string;
+  actionHref: string;
+  draftVersion: number;
+  note: string | null;
+  versions: RestoreVersionItem[];
+  target: RestoreTarget | null;
+};
+
+type EditorStatus = { title: string; message: string };
+
+const attemptWebExperienceRestore = async (
+  params: RestoreWebExperienceEditorEntryParams,
+): Promise<{ ok: true; file: WebExperienceFile } | { ok: false }> => {
+  try {
+    return {
+      ok: true,
+      file: await restoreWebExperienceEditorEntryFromSnapshot(params),
+    };
+  } catch (err) {
+    if (!isHttpError(err)) {
+      console.error(
+        `web experience restore: ${params.scope} version refused`,
+        err,
+      );
+    }
+
+    return { ok: false };
+  }
+};
+
+const buildRestorePanel = async ({
+  url,
+  entries,
+  draftVersion,
+}: {
+  url: URL;
+  entries: ReadonlyArray<WebExperienceEntry>;
+  draftVersion: number;
+}): Promise<RestorePanel> => {
+  const editorPath = url.pathname;
+  const panel: RestorePanel = {
+    open: false,
+    href: `${editorPath}?restore=1`,
+    closeHref: editorPath,
+    versionsHref: `${editorPath}?restore=1`,
+    actionHref: `${editorPath}?/restore`,
+    draftVersion,
+    note: null,
+    versions: [],
+    target: null,
+  };
+
+  // `?restore` is a sentinel meaning "this dialog is open"; its value is never read, so parsing it as a version
+  // number is how a 1970 timestamp would reach a store - hence the separate `restoreVersion` parameter.
+  if (!url.searchParams.has("restore")) return panel;
+
+  panel.open = true;
+
+  panel.versions = [
+    ...(await listWebExperienceEditorHistoryVersions(MAX_RESTORE_VERSIONS)),
+  ]
+    .sort((left, right) => right.timestamp - left.timestamp)
+    .slice(0, MAX_RESTORE_VERSIONS)
+    .map((version) => ({
+      timestamp: version.timestamp,
+      scope: version.scope,
+      dateLabel: formatVersionLabel(version.timestamp),
+      tierLabel: tierLabel(version.scope),
+      href: `${editorPath}?restore=1&restoreVersion=${version.timestamp}&restoreScope=${version.scope}`,
+    }));
+
+  const namedVersion =
+    url.searchParams.has("restoreVersion") ||
+    url.searchParams.has("restoreScope");
+
+  if (!namedVersion) return panel;
+
+  const timestamp = parsePositiveInteger(
+    url.searchParams.get("restoreVersion"),
+  );
+  const scope = parseRestoreScope(url.searchParams.get("restoreScope"));
+
+  if (timestamp === null || scope === null) {
+    // Refused here, out loud: a version number that is not a whole number, or a tier that is not one of the
+    // three, is never sent to the seam - and reading nothing is what keeps a hand-edited link harmless.
+    panel.note = RESTORE_NAME_NOTE;
+
+    return panel;
+  }
+
+  try {
+    const snapshotEntries = await readWebExperienceEditorSnapshotEntries(
+      scope,
+      timestamp,
+    );
+    const currentIds = new Set(entries.map((entry) => entry.id));
+
+    panel.target = {
+      timestamp,
+      scope,
+      dateLabel: formatVersionLabel(timestamp),
+      tierLabel: tierLabel(scope),
+      entries: snapshotEntries.map((entry) => ({
+        id: entry.id,
+        title: entry.title,
+        willReplace: currentIds.has(entry.id),
+      })),
+    };
+
+    return panel;
+  } catch (err) {
+    if (!isHttpError(err)) {
+      console.error(
+        `web experience restore: could not read ${scope} version`,
+        err,
+      );
+    }
+
+    panel.note = RESTORE_READ_NOTE;
+
+    return panel;
+  }
+};
+
+const buildEditorStatus = (
+  url: URL,
+  entries: ReadonlyArray<WebExperienceEntry>,
+): EditorStatus | null => {
+  if (url.searchParams.get("deleted") === "1") {
+    return {
+      title: "Web experience entry deleted",
+      message: "Web experience entry deleted.",
+    };
+  }
+
+  if (url.searchParams.get("saved") === "1") {
+    return {
+      title: "Web experience entry saved",
+      message: "Web experience entry saved.",
+    };
+  }
+
+  if (url.searchParams.has("restore-failed")) {
+    return { title: "Nothing restored", message: RESTORE_REFUSAL_MESSAGE };
+  }
+
+  return buildRestoreStatus(url, entries);
+};
+
+const buildRestoreStatus = (
+  url: URL,
+  entries: ReadonlyArray<WebExperienceEntry>,
+): EditorStatus | null => {
+  const rawTimestamp = url.searchParams.get("restored");
+
+  if (rawTimestamp === null) return null;
+
+  const timestamp = parsePositiveInteger(rawTimestamp);
+  const entryId = parsePositiveInteger(url.searchParams.get("entry"));
+
+  if (timestamp === null || entryId === null) return null;
+
+  const scope = parseRestoreScope(url.searchParams.get("scope"));
+  const title = entries.find((entry) => entry.id === entryId)?.title?.trim();
+  const tier = scope === null ? "" : ` ${tierLabel(scope)}`;
+
+  return {
+    title: "Restore complete",
+    message: `Restored ${
+      title ? `"${title}"` : "a web experience entry"
+    } from the version saved ${formatVersionLabel(timestamp)}${tier}.`,
+  };
+};
+export const load: PageServerLoad = async ({ cookies, params, url }) => {
+  requireEditorAccess(cookies);
 
   const requestedSelection = params.wid
     ? parseWebExperienceEditorParam(params.wid)
@@ -64,23 +288,23 @@ export const load: PageServerLoad = async ({ params, url }) => {
     throw error(404, "Web experience target not found.");
   }
 
-  const status =
-    url.searchParams.get("deleted") === "1"
-      ? ({
-          title: "Web experience entry deleted",
-          message: "Web experience entry deleted.",
-        } as const)
-      : url.searchParams.get("saved") === "1"
-        ? ({
-            title: "Web experience entry saved",
-            message: "Web experience entry saved.",
-          } as const)
-        : null;
+  const status = buildEditorStatus(url, editorValue.entries);
+  const restore = await buildRestorePanel({
+    url,
+    entries: editorValue.entries,
+    // The draft this restore would replace, and the number the guard compares the restore form's own
+    // `draftVersion` against. A `0` is a legal value: it names a copy this key has never written.
+    draftVersion: source.timestamp,
+  });
 
   return {
-    editorEnabled: isEditorEnabled(),
+    // The copy this whole page was built from, named once here and carried by every form the page offers - the
+    // save form, the delete control inside it, and both restore forms in the picker.
+    draftVersion: source.timestamp,
+    editorEnabled: isEditorUnlockedForRequest(cookies),
     savedTitle: status?.title ?? null,
     savedMessage: status?.message ?? null,
+    restore,
     editor: {
       key: webExperienceEditorDefinition.key,
       label: webExperienceEditorDefinition.label,
@@ -94,8 +318,8 @@ export const load: PageServerLoad = async ({ params, url }) => {
 };
 
 export const actions: Actions = {
-  save: async ({ request }) => {
-    requireEditorEnabled();
+  save: async ({ cookies, request }) => {
+    requireEditorAccess(cookies);
 
     const source = await readWebExperienceFile();
     const formData = await request.formData();
@@ -103,6 +327,21 @@ export const actions: Actions = {
     const current = toWebExperienceEditorValue(source);
     const redirectTo = getFormDataString(formData, "redirectTo").trim();
     const merged = mergeWebExperienceValue(current, parsedForm);
+    // The editor's own text, named once so every failure this action can return hands it back - the draft
+    // conflict below included. A refusal that threw the typed text away would be a worse outcome than the one
+    // it refused.
+    const submittedValues =
+      formData.get("kind") === "intro"
+        ? {
+            kind: "intro" as const,
+            pageTitle: merged.pageTitle,
+            title: merged.introTitle,
+            bodyMarkdown: merged.introBodyMarkdown,
+          }
+        : selectWebExperienceTarget(merged, {
+            kind: "entry" as const,
+            id: Number(getFormDataString(formData, "id") || "0"),
+          });
 
     if (
       !merged.pageTitle.trim() ||
@@ -119,18 +358,24 @@ export const actions: Actions = {
       return fail(400, {
         action: "save",
         message: "Please complete the required fields before saving.",
-        values:
-          formData.get("kind") === "intro"
-            ? {
-                kind: "intro",
-                pageTitle: merged.pageTitle,
-                title: merged.introTitle,
-                bodyMarkdown: merged.introBodyMarkdown,
-              }
-            : selectWebExperienceTarget(merged, {
-                kind: "entry",
-                id: Number(getFormDataString(formData, "id") || "0"),
-              }),
+        values: submittedValues,
+      });
+    }
+
+    // The draft this form was built from, against the draft this action found in the store. The comparison is
+    // made before any upload or write, so a conflict costs nothing: nothing is persisted, filed or rewritten.
+    const refusal = refuseIfDraftChanged({
+      ...readDraftGuard(formData),
+      current: source.timestamp,
+      message: draftConflictMessage("save"),
+    });
+
+    if (refusal) {
+      return fail(refusal.status, {
+        action: "save",
+        message: refusal.message,
+        values: submittedValues,
+        conflict: true,
       });
     }
 
@@ -239,8 +484,8 @@ export const actions: Actions = {
 
     throw redirect(303, `${targetPath}?saved=1`);
   },
-  delete: async ({ request }) => {
-    requireEditorEnabled();
+  delete: async ({ cookies, request }) => {
+    requireEditorAccess(cookies);
 
     const source = await readWebExperienceFile();
     const current = toWebExperienceEditorValue(source);
@@ -279,5 +524,76 @@ export const actions: Actions = {
       : webExperienceEditorPath({ kind: "intro" });
 
     throw redirect(303, `${destination}?deleted=1`);
+  },
+  restore: async ({ cookies, request, url }) => {
+    requireEditorAccess(cookies);
+
+    const formData = await request.formData();
+    const scope = parseRestoreScope(
+      getFormDataString(formData, "scope").trim(),
+    );
+    const timestamp = parsePositiveInteger(
+      getFormDataString(formData, "timestamp").trim(),
+    );
+    const entryId = parsePositiveInteger(
+      getFormDataString(formData, "entryId").trim(),
+    );
+    if (scope === null || timestamp === null || entryId === null) {
+      throw redirect(303, `${url.pathname}?restore-failed=1`);
+    }
+
+    // The draft this restore was built from, against the draft the store holds now - read before anything is
+    // written, so a refused restore writes and files nothing.
+    let current: number;
+
+    try {
+      current = (await readWebExperienceFile()).timestamp;
+    } catch (err) {
+      console.error(
+        `web experience restore: no draft to compare the posted version with`,
+        err,
+      );
+      throw redirect(303, `${url.pathname}?restore-failed=1`);
+    }
+
+    const refusal = refuseIfDraftChanged({
+      ...readDraftGuard(formData),
+      current,
+      message: draftConflictMessage("restore"),
+    });
+
+    if (refusal) {
+      return fail(refusal.status, {
+        action: "restore",
+        message: refusal.message,
+        conflict: true,
+      });
+    }
+
+    const restored = await attemptWebExperienceRestore({
+      scope,
+      timestamp,
+      entryId,
+    });
+
+    if (!restored.ok) {
+      throw redirect(303, `${url.pathname}?restore-failed=1`);
+    }
+
+    const heldEntry = toWebExperienceEditorValue(restored.file).entries.find(
+      (entry) => entry.id === entryId,
+    );
+
+    if (!heldEntry) {
+      throw error(500, "Restored web experience entry not found.");
+    }
+
+    throw redirect(
+      303,
+      `${webExperienceEditorPath(
+        { kind: "entry", id: heldEntry.id },
+        heldEntry.title,
+      )}?restored=${timestamp}&entry=${entryId}&scope=${scope}`,
+    );
   },
 };

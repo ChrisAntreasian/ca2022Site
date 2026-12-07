@@ -1,0 +1,59 @@
+import { getFormDataString } from "#lib/form-data";
+
+const DRAFT_VERSION_RX = /^(0|[1-9][0-9]*)$/;
+
+export const OVERWRITE_FIELD = "overwrite";
+
+/** The words a refusal is said in, in the two shapes an editor can be refused in. */
+export const draftConflictMessage = (kind: "save" | "restore"): string =>
+  kind === "save"
+    ? "The draft this form was built from is no longer the draft the store holds: something else saved while this page was open. Nothing was saved, and the text you typed is still in this form. Reload this page, copy your work out of this form into the newer draft and save it there, or tick the box this page shows and save, which writes your copy over the newer draft on purpose."
+    : "The draft this page was built from is no longer the draft the store holds: something else saved while this page was open. Nothing was restored, and your current draft is unchanged. Reload this page, then open the version you want out of the newer draft's own saved-version list.";
+
+/** Read a `draftVersion` form value as the number the page that built the form was holding. */
+export const parseDraftVersion = (raw: string | null): number | null => {
+  if (raw === null || !DRAFT_VERSION_RX.test(raw)) return null;
+
+  const value = Number(raw);
+
+  return Number.isSafeInteger(value) ? value : null;
+};
+
+export const readDraftGuard = (
+  formData: FormData,
+): { submitted: number | null; overwrite: boolean } => ({
+  submitted: parseDraftVersion(
+    getFormDataString(formData, "draftVersion").trim() === ""
+      ? null
+      : getFormDataString(formData, "draftVersion").trim(),
+  ),
+  overwrite: getFormDataString(formData, OVERWRITE_FIELD) === "true",
+});
+
+export const draftChangedSince = (
+  submittedVersion: number | null,
+  currentVersion: number | null,
+): boolean =>
+  submittedVersion === null ||
+  currentVersion === null ||
+  submittedVersion !== currentVersion;
+
+export type DraftGuardRefusal = { status: number; message: string };
+
+export const refuseIfDraftChanged = ({
+  submitted,
+  current,
+  overwrite,
+  message,
+}: {
+  submitted: number | null;
+  current: number | null;
+  overwrite: boolean;
+  message: string;
+}): DraftGuardRefusal | null => {
+  if (overwrite) return null;
+
+  if (!draftChangedSince(submitted, current)) return null;
+
+  return { status: 409, message };
+};

@@ -1,13 +1,19 @@
 <script lang="ts">
   import { page } from "$app/state";
+  import { getContext, hasContext } from "svelte";
   import { contextHeightKey, rem } from "#lib/spacing";
   import type { LayoutElemH } from "#lib/spacing";
-  import { getContext } from "svelte";
 
   let windowHeight: number = $state(0);
 
-  const { getHeaderHeight, getFooterHeight }: LayoutElemH =
-    getContext(contextHeightKey);
+  // When the root layout itself failed, `contextHeightKey` was never set, so presence is checked before use;
+  // absent heights read as zero.
+  const heights: LayoutElemH | undefined = hasContext(contextHeightKey)
+    ? getContext<LayoutElemH>(contextHeightKey)
+    : undefined;
+
+  const getHeaderHeight = () => heights?.getHeaderHeight() ?? 0;
+  const getFooterHeight = () => heights?.getFooterHeight() ?? 0;
 
   const image = [500, 404, 403].includes(page.status)
     ? `/${page.status}.jpg`
