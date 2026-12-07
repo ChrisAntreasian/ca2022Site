@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [master, feature/s3-json-data-store]
+    branches: [master, "ticket/**"]
   pull_request:
     branches: [master]
   workflow_dispatch:
