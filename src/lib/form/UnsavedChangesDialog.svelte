@@ -77,24 +77,24 @@
       {/if}
       <div class="actions">
         {#if onStay}
-          <Button type="button" variant="action" onclick={onStay}
-            >{stayLabel}</Button
-          >
+          <Button type="button" variant="action" onclick={onStay}>
+            {stayLabel}
+          </Button>
         {/if}
         {#if onLeave}
-          <Button type="button" variant="warning" onclick={onLeave}
-            >{leaveLabel}</Button
-          >
+          <Button type="button" variant="warning" onclick={onLeave}>
+            {leaveLabel}
+          </Button>
         {/if}
         {#if onSaveAndContinue}
-          <Button type="button" variant="submit" onclick={onSaveAndContinue}
-            >{saveAndContinueLabel}</Button
-          >
+          <Button type="button" variant="submit" onclick={onSaveAndContinue}>
+            {saveAndContinueLabel}
+          </Button>
         {/if}
         {#if onContinue}
-          <Button type="button" variant="submit" onclick={onContinue}
-            >{continueLabel}</Button
-          >
+          <Button type="button" variant="submit" onclick={onContinue}>
+            {continueLabel}
+          </Button>
         {/if}
       </div>
     </div>

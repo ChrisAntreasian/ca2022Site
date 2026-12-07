@@ -21,36 +21,46 @@
           <a
             href="/"
             onclick={() => navClick("Home")}
-            onkeypress={() => navClick("Home")}>Home</a
+            onkeypress={() => navClick("Home")}
           >
+            Home
+          </a>
         </li>
         <li class:active={page.url.pathname === "/the-quintuplapus"}>
           <a
             href="/the-quintuplapus"
             onclick={() => navClick("The Quintuplapus")}
-            onkeypress={() => navClick("The Quintuplapus")}>The Quintuplapus</a
+            onkeypress={() => navClick("The Quintuplapus")}
           >
+            The Quintuplapus
+          </a>
         </li>
         <li class:active={page.url.pathname === "/poems"}>
           <a
             href="/poems"
             onclick={() => navClick("Poems")}
-            onkeypress={() => navClick("Poems")}>Poems</a
+            onkeypress={() => navClick("Poems")}
           >
+            Poems
+          </a>
         </li>
         <li class:active={page.url.pathname === "/web-experience"}>
           <a
             href="/web-experience"
             onclick={() => navClick("Web Experience")}
-            onkeypress={() => navClick("Web Experience")}>Web Experience</a
+            onkeypress={() => navClick("Web Experience")}
           >
+            Web Experience
+          </a>
         </li>
         <li class:active={page.url.pathname === "/terms-of-service"}>
           <a
             href="/terms-of-service"
             onclick={() => navClick("Terms of Service")}
-            onkeypress={() => navClick("Terms of Service")}>Terms of Service</a
+            onkeypress={() => navClick("Terms of Service")}
           >
+            Terms of Service
+          </a>
         </li>
       </ul>
     </nav>
