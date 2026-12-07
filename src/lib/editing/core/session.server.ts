@@ -81,36 +81,40 @@ export const createEditorSession = () =>
     expiresAt: Date.now() + SESSION_TTL_SECONDS * 1000,
   });
 
-const isSecureRequestDefault = () => {
+/** The `secure` attribute for the session cookie, derived from the request's own URL. A plain-http
+ * localhost is the documented exception - a dev run and `vite preview` both serve there, and a
+ * `Secure` cookie would be dropped by the browser right after unlock. Never derived from
+ * `import.meta.url`: that is the module's URL, `file://` in a built app, and says nothing about
+ * how the visitor reached the server. */
+const isSecureRequest = (url: URL) => {
   if (import.meta.env.DEV) {
     return false;
   }
-  const url = new URL(import.meta.url);
   const isLocalHttp =
     url.protocol === "http:" &&
     (url.hostname === "localhost" || url.hostname === "127.0.0.1");
   return !isLocalHttp;
 };
 
-/** Session cookie options. `sameSite: "lax"` is deliberate: the unlock form posts same-site, and lax keeps
- * it working on a top-level navigation while refusing cross-site POSTs. */
-export const editorSessionCookieOptions = {
+/** Session cookie options, per request. `sameSite: "lax"` is deliberate: the unlock form posts
+ * same-site, and lax keeps it working on a top-level navigation while refusing cross-site POSTs. */
+export const editorSessionCookieOptions = (url: URL) => ({
   httpOnly: true,
-  secure: isSecureRequestDefault(),
+  secure: isSecureRequest(url),
   sameSite: "lax" as const,
   path: "/",
   maxAge: SESSION_TTL_SECONDS,
-};
+});
 
 /** Session cookie delete options. Must carry the same attributes as the set options, or the browser keeps a
- * copy it cannot overwrite. */
-export const editorSessionDeleteOptions = {
+ * copy it cannot overwrite - hence the same per-request `secure` derivation, not a stored default. */
+export const editorSessionDeleteOptions = (url: URL) => ({
   httpOnly: true,
-  secure: isSecureRequestDefault(),
+  secure: isSecureRequest(url),
   sameSite: "lax" as const,
   path: "/",
   maxAge: undefined,
-};
+});
 
 const readSession = (cookies: {
   get: (name: string) => string | undefined;

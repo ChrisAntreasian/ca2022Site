@@ -863,15 +863,19 @@ const mockServerModule = (
   path: string,
   spies: SpyBag,
   exportNames: Partial<Record<keyof SpyBag, string>>,
+  // Modules the route imports beyond the spy roles - e.g. the landing route's
+  // `LandingSectionNotFoundError` class, which its save action's catch compares against.
+  extraExports: Record<string, unknown> = {},
 ) =>
-  vi.doMock(path, () =>
-    Object.fromEntries(
+  vi.doMock(path, () => ({
+    ...Object.fromEntries(
       Object.entries(exportNames).map(([role, exportName]) => [
         exportName,
         spies[role as keyof SpyBag],
       ]),
     ),
-  );
+    ...extraExports,
+  }));
 
 const mockSession = () =>
   vi.doMock("#lib/editing/core/session.server", () => ({
@@ -1188,14 +1192,21 @@ const keyCases: KeyCase[] = [
       const spies = draftReadingSpies(newSpies());
 
       mockSession();
-      mockServerModule("#lib/editing/resources/landing/landing.server", spies, {
-        readFile: "readLandingFile",
-        saveValue: "saveLandingSectionEditorValue",
-        ensureBaseline: "ensureLandingBaselineSnapshot",
-        listHistory: "listLandingEditorHistoryVersions",
-        readSnapshotRecord: "readLandingEditorSnapshotRecord",
-        restoreFromSnapshot: "restoreLandingRecordFromSnapshot",
-      });
+      mockServerModule(
+        "#lib/editing/resources/landing/landing.server",
+        spies,
+        {
+          readFile: "readLandingFile",
+          saveValue: "saveLandingSectionEditorValue",
+          ensureBaseline: "ensureLandingBaselineSnapshot",
+          listHistory: "listLandingEditorHistoryVersions",
+          readSnapshotRecord: "readLandingEditorSnapshotRecord",
+          restoreFromSnapshot: "restoreLandingRecordFromSnapshot",
+        },
+        {
+          LandingSectionNotFoundError: class LandingSectionNotFoundError extends Error {},
+        },
+      );
 
       return spies;
     },

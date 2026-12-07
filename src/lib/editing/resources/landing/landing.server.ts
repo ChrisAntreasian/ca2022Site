@@ -48,20 +48,32 @@ export const saveLandingEditorValue = async (
   return updated;
 };
 
+/** The draft holds no section with this id - a stale or malformed POST. Thrown rather than returned
+ * so no caller can mistake "nothing was saved" for success; the edit route turns it into a 404. */
+export class LandingSectionNotFoundError extends Error {
+  constructor(sectionId: number) {
+    super(`The landing draft holds no section with id ${sectionId}.`);
+    this.name = "LandingSectionNotFoundError";
+  }
+}
+
 export const saveLandingSectionEditorValue = async (
   section: LandingSection,
   now = new Date(),
 ) => {
   const current = await readLandingFile();
-  await ensureLandingBaselineSnapshot(current);
 
+  // Checked before any write, so a save for a section that is not in the draft files no baseline
+  // snapshot and rewrites no record - the same rule the draft guard applies to a refused save.
   if (
     !current.data.data?.[0]?.attributes.page_details?.data?.some(
       (s) => s.id === section.id,
     )
   ) {
-    return current;
+    throw new LandingSectionNotFoundError(section.id);
   }
+
+  await ensureLandingBaselineSnapshot(current);
 
   const editorValue: LandingEditorValue = {
     sections: [section],

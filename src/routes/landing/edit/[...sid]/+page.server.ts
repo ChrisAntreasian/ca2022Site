@@ -21,6 +21,7 @@ import {
 } from "#lib/editing/resources/landing/landing-editor";
 import {
   ensureLandingBaselineSnapshot,
+  LandingSectionNotFoundError,
   listLandingEditorHistoryVersions,
   readLandingEditorSnapshotRecord,
   readLandingFile,
@@ -394,7 +395,23 @@ export const actions: Actions = {
       });
     }
 
-    await saveLandingSectionEditorValue(section);
+    try {
+      await saveLandingSectionEditorValue(section);
+    } catch (err) {
+      // The section is not in the draft the store holds - a stale or malformed POST. A 404, not a
+      // "Section saved" redirect: nothing was saved, and saying it was would be a lie the editor
+      // would act on.
+      if (err instanceof LandingSectionNotFoundError) {
+        return fail(404, {
+          action: "save",
+          message:
+            "That section is no longer in the draft. Reload the page before editing again.",
+          values: candidate,
+        });
+      }
+
+      throw err;
+    }
 
     throw redirect(303, `${landingEditorPath(section.id)}?saved=1`);
   },

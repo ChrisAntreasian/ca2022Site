@@ -141,6 +141,8 @@ const loadLandingEdit = async (cookies = fakeCookies()) => {
       readCount += 1;
     },
     saveLandingSectionEditorValue: async () => reachedStorage(),
+    // The route imports this class to recognise a not-found save; the mock must export it too.
+    LandingSectionNotFoundError: class LandingSectionNotFoundError extends Error {},
   }));
 
   vi.resetModules();

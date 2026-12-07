@@ -44,7 +44,12 @@ const makeFakeS3 = () => ({
         throw Object.assign(new Error(s3Failure), { name: "NoSuchKey" });
       }
       if (!s3Objects.has(Key)) {
-        throw Object.assign(new Error("NotFound"), { name: "NoSuchKey" });
+        // The real v3 error carries a `code` alongside its `name`, and the store classifies on
+        // both: without it here, a genuine miss would stop reading as a miss (M1's gate).
+        throw Object.assign(new Error("NotFound"), {
+          name: "NoSuchKey",
+          code: "NoSuchKey",
+        });
       }
       return { Body: s3Objects.get(Key) };
     }
@@ -103,19 +108,16 @@ describe("content read path under an S3 outage", () => {
     expect(s3Calls).toEqual([]);
   });
 
-  it("falls back to the bundled payload when a live read fails", async () => {
+  it("surfaces an outage's live read instead of answering bundled", async () => {
     const content = await loadContent("s3");
     const store = content.contentDataStore();
-    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
 
     s3Failure = "The bucket is unreachable.";
 
-    const poems = JSON.parse(await store.readFile("poems", "live"));
-
-    expect(poems.name).toBe("poems");
-    // A silent fallback would hide a real outage, so the failure must be logged.
-    expect(spy).toHaveBeenCalled();
-    spy.mockRestore();
+    // The locked decision (PR #25 review M1): the only permitted fallback is the one gated on a
+    // real miss. An unreachable bucket is not a miss - answering "bundled" for it made an outage
+    // invisible and let `publicReadScope` report a tier the bucket never confirmed.
+    await expect(store.readFile("poems", "live")).rejects.toThrow();
   });
 
   it("serves the released S3 copy when the bucket is reachable", async () => {
