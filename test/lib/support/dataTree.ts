@@ -1,7 +1,6 @@
 /**
- * The data-tree guard card `T20` puts in the suite (AGENTS fact 20 records what a run used to cost this repo:
- * 22 invented copies under `src/data/history/` with 38-byte payloads and three drafts truncated to 0 bytes, all of
- * it invisible to `git status` because `src/data/draft/` and `src/data/history/` are git-ignored).
+ * The data-tree guard in the suite. `src/data/draft/` and `src/data/history/` are git-ignored, so a suite run
+ * that writes into them is invisible to `git status` - a guard, not a diff, is what catches it.
  *
  * The rule this file enforces is that a suite run may not write into the real `src/data/`. It is an assertion, not
  * a warning: `beforeAll` counts the tree, `afterAll` counts it again, and any added copy, removed copy or changed
@@ -30,9 +29,9 @@ export type TreeCount = {
   /** Every file under the root, relative to the root, mapped to its byte size. */
   sizes: Map<string, number>;
   files: number;
-  /** Copies under a `history/` tier — the number AGENTS fact 5 pins at 78 (61 flat + 17 tiered). */
+  /** Every copy under a `history/` tier, flat and tiered layouts combined. */
   historyCopies: number;
-  /** Copies under 100 bytes, which is `T14`'s gate refusal range and the fingerprint of invented payload. */
+  /** Copies under 100 bytes - the tiny-snapshot gate's refusal range and the fingerprint of invented payload. */
   tinyCopies: number;
   emptyFiles: number;
   totalBytes: number;

@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /**
- * scripts/delete-s3-object.mjs - the repo's first bucket DELETE tool.
+ * scripts/delete-s3-object.mjs - the repo's bucket DELETE tool.
  *
- * It exists because card T15 was authorized to remove two named objects and the repo had no way to name one.
  * Everything about it is deliberately narrow:
  *
  * - One object per `--key`, and `--key` is required in front of `--apply`. There is no `--all`, no

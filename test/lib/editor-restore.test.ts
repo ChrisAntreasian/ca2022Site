@@ -7,7 +7,7 @@ import { MissingSnapshotError } from "#lib/dataStore.server";
 import type { DataStore, HistoryEntry } from "#lib/dataStore.server";
 
 /**
- * Card T5 — the restore seam.
+ * The restore seam.
  *
  * These run against a fake `DataStore` built out of `vi.fn()`s rather than against a bucket or a disk,
  * because the two things worth proving here are not payloads, they are *decisions and their order*: which
@@ -231,7 +231,7 @@ describe("the restore seam", () => {
         );
 
       expect(isHttpError(cause)).toBe(true);
-      // AGENTS.md fact 6: `e500` carries `status` and `body`, never a `message` property, so the assertion
+      // `e500` carries `status` and `body`, never a `message` property, so the assertion
       // reads `body.message` and `status` and never the one key that is not there.
       expect((cause as { status: number }).status).toBe(500);
       expect((cause as { body: { message: string } }).body.message).toContain(

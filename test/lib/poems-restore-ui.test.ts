@@ -10,7 +10,7 @@ import { fakeCookies } from "../routes/fakeCookies";
 import { loadResult } from "../routes/loadResult";
 
 /**
- * Card T6 — the poems editor's restore UI, tested from the page-server side out.
+ * The poems editor's restore UI, tested from the page-server side out.
  *
  * `test/lib/poems-restore.test.ts` proves what a restore *decides* and `test/lib/editor-restore.test.ts`
  * proves what the seam asks a store. What is left to prove is the page's own behaviour, and the things worth

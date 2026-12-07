@@ -1,11 +1,9 @@
 #!/usr/bin/env node
 /**
- * Card T13 — a read-only S3 inventory probe, so bucket counts are measured in one command instead of
- * remembered from a 2026-11-22 scratch run.
+ * A read-only S3 inventory probe, so bucket counts are measured in one command.
  *
- * `AGENTS.md` facts 3, 4 and 5 quote counts that were measured by hand months ago and are stale today.
- * This script exists so every later card, and the next handoff, can print the truth instead of quoting a
- * card. It is read-only **in code, not in comment**: the only S3 command this file may construct is
+ * Bucket counts go stale when they live in prose; this script prints the current truth on demand.
+ * It is read-only **in code, not in comment**: the only S3 command this file may construct is
  * `ListObjectsV2Command`, and it writes nothing to the filesystem. Sizes come from the LIST's own `Size`,
  * which is why not even a GET is needed. `test/lib/s3-inventory.test.ts` pins that rule by recording
  * every command a fake client is handed and failing if a write command is ever constructed.

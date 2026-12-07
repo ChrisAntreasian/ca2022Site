@@ -1,11 +1,9 @@
 /**
- * The CI gate ticket 001 puts in the suite.
+ * The CI gate for suites that measure local state.
  *
  * Four test files measure state a fresh checkout cannot hold: `.env`, `.env.local` and the git-ignored
- * `src/data/history/` + `src/data/draft/` trees (AGENTS fact 21: `git ls-tree -r HEAD -- src/data` carries 15 of
- * the 100 files that exist under `src/data` on a dev machine, and `.gitignore:8` `.env.*` keeps the env files
- * off every remote). That made CI's `Unit tests` job red on gates that are correct locally and impossible on a
- * runner.
+ * `src/data/history/` + `src/data/draft/` trees. On a bare CI runner those inputs do not exist, so gates that
+ * are correct locally would otherwise fail there.
  *
  * The mechanism: a test that measures local state carries `it.skipIf(!localStateAvailable(...))`, so its
  * assertions still run in full where the inputs exist and are visibly skipped where they do not. Nothing is

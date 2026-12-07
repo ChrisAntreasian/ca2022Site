@@ -27,7 +27,7 @@ import { fakeCookies } from "../routes/fakeCookies";
 import { loadResult } from "../routes/loadResult";
 
 /**
- * Card T9 — a save or a restore may not write over a draft the editor never saw.
+ * A save or a restore may not write over a draft the editor never saw.
  *
  * Two halves, and they are proved differently.
  *

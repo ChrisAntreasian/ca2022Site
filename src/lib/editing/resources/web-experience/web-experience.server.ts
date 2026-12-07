@@ -108,17 +108,10 @@ export const deleteWebExperienceEntry = async (
  * found in - `draft`, `live`, or the `legacy` copies the backfill uploads. The scope travels with the entry
  * because `readHistory` defaults to `draft`, and a legacy version asked for with the default scope is a miss.
  *
- * `web-experience` is the one entry-list key whose history is listed but not restorable today. Measured on
- * this laptop's own `src/data` - `scratch/fs-rollout-clickthrough.clickthrough.ts` for what is listed, and
- * `scratch/wx-decode-probe.clickthrough.ts` for why a listed copy will not read back: the store lists 25
- * versions for the key, 24 flat `src/data/history/web-experience/<timestamp>.json` copies plus one 65-byte
- * `history/draft/web-experience/333.json` a store test left behind, and this key's own file codec refuses all
- * 25. The refusal is the codec's, not the tier's. `webExperienceFileC` decodes every `page_details` entry of
- * the page response through `#lib/typing/page`, which requires a `poems` key inside each one, and none of the
- * 24 older copies carry one: they are refused at
- * `["data"]["data"][0]["attributes"]["page_details"]["data"][0]["attributes"]["poems"]`, a key the bundled
- * `src/data/web-experience.json` does carry. The `333.json` copy is refused one level higher, at `["data"]`,
- * because its `data` is a bare `[]` rather than a page response. Both refusals reach the editor as the route's
+ * `web-experience` is the one entry-list key whose history is listed but not restorable today: the key's own
+ * file codec refuses every listed version. `webExperienceFileC` decodes every `page_details` entry of the
+ * page response through `#lib/typing/page`, which requires a `poems` key inside each one, and the older
+ * copies do not carry it. The refusal is the codec's, not the tier's, and it reaches the editor as the route's
  * "that version could not be read" note. Listing a version is not a judgement that it can be read.
  */
 export const listWebExperienceEditorHistoryVersions = (limit?: number) =>

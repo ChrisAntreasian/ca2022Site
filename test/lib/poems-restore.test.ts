@@ -6,7 +6,7 @@ import {
 } from "#lib/editing/resources/poems/poems";
 
 /**
- * Card T5 — the poems rule behind `restoreEntry`'s `merge` argument.
+ * The poems rule behind `restoreEntry`'s `merge` argument.
  *
  * `restoreEntry` in the seam owns the ordering (a copy of the current draft, then a new draft). What it does
  * *not* own is what "restore poem 27" means for a poems file, and that is a poems question: which copy is
@@ -267,7 +267,7 @@ describe("restoring one poem out of a saved version", () => {
 
   it("finds a pre-t5 snapshot's poem when its id is stored as a JSON string", () => {
     // The flat layout, from before Strapi exported drafts, held ids as strings, and a `PoemsFile` lies about
-    // that at compile time (AGENTS.md fact 14). The editor already reads `"2"` as `2` through
+    // that at compile time. The editor already reads `"2"` as `2` through
     // `toPoemEditorValue`; a restore that compared the raw JSON would call a poem the version holds a miss -
     // and would put it back with a string id if it did match.
     const legacySnapshot: PoemsFile = {

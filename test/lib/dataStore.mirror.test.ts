@@ -131,10 +131,10 @@ const originalCwd = process.cwd();
 let sandbox = "";
 
 /**
- * Card `T20` step 3. This file is the other half of the pair reproducer, it `process.chdir`s so its `fsDataStore`
- * writes land in a temp directory, and the invented 38-byte copies AGENTS fact 20 records were made by exactly this
- * kind of store running under a chdir that a neighbouring file's restore landed in. The guard's counts are absolute
- * (`test/lib/support/dataTree.ts`), so no chdir in this file can move the guard off the real tree.
+ * This file `process.chdir`s so its `fsDataStore` writes land in a temp directory, which is exactly the kind
+ * of store that can leave copies behind in the real tree if a chdir or a restore lands wrong. The guard's
+ * counts are absolute (`test/lib/support/dataTree.ts`), so no chdir in this file can move the guard off the
+ * real tree.
  */
 guardDataTree("dataStore.mirror.test.ts");
 

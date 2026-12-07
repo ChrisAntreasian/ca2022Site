@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Card T9 - the two pieces of markup every draft-writing form needs.
+   * The two pieces of markup every draft-writing form needs.
    *
    * The hidden field names the draft this page was built from, and every action that writes the draft has to be
    * handed it back unchanged before it writes: `#lib/editing/core/draftGuard.server.ts` says what happens when

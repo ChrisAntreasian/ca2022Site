@@ -14,10 +14,9 @@ const execFileAsync = promisify(execFile);
 const source = readFileSync("scripts/delete-s3-object.mjs", "utf8");
 
 /**
- * Card T15 gave the repo its first bucket DELETE tool, so the safety of that tool is the behaviour this file
- * tests. It runs the script the way the card ran it - dry run, real env file - for the refusal checks, and
- * never reaches the real bucket: the only assertions that could delete something assert the *refusal* before
- * a request is issued.
+ * The safety of the bucket DELETE tool is the behaviour this file tests. It runs the script the way an
+ * operator would - dry run, real env file - for the refusal checks, and never reaches the real bucket: the
+ * only assertions that could delete something assert the *refusal* before a request is issued.
  */
 
 describe("delete-s3-object: the guard before the delete", () => {

@@ -15,7 +15,7 @@ describe("terms-of-service page server load", () => {
     vi.doMock(
       "#lib/editing/resources/terms-of-service/terms-of-service.server",
       () => ({
-        // The public route reads the public tier via readPublicTermsOfServiceFile (ticket 006):
+        // The public route reads the public tier via readPublicTermsOfServiceFile:
         // the mock factory must carry every export the page module imports.
         readPublicTermsOfServiceFile: vi.fn(async () => ({
           name: "terms-of-service",

@@ -31,9 +31,9 @@ import { fakeCookies } from "../routes/fakeCookies";
 import { loadResult } from "../routes/loadResult";
 
 /**
- * Card T8 — the three keys that have no entries, restored as whole records.
+ * The three keys that have no entries, restored as whole records.
  *
- * T7 rolled the per-entry rule out to the entry-list editors. `landing`, `layout` and `terms-of-service` are
+ * The entry-list editors carry the per-entry rule. `landing`, `layout` and `terms-of-service` are
  * the other shape: one record each, no entry ids in their editor values, nothing for a merge to single out.
  * They plug into the seam's other half - `restoreWholeRecord` - which reads a saved copy whole, files the copy
  * it is about to replace, and writes the whole record back as a new draft.

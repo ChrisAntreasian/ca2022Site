@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Card T4 — pull the bucket's draft, live and history back onto disk, dry run by default.
+ * Pull the bucket's draft, live and history back onto disk, dry run by default.
  *
  * T2 mirrors every bucket write into `src/data/`, which protects a laptop that is still working. It does
  * nothing for a disk that is gone: at that moment the only copy of the tree lives in a bucket nobody can

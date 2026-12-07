@@ -21,7 +21,7 @@ import {
 } from "../../scripts/s3-inventory.mjs";
 
 /**
- * Card T13 — the read-only inventory probe.
+ * The read-only inventory probe.
  *
  * Two things this file has to prove, and they are separate: (1) the classifier reads the bucket's real
  * layout out of a key list without guessing a tier, and (2) the probe cannot write. (2) is proven twice —
@@ -58,7 +58,7 @@ const fakeClient = (pages) => {
   };
 };
 
-/** The 2026-11-28 `dev-data/` root, as the dry runs measured it: 7 draft, 7 live, 3 history/draft. */
+/** A `dev-data/` root fixture shaped like the real one: 7 draft, 7 live, 3 history/draft. */
 const DEV_DATA_ROWS = [
   ...CONTENT_KEY_NAMES.map((name) => ({
     key: `dev-data/draft/${name}.json`,
@@ -366,7 +366,7 @@ describe("s3-inventory listing", () => {
 });
 
 describe("s3-inventory junk candidates", () => {
-  // Gated on local state (ticket 001): `src/data/history/` is git-ignored, so a fresh checkout - a CI runner -
+  // Gated on local state: `src/data/history/` is git-ignored, so a fresh checkout - a CI runner -
   // cannot hold the 78 local snapshots the disk-count test below measures. The test skips where the tree is
   // absent; every other test here works off fixed row fixtures and runs everywhere.
   const HAS_LOCAL_HISTORY_TREE = localStateAvailable("src/data/history");

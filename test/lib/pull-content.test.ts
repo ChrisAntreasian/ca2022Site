@@ -59,11 +59,12 @@ vi.mock("fs", () => {
 });
 
 /**
- * Card T4 — the bucket-to-disk half of `scripts/pull-content.mjs`.
+ * The bucket-to-disk half of `scripts/pull-content.mjs`.
  *
- * T2 mirrors every bucket write into `src/data/`. That protects a laptop that is still working, and does
- * nothing for a disk that is gone: the only copy of the tree then lives in a bucket nobody can open. This
- * script is the reverse of the seed, and the decision it has to get right is where a bucket key lands on
+ * The mirroring store copies every bucket write into `src/data/`, which protects a laptop that is still
+ * working and does nothing for a disk that is gone: the only copy of the tree then lives in a bucket
+ * nobody can open. This script is the reverse of the seed, and the decision it has to get right is where a
+ * bucket key lands on
  * disk — because the point of pulling is that the app's own local store can read what the pull wrote.
  *
  * `src/lib/dataStore.server.ts` keeps its records in `./src/data/draft/<name>.json`,

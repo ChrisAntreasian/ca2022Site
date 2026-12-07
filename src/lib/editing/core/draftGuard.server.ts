@@ -1,7 +1,7 @@
 import { getFormDataString } from "#lib/form-data";
 
 /**
- * Card T9 - the draft a form was built from, and the draft the store holds now.
+ * The draft a form was built from, and the draft the store holds now.
  *
  * Every editor page is built out of one draft file, and the page knows that file's own `timestamp`. It hands
  * that number to every form on the page in a hidden field named `draftVersion`, and every form that writes the
@@ -31,7 +31,7 @@ import { getFormDataString } from "#lib/form-data";
  * whether the key has a live tier to overwrite and whether live content comes from S3 at all - never which copy
  * the editor was looking at. What neither of them asks is the question this guard exists to ask, so an editor
  * deleting the last entry out of a copy of the draft somebody else has since saved over is refused by nothing,
- * and a release publishing a draft the editor was not shown is refused by nothing. That is a hole this card
+ * and a release publishing a draft the editor was not shown is refused by nothing. That is a hole this guard
  * does not close.
  */
 

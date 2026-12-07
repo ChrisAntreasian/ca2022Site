@@ -14,21 +14,18 @@ import {
 } from "../../scripts/upload-history.mjs";
 
 /**
- * Card T14 — the tiny-snapshot gate.
+ * The tiny-snapshot gate.
  *
- * `npm run upload:history --prefix=data` walks 78 local snapshots today and plans 67 of them (measured
- * 2026-11-29; card T14's own session recorded 75 walked and 64 planned, and AGENTS.md fact 11 accounts for the
- * 3-file difference as the three tiered draft snapshots card T15's applied pull wrote into
- * `src/data/history/draft/`: 64 + 3 = 67 and 75 + 3 = 78, arithmetic rather than drift), and 10 of them are 38-70 byte scratch artifacts no read
- * can open: six `{ name, data }` landing copies with no `timestamp` key at all, three poems copies whose
- * `data` is `{"a":1}`, and one web-experience copy whose `data` is a bare `[]`. The backfill must not be
- * able to put those in the root a public page reads without a person naming each one.
+ * The local snapshot tree holds a handful of 38-70 byte scratch artifacts no read can open: six `{ name, data }`
+ * landing copies with no `timestamp` key at all, three poems copies whose `data` is `{"a":1}`, and one
+ * web-experience copy whose `data` is a bare `[]`. The backfill must not be able to put those in the root a
+ * public page reads without a person naming each one.
  *
  * Size is the trigger, shape is the evidence, a person is the authority - so every assertion below is about
  * what the script reports and what a naming flag is allowed to promote. A fake tree does the work; the plan
  * function and the gate are both pure, so there is no filesystem walk and no AWS client here. `--apply` is
  * never run by this file: the applied-run behaviour is covered by `test/lib/upload-history.test.ts`, and this
- * card must not change what `--apply` does to the valid rows. The last test in this file is the exception to
+ * file must not change what `--apply` does to the valid rows. The last test in this file is the exception to
  * "a fake tree does the work": it runs the real dry run against the real local tree, and
  * `scripts/upload-history.mjs` does a bucket listing and existence checks (ListObjectsV2 at line 515,
  * GetObject at line 536) to work out which planned paths are already there. A dry run *writes* nothing and
@@ -253,7 +250,7 @@ describe("T14 tiny gate - a person is the authority", () => {
 });
 
 describe("T14 tiny gate - the summary line a human reads first", () => {
-  // Gated on local state (ticket 001): the dry-run test below execs `--env-file=.env.local` against the real
+  // Gated on local state: the dry-run test below execs `--env-file=.env.local` against the real
   // `src/data/history/` tree, and both are git-ignored - a fresh checkout (a CI runner) cannot hold either.
   // It runs in full wherever the inputs exist; everywhere else it skips visibly, with the helper's printed
   // reason. The pure-function tests above it are unaffected and run everywhere.
@@ -290,13 +287,10 @@ describe("T14 tiny gate - the summary line a human reads first", () => {
         { cwd: process.cwd(), encoding: "utf8" },
       );
 
-      // Re-measured 2026-11-29 against this machine's local tree and this bucket: 78 walked, 67 planned
-      // (legacy 60, draft 7), 11 refused - 10 of them the tiny copies - and 0 to upload, because card T15's
-      // applied backfill put all 67 of those paths in `data/` on 2026-11-29. The two numbers this replaces were
-      // 75 walked and 64 planned, and AGENTS.md fact 11 accounts for the difference in full: the three tiered
-      // draft snapshots the applied pull wrote into src/data/history/draft/, so 64 + 3 = 67 and 75 + 3 = 78
-      // rather than drift. The counts are pinned on purpose: if this file cannot count the plan, it cannot show
-      // that the gate removed 10 rows from it, and 10 is the whole reason the gate exists.
+      // The plan counts are pinned on purpose: if this file cannot count the plan, it cannot show that the
+      // gate removed 10 rows from it, and 10 is the whole reason the gate exists. The closing line is a
+      // measurement of the local tree plus this bucket, not a constant; if the tree or the bucket moves, the
+      // pinned counts move with it and this expectation is the place that notices.
       expect(out).toContain("Tiny gate: 10 local snapshot(s) are under 200 B");
       expect(out).toContain("Planned uploads (67):");
       expect(out).toContain("(10 of them tiny scratch copies), 78 walked");

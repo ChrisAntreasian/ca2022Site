@@ -53,13 +53,11 @@ export default [
     rules: { "@typescript-eslint/no-require-imports": "off" },
   },
 
-  // ---- .svelte files, added by card T17 -------------------------------------
-  // Until now `eslint .` reported nothing for a `.svelte` file: the config had no rule set that matched
-  // them, so 54 tracked components were silently unlinted. `eslint-plugin-svelte` 3.24.1 (dev-only, the user
-  // authorized it) supplies the parser and the rule set. Flat config order is the whole trick: the plugin's
-  // blocks are appended *after* the JS/TS blocks so its parser wins for `.svelte`, and `flat/prettier` is
-  // appended after `flat/recommended` so every formatting rule Prettier disagrees with is switched off
-  // rather than argued with. `prettier --check .` decides layout; eslint decides code.
+  // ---- .svelte files -----------------------------------------------------------
+  // `eslint-plugin-svelte` supplies the parser and the rule set for `.svelte` files. Flat config order is the
+  // whole trick: the plugin's blocks are appended *after* the JS/TS blocks so its parser wins for `.svelte`,
+  // and `flat/prettier` is appended after `flat/recommended` so every formatting rule Prettier disagrees with
+  // is switched off rather than argued with. `prettier --check .` decides layout; eslint decides code.
   ...svelte.configs["flat/recommended"],
   ...svelte.configs["flat/prettier"],
   {
@@ -75,48 +73,26 @@ export default [
     },
   },
 
-  // ---- card T17 debt ledger -------------------------------------------------
-  // `npx eslint .` measured 88 problems across 29 files the moment `.svelte` files started being linted.
-  // This card dealt with all 88: 13 fixed in source (3 `no-useless-mustaches`, 7 `no-unused-vars`, 3
-  // `no-explicit-any`), 2 left in place with an in-source `eslint-disable` naming why (the two write-only
-  // `$state` values in `src/lib/Article/Shell.svelte` and `src/lib/Fullscreen/index.svelte`), 5 kept visible
-  // as warnings through the file-scoped carve-outs below, and 68 switched off as the three repo-scale rules
-  // whose every site needs a source rewrite this card is not allowed to attempt. `npx eslint .` now reports
-  // 0 errors / 5 warnings. AGENTS.md fact 16 carries the same ledger with the counts.
+  // ---- repo-scale rule debts --------------------------------------------------
+  // Three rules whose every remaining site needs a source rewrite that deserves its own ticket, switched
+  // off deliberately. AGENTS.md's fact 16 carries the debt ledger.
   {
     rules: {
-      // 51 sites in 25 files, measured 2026-11-29. Every one is a site-absolute path ("/poems/edit/…") or a
-      // `goto()` on one; `src/lib/history.ts:26` is even a `.ts` file the rule reached. Turning to
+      // Every site is a site-absolute path ("/poems/edit/…") or a `goto()` on one. Converting to
       // `resolve()`/`$derived`-relative navigation is a repo-wide change to how the site routes and
-      // re-renders, which is a card of its own - not something a lint card smuggles in.
+      // re-renders.
       "svelte/no-navigation-without-resolve": "off",
-      // 10 sites, 6 of them the entry lists of the editor pages cards T11/T12/T16 are about to edit. A keyed
-      // `{#each}` changes which component state survives a reorder, and the editor lists have ids a snapshot
-      // restore can hand twice - a duplicate `key` is a render error, not a lint error. Fix it on a card that
-      // can test the reorder, not on one that only reads counts.
+      // Most sites are the entry lists of the editor pages. A keyed `{#each}` changes which component
+      // state survives a reorder, and the editor lists have ids a snapshot restore can hand twice - a
+      // duplicate `key` is a render error, not a lint error.
       "svelte/require-each-key": "off",
-      // 7 sites: `EditorShell.svelte:47` plus the six editor pages that render it. The rule wants
-      // `$state` + `$effect` replaced by writable `$derived`, which is a rewrite of the `isDirty` /
-      // `requestNavigation` seam AGENTS.md fact 9 and cards T11/T16 both name as finished work. Off by
-      // decision, not by omission.
+      // The rule wants `$state` + `$effect` replaced by writable `$derived`, which is a rewrite of the
+      // `isDirty` / `requestNavigation` seam in `EditorShell.svelte`. Off by decision, not by omission.
       "svelte/prefer-writable-derived": "off",
     },
   },
-  // Four per-file carve-outs used to sit here, one per rule, holding five warnings visible: 2 sites in
-  // `src/routes/+layout.svelte`, 1 in `src/lib/Article/Shell.svelte`, 1 in
-  // `src/lib/editing/HistoryDialog.svelte`, 1 in `src/routes/_modules/Header.svelte`. AGENTS.md fact 16 has
-  // the reasoning that made each one a carve-out. All five are now fixed in source (measured 2026-11-30):
-  // `npx eslint .` reports 0 errors and 0 warnings across the repo, and
-  // `npx svelte-check --tsconfig ./tsconfig.json` reports 0 errors and 0 warnings. A new violation of any of
-  // the four rules now behaves the way eslint-plugin-svelte configures it, with no file exempted.
-  //
-  // The `logo: any` one needed a type fix, not a component rewrite: `src/routes/+layout.server.ts` declared
-  // its own `LayoutFile` with `attributes.image: string`, while the editor resource
-  // `src/lib/editing/resources/layout/layout.ts` (`layoutFileC`) and the served JSON both hold the full Strapi
-  // media envelope `safeImageString()` consumes. That is why the props block said `any`.
-  //
-  // A measured gotcha for whoever types a route load next: `npx svelte-check` reads the generated proxy
-  // copies in `.svelte-kit/types/src/routes/proxy+*.ts`, and only `npm run dev`, `npm run build` or
-  // `npx svelte-kit sync` rewrite them. A stale copy made a correct `+layout.server.ts` type change look like
-  // a type error in `+layout.svelte` until `npx svelte-kit sync` ran. Run it after touching a load signature.
+  // Gotcha for whoever types a route load: `npx svelte-check` reads the generated proxy copies in
+  // `.svelte-kit/types/src/routes/proxy+*.ts`, and only `npm run dev`, `npm run build` or
+  // `npx svelte-kit sync` rewrite them. A stale copy makes a correct `+layout.server.ts` type change look
+  // like a type error in `+layout.svelte`. Run `npx svelte-kit sync` after touching a load signature.
 ];

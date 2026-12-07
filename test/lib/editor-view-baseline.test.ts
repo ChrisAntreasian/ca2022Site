@@ -8,76 +8,35 @@ import { loadResult } from "../routes/loadResult";
 import { guardDataTree } from "./support/dataTree";
 
 /**
- * Card T16 — a page view files a baseline version, and may not re-stamp the record it filed.
+ * A page view files a baseline version, and may not re-stamp the record it filed.
  *
- * What card T16 was written from (`AGENTS.md` fact 13, `.pi/prompts/ca-t16.md` Facts) is a two-part claim
- * about what opening an editor page does:
+ * Opening an editor page does two things, and only the first is a write:
  *
  * 1. `load` calls `read*File()` and then `ensure*BaselineSnapshot(file)`, so a view **writes a file** — a
  *    history copy carrying the draft's own stamp.
- * 2. That same view **re-stamps the draft record**, which is why the 409 guard had to assume a draft moves
- *    between two requests from one idle tab.
+ * 2. A view **cannot re-stamp the draft record**: `ensure*BaselineSnapshot` is a *copy* writer in both stores
+ *    (`fsDataStore.ensureBaselineSnapshot` copies the current draft to
+ *    `src/data/history/draft/<name>/<timestamp>.json` unless a copy of that stamp is already there, and
+ *    `createS3DataStore` does the same in objects), while `writeFile` is a separate operation: history first,
+ *    then the record.
  *
- * Part 1 is real, and this suite keeps it. Part 2 is what the suite turns out to refute: `ensure*BaselineSnapshot`
- * is a *copy* writer, in both stores.
+ * A stamp enters a record only through a write that changes it — `writeFile` serialises the incoming record
+ * under the stamp that record already carries (`file.timestamp`, with `Date.now()` as the fallback only when a
+ * record names no stamp at all), and `upsert*EditorValue` sets that stamp from the `Date` the seam is given.
  *
- * - `fsDataStore.ensureBaselineSnapshot` (`src/lib/dataStore.server.ts:222-252`) reads the current draft, parses its
- *   `timestamp`, and copies it to `src/data/history/draft/<name>/<timestamp>.json` unless a copy of that stamp is
- *   already there. `fsDataStore.writeFile` (`:201-220`) is a separate operation: history first, then the record.
- * - `createS3DataStore.ensureBaselineSnapshot` (`:614-640`) and its `writeFile` (`:604-612`) do the same thing in
- *   objects, with the same ordering and the same already-fileed check.
+ * This suite pins that distinction on two keys, one per shape: `terms-of-service` (whole-record) and `poems`
+ * (entry-list). Per key: one seeded draft at a pinned stamp, the route's REAL `load` run twice with no save
+ * posted, and the whole `src/data` tree read back as bytes each time — the stamp unchanged, the payload
+ * byte-identical, and the single history copy the first load filed (the second files nothing, because a copy
+ * under that stamp already exists) removed with the sandbox it was written in. Every path in `fsDataStore` is
+ * `./src/data/...` relative to the process cwd, so pointing the real store at a throwaway directory is a
+ * `chdir`; no file under the real `src/data/` is touched.
  *
- * Nothing either store does while a page is being *read* touches the draft record, so a view cannot re-stamp one.
- * A stamp enters a record only through a write that changes it — `writeFile` serialises the incoming record under
- * the stamp that record already carries (`file.timestamp`, with `Date.now()` as the fallback only when a record
- * names no stamp at all), and `upsert*EditorValue` sets that stamp from the `Date` the seam is given.
- *
- * The numbers the 2026-11-28 click-through attributed to a view are the numbers a write did: that run's poems draft
- * stamp `1795888556651` is the number the entry restore `303 ?restored=1795888556651&entry=1&scope=draft` produced.
- * A view files `1793775110415.json` — the stamp the draft already held. A save or a restore produces a new number,
- * and `docs/handoffs/PROGRESS.md` shows the whole cluster the probe ran in: terms draft stamp moved to
- * `1795888213702`, then `1795888559667`, and a restore read version `1795888559626`. Those are wall-clock numbers
- * from a run's own writes, and a view has no way to invent one.
- *
- * So the failing test this card asked for was written and came back green. It is not a card finding, and it is not a
- * fix: it is a pin on the distinction the card's `Design` half states and its own `Facts` half contradicts — filing
- * allowed, re-stamping reserved for writes that change the record. Remove the baseline filing from a store and every
- * "files the draft's own stamp" assertion here fails; make a view re-stamp and the byte-identity assertions fail.
- *
- * ### Measured, 2026-11-30 run, filesystem store, no bucket contact
- *
- * The sweep card T16 step 1 asks for reads seven editor routes, each with the same two calls in `load`:
- * `landing/edit/[...sid]:382-383`, `layout/edit:377-378`, `poems/edit/[...pid]:357-358`,
- * `terms-of-service/edit:373-374`, `the-quintuplapus/edit/[...aid]:361-362`,
- * `the-souljuicer/edit/[...aid]:355-356`, `web-experience/edit/[...wid]:381-382`. This suite runs two of them, one
- * per shape named in card T16's `Keys named: ...` list, because the seam they share is one seam:
- *
- * - **`terms-of-service`** — a whole-record key: one record, and a save that replaces the whole of it.
- * - **`poems`** — an entry-list key: a list of 18 poems (`meta.pagination.total` in the bundled payload), and a save
- *   or a restore that swaps one entry in it.
- *
- * Per key: one seeded draft at one pinned stamp, the route's REAL `load` run twice with no save posted, and the whole
- * `src/data` tree read back as bytes each time.
- *
- * | key | draft stamp before the loads | draft stamp after two loads | history copies the loads filed | history copies removed |
- * | --- | --- | --- | --- | --- |
- * | `terms-of-service` | `1793775110415` | `1793775110415` (unchanged) | 1: `history/draft/terms-of-service/1793775110415.json` | 1 |
- * | `poems` | `1793775110415` | `1793775110415` (unchanged) | 1: `history/draft/poems/1793775110415.json` | 1 |
- *
- * Two loads filed **1 copy between them, not 2**: the second load sees the copy the first filed already under that
- * stamp and files nothing, which is card T16's own `Design` half quoted back at it. The copies were removed by
- * deleting the sandbox they were written in — every path in `fsDataStore` is `./src/data/...` relative to the process
- * cwd, so pointing the real store at a throwaway directory is a `chdir`, and emptying that directory is the removal.
- * No file under the real `src/data/history/` was created, filed, renamed or deleted by this suite, and `git status`
- * after the run was empty.
- *
- * The control tests are what keep the byte-identity assertions from being a suite that asserts nothing can happen. A
- * real save through `saveTermsOfServiceEditorValue` / `savePoemEditorValue`, given a `Date` of
- * `1799999999999`, left the draft stamped `1799999999999` exactly, and filed a copy carrying the seeded stamp
- * `1793775110415.json` beside it. Views of that saved record filed nothing further and moved nothing.
- *
- * The last test in each `describe` re-runs the loads after a control test has already moved a stamp, so the suite is
- * the same answer twice rather than one tidy first-run measurement.
+ * The control tests keep the byte-identity assertions from being vacuous: a real save through
+ * `saveTermsOfServiceEditorValue` / `savePoemEditorValue`, given a fixed `Date`, leaves the draft stamped with
+ * that number and files a copy carrying the seeded stamp beside it; views of the saved record file nothing
+ * further. The last test in each `describe` re-runs the loads after a control test has already moved a stamp,
+ * so the suite is the same answer twice rather than one tidy first-run measurement.
  */
 
 /** The pinned stamp every seeded draft in this file carries. */

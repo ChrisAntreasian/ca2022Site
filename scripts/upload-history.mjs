@@ -21,8 +21,7 @@
  * existing-object check says so out loud.
  *
  * A dry run's closing line states the plan (`N would be uploaded, N already there, N refused, N walked`),
- * not a written count. Card T13 fixed it: this script used to end with `Dry run done. 0 to upload`, while
- * the 74 lines above it said `would be uploaded`, and a human reads the last line first.
+ * not a written count: the plan is the point, and the last line is what a human reads first.
  *
  * Usage:
  *   node --env-file=.env.local scripts/upload-history.mjs              # print the plan, write nothing
@@ -64,7 +63,7 @@ export const HISTORY_TIERS = ["draft", "live", "legacy"];
 export const DEFAULT_BACKFILL_PREFIX = "data";
 
 /**
- * Card T14 - the tiny-snapshot gate.
+ * The tiny-snapshot gate.
  *
  * Size is the trigger, shape is the evidence, a person is the authority. A local snapshot under this many
  * bytes is reported and not uploaded unless the run names it with `--tiny=<name>/<timestamp>` (repeatable) or

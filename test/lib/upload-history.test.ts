@@ -13,17 +13,17 @@ import {
 } from "../../scripts/upload-history.mjs";
 
 /**
- * Card T3 — the plan behind `scripts/upload-history.mjs`.
+ * The plan behind `scripts/upload-history.mjs`.
  *
- * `src/data/history/` holds 72 snapshots in two layouts at once: 61 in the legacy flat layout
- * (`<name>/<ts>.json`, written before this repo had tiers) and 11 in the tiered layout
- * (`<tier>/<name>/<ts>.json`, written by the current store). The bucket holds 7, all in one tier. So the
- * backfill has to read a tier out of each path, and a wrong decision is not a wrong row in a list — it is
- * a snapshot filed under a tier the restore screen then cannot find, or a legacy version silently
- * collapsed onto a draft copy the editor made years later.
+ * `src/data/history/` holds snapshots in two layouts at once: the legacy flat layout
+ * (`<name>/<ts>.json`, written before this repo had tiers) and the tiered layout
+ * (`<tier>/<name>/<ts>.json`, written by the current store). So the backfill has to read a tier out of
+ * each path, and a wrong decision is not a wrong row in a list — it is a snapshot filed under a tier the
+ * restore screen then cannot find, or a legacy version silently collapsed onto a draft copy the editor
+ * made years later.
  *
  * Everything below is asserted against the plan function alone: no filesystem walk, no AWS client, no
- * `--apply`. The misfeature this card targets is the tier decision.
+ * `--apply`. The thing under test is the tier decision.
  */
 
 type Snapshot = { path: string; size: number; body: string };
@@ -607,12 +607,11 @@ describe("how the script answers whether an object is already in the bucket", ()
 });
 
 /**
- * Card T13 — the closing line only, not the plan logic. The plan already printed 74 `would be uploaded`
- * rows while its last line printed `Dry run done. 0 to upload`, because that line interpolated the
- * _written_ count, which is always 0 when nothing is written. This is the one assertion the change needs.
+ * The closing line only, not the plan logic: the closing line must state the plan, not interpolate the
+ * _written_ count, which is always 0 when nothing is written.
  */
 describe("scripts/upload-history.mjs dry-run closing line", () => {
-  // Gated on local state (ticket 001): the test below execs the real dry run, which needs `--env-file=.env.local`
+  // Gated on local state: the test below execs the real dry run, which needs `--env-file=.env.local`
   // (git-ignored, `.gitignore:8`) and walks the git-ignored `src/data/history/` tree - neither exists in a fresh
   // checkout, so a CI runner cannot hold either. It runs in full wherever the inputs exist; everywhere else it
   // skips visibly, with the helper's printed reason. The plan-function tests above are unaffected.

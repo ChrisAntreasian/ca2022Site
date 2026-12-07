@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 
 import { localStateAvailable } from "./support/localState";
 
-// Gated on local files (ticket 001): `.env` and `.env.local` are git-ignored (`.gitignore:8` `.env.*`), so a
+// Gated on local files: `.env` and `.env.local` are git-ignored, so a
 // fresh checkout - a CI runner - cannot hold them. The two tests below measure them and skip where they are
 // absent; every other test here reads tracked files and runs everywhere.
 

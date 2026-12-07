@@ -28,10 +28,10 @@ import { fakeCookies } from "../routes/fakeCookies";
 import { loadResult } from "../routes/loadResult";
 
 /**
- * Card T7 — the poems restore rule, rolled out to the three entry-list editors that were left behind.
+ * The poems restore rule, rolled out to the three entry-list editors that were left behind.
  *
- * T5 built the seam (`restoreEntry`) and the poems rule that plugs into it; T6 built the poems screen around
- * them. What T7 adds is not a new rule. It is the same rule written three more times, once for each
+ * The seam (`restoreEntry`) and the poems rule that plugs into it were built first; what this file covers is
+ * not a new rule. It is the same rule written three more times, once for each
  * resource's own shape, because "restore this entry" is decided by what an entry *is* in that resource: a
  * rich link with its own logo and screenshots for `web-experience`, one art piece inside one category for
  * `the-quintuplapus`, one page in a paginated list for `the-souljuicer`.
