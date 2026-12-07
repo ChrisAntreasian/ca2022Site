@@ -10,7 +10,7 @@ import {
   DEFAULT_BACKFILL_PREFIX,
   historyObjectExists,
   historyUploadPlan,
-} from "../../scripts/upload-history.mjs";
+} from "../../scripts/s3/upload-history.mjs";
 
 type Snapshot = { path: string; size: number; body: string };
 
@@ -583,7 +583,7 @@ describe("how the script answers whether an object is already in the bucket", ()
   });
 });
 
-describe("scripts/upload-history.mjs dry-run closing line", () => {
+describe("scripts/s3/upload-history.mjs dry-run closing line", () => {
   // Gated on local state: the dry-run test below needs the git-ignored `.env.local` and the
   // `src/data/history/` tree; a fresh checkout skips it visibly.
   const HAS_LOCAL_BACKFILL_STATE = localStateAvailable(
@@ -600,7 +600,7 @@ describe("scripts/upload-history.mjs dry-run closing line", () => {
         process.execPath,
         [
           "--env-file=.env.local",
-          "scripts/upload-history.mjs",
+          "scripts/s3/upload-history.mjs",
           "--prefix=data",
         ],
         { cwd: process.cwd(), encoding: "utf8", env },

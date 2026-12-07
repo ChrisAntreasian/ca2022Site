@@ -125,7 +125,7 @@ export const deleteClosingLine = ({ deleted, refused, missing }) =>
   `Done: deleted ${deleted}, refused ${refused}, not-found ${missing}. A bucket delete has no undo in this repo: a content draft comes back only through seed-s3.mjs.`;
 
 const helpText = `
-Usage: node --env-file=.env.local scripts/delete-s3-object.mjs --prefix=<root> --key=<exact object key> [--key=...] [--apply]
+Usage: node --env-file=.env.local scripts/s3/delete-s3-object.mjs --prefix=<root> --key=<exact object key> [--key=...] [--apply]
 
   --prefix=<root>   Required. The root the named key must sit inside, for example --prefix=dev-data.
   --key=<key>       Required, repeatable. The full object key, for example dev-data/draft/poems.json.
@@ -251,7 +251,7 @@ export const main = async (args = process.argv.slice(2)) => {
 
   if (apply && deleted > 0)
     console.log(
-      `Re-measure with: node --env-file=.env.local scripts/s3-inventory.mjs --prefix=${root}`,
+      `Re-measure with: node --env-file=.env.local scripts/s3/s3-inventory.mjs --prefix=${root}`,
     );
 };
 

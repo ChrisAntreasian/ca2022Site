@@ -11,7 +11,7 @@ import {
   parseTinyFlags,
   snapshotShapeOf,
   tinyGateDecision,
-} from "../../scripts/upload-history.mjs";
+} from "../../scripts/s3/upload-history.mjs";
 
 type Snapshot = { path: string; size: number; body: string };
 
@@ -259,7 +259,7 @@ describe("T14 tiny gate - the summary line a human reads first", () => {
         process.execPath,
         [
           "--env-file=.env.local",
-          "scripts/upload-history.mjs",
+          "scripts/s3/upload-history.mjs",
           "--prefix=data",
         ],
         { cwd: process.cwd(), encoding: "utf8" },
