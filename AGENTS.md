@@ -11,7 +11,7 @@ below; `T18` written 2026-11-29 by `T17`'s closing session at the user's ask, an
 numbers it was written to replace are gone from this file**): `T11` guards a `?/delete` and a
 `?/release` out of a draft the editor never saw (the two draft-writing actions `T9`'s 409 does not decide), `T12`
 names the saved versions a restore cannot read before an editor is asked to pick one, `T13` adds a tracked read-only
-`scripts/s3-inventory.mjs` probe, `T14` gates unreadable tiny history snapshots out of the backfill plan, and `T15`
+`scripts/s3/s3-inventory.mjs` probe, `T14` gates unreadable tiny history snapshots out of the backfill plan, and `T15`
 runs the applied steps (`--apply`) only with the user's authorization quoted in its own invocation, and `T16` (ran 2026-11-30) turned out to be a card whose premise its own measurement refuted - no editor page view
 re-stamps anything, and fact 13 now says so with `test/lib/editor-view-baseline.test.ts` pinning it; no source file
 changed in that run, and fact 20 records what the same session broke and repaired in the gitignored data tree.
@@ -33,7 +33,7 @@ the closeout and still runs first** — its report outranks these cards' prose. 
 fact 3 says where that was measured), `data/` **81 objects / 3096.7 kB** (**60 of them `history/legacy/…`, written by
 `T15`'s applied backfill** - so "21 objects" and "no legacy tier" are gone), and the local snapshot tree at **78 files
 (61 flat + 17 tiered)**, `T15`'s applied pull having written three tiered copies on 2026-11-29 11:57 (fact 11 names
-them). Re-measure with `scripts/s3-inventory.mjs` before quoting any bucket number, and say which root each number
+them). Re-measure with `scripts/s3/s3-inventory.mjs` before quoting any bucket number, and say which root each number
 came from - a run with `CONTENT_S3_PREFIX` set (`.env.local` sets it to `dev-data`) measures one root and nothing else,
 so pass `--prefix=data` when you want production's numbers. Facts 13-16 below are the
 click-through's findings, added by `T10`. `T13`'s probe and
@@ -57,8 +57,8 @@ click-through's findings, added by `T10`. `T13`'s probe and
 3. `createS3DataStore` builds every key off one root: `DEFAULT_S3_PREFIX` is `data` (`data/draft/<name>.json`,
    `data/live/<name>.json`, `data/history/<scope>/<name>/<ts>.json`). `CONTENT_S3_PREFIX` (private env var,
    landed in `7698f07`) overrides that root for the app so a dev run can be pointed at `dev-data`; it must be
-   one lowercase path segment. `scripts/seed-s3.mjs` reads the same variable, so a seed cannot disagree with
-   the app, and `scripts/upload-history.mjs` (T3, `1923d8e`) reads it too - with `--prefix=<root>` as an
+   one lowercase path segment. `scripts/s3/seed-s3.mjs` reads the same variable, so a seed cannot disagree with
+   the app, and `scripts/s3/upload-history.mjs` (T3, `1923d8e`) reads it too - with `--prefix=<root>` as an
    override - so a backfill cannot quietly pick a root the app would not use. The bucket now holds two roots, both
    measured by `T18` on 2026-11-29 (fact 4 carries the probe's own output lines): `data/`, production's, is
    **81 objects / 3096.7 kB** - 7 draft, 7 live, 7 `history/draft`, **60 `history/legacy`** - and `dev-data/` is
@@ -69,22 +69,22 @@ click-through's findings, added by `T10`. `T13`'s probe and
    `history/live/` object, **neither root holds one object under 200 bytes**, and neither root holds a 74-byte
    `draft/poems.json` or a `history/draft/poems/400…` copy: `dev-data/draft/poems.json` is 30,193 B - the same size as
    `data/live/poems.json` - and `dev-data/history/draft/poems/400.json` is not in the bucket at all, measured with
-   `node --env-file=.env.local scripts/delete-s3-object.mjs --prefix=dev-data --key=dev-data/history/draft/poems/400.json`
+   `node --env-file=.env.local scripts/s3/delete-s3-object.mjs --prefix=dev-data --key=dev-data/history/draft/poems/400.json`
    (dry run, no `--apply`), which reports `NOT THERE … nothing under dev-data/ carries that key`. Fact 4's 2026-11-28
    sentence about "two 74-byte scratch" objects described **local** scratch - fact 5 lists 10 of them under
    `src/data/history/` - not bucket objects, and neither root reproduced it on 2026-11-29.
-4. Bucket `ca2022s3` inventory (read-only probe `scripts/s3-inventory.mjs`; `T18` ran it twice in one session on
+4. Bucket `ca2022s3` inventory (read-only probe `scripts/s3/s3-inventory.mjs`; `T18` ran it twice in one session on
    2026-11-29 and these are the script's own lines, not a re-quote):
-   - `node --env-file=.env.local scripts/s3-inventory.mjs` → `Root: dev-data/`, `17 objects, 471.7 kB total`, `draft: 7
+   - `node --env-file=.env.local scripts/s3/s3-inventory.mjs` → `Root: dev-data/`, `17 objects, 471.7 kB total`, `draft: 7
 objects, 233.7 kB`, `live: 7 objects, 233.7 kB`, `history/draft: 3 objects, 4.2 kB, stamps 1686461314503 ..
 1795887288700`; with `--tiny` it adds `junk candidates: reported, not touched (0 under 200 B)`.
-   - `node --env-file=.env.local scripts/s3-inventory.mjs --prefix=data` → `Root: data/`, **`81 objects, 3096.7 kB
+   - `node --env-file=.env.local scripts/s3/s3-inventory.mjs --prefix=data` → `Root: data/`, **`81 objects, 3096.7 kB
 total`**, `draft: 7 / 233.7 kB`, `live: 7 / 233.7 kB`, `history/draft: 7 / 233.7 kB`, **`history/legacy: 60
 objects, 2395.5 kB, stamps 1686461314503 .. 1793775110415`** - 61 bytes under `data/live/poems.json`'s size per
      legacy copy on average, and the reason fact 4 used to say "no legacy tier".
      `GetBucketVersioning` → `AccessDenied` with this key; LIST/GET/PUT work. Prefix listing works
      (`data/history/draft/poems/` returns exactly poems). Neither root holds a `history/live/…` object. Pull dry runs
-     (read-only, `scripts/pull-content.mjs`, measured 2026-11-29): against `data/` it reports `planned 0, skipped-existing
+     (read-only, `scripts/s3/pull-content.mjs`, measured 2026-11-29): against `data/` it reports `planned 0, skipped-existing
 81, skipped-bad 0, live-tier writes 0, bytes 0 B` - every row is already on disk because `T15`'s applied pull landed
      7 live + 60 legacy copies on 2026-11-29 11:57; against `dev-data/` (the root `.env.local` names) it reports `planned
 1, skipped-existing 16, skipped-bad 0, live-tier writes 0, bytes 676 B`. `data/`'s smallest object is 676 B and
@@ -99,7 +99,7 @@ objects, 2395.5 kB, stamps 1686461314503 .. 1793775110415`** - 61 bytes under `d
    gitignored and has never been tracked (fact 17), so `fsDataStore` is the only thing that reads the flat 61 and no
    bucket read can see them: the production bucket holds the tiered copies, `data/history/draft/…` 7 and
    `data/history/legacy/…` 60. The backfill dry run against `data/` (`node --env-file=.env.local
-scripts/upload-history.mjs --prefix=data`, run by `T18` on 2026-11-29, no `--apply`) reports `Local snapshots
+scripts/s3/upload-history.mjs --prefix=data`, run by `T18` on 2026-11-29, no `--apply`) reports `Local snapshots
 walked: 78`, `Tiny snapshots (10 under 200 B): 10 reported and not uploaded, 0 named and planned`, `Planned uploads
 (67)`, `Dry run done. 0 would be uploaded, 67 already there, 11 refused (10 of them tiny scratch copies), 78
 walked` - the 11th refusal being `src/data/history/about/1668876785081.json`, because `about` is not one of the
@@ -170,22 +170,22 @@ walked`. The tree moved on 2026-11-29 11:57 when `T15`'s live pull wrote three t
     64 + 3 = 67 and 75 + 3 = 78, arithmetic rather than drift, and the local tree is 78 files (61 flat + 17
     tiered), not the 75 fact 5 still quotes. The two pins were re-pinned to 67 and 78, and the arithmetic went
     into that test file's own comments first: the question asked of the user was which side to move - the
-    harness, or `scripts/pull-content.mjs`' tier mapping - and the answer was "please proceed to the next
+    harness, or `scripts/s3/pull-content.mjs`' tier mapping - and the answer was "please proceed to the next
     step", which is why the harness moved and the script did not. A card may not decide that on its own, and
-    `scripts/pull-content.mjs` remains untouched, and `T18` confirmed the pins on 2026-11-29 against the very dry run
+    `scripts/s3/pull-content.mjs` remains untouched, and `T18` confirmed the pins on 2026-11-29 against the very dry run
     that test execs: `Local snapshots walked: 78`, `Planned uploads (67)`, `… 11 refused (10 of them tiny scratch
 copies), 78 walked` still match, so nothing moved on either side and the confirmation is a confirmation. One more thing that test does not do silently: the dry run it
-    runs lists the bucket (`scripts/upload-history.mjs:515`) and GETs objects it plans to skip (`:536`), so AGENTS's
+    runs lists the bucket (`scripts/s3/upload-history.mjs:515`) and GETs objects it plans to skip (`:536`), so AGENTS's
     "the dry run prints counts only" means writes nothing, not touches nothing - worth knowing before a session
     calls a dry run a bucket-free act.
     Big files you must not fully read: `test/lib/dataStore.mirror.test.ts` (1,030), `src/lib/dataStore.server.ts` (821),
-    `test/lib/typing-page.test.ts` (934), `scripts/pull-content.mjs` (875),
+    `test/lib/typing-page.test.ts` (934), `scripts/s3/pull-content.mjs` (875),
     `test/lib/dataStore.s3.test.ts` (851), `test/lib/upload-history.test.ts` (605),
-    `test/lib/pull-content.test.ts` (571), `scripts/upload-history.mjs` (529),
+    `test/lib/pull-content.test.ts` (571), `scripts/s3/upload-history.mjs` (529),
     `test/lib/editor-restore.test.ts` (721), `docs/S3_JSON_DATA_STORE_PLAN.md` (~600). Editor
     `+page.svelte` files are 73-191 lines.
-12. **Both copy directions exist now, and they do not share one history layout.** `scripts/upload-history.mjs`
-    (disk → bucket) and `scripts/pull-content.mjs` (bucket → disk, `42158cf`, npm `pull:s3`) are both
+12. **Both copy directions exist now, and they do not share one history layout.** `scripts/s3/upload-history.mjs`
+    (disk → bucket) and `scripts/s3/pull-content.mjs` (bucket → disk, `42158cf`, npm `pull:s3`) are both
     dry-run-by-default, write only with `--apply`, and take `--prefix=<root>` to override `CONTENT_S3_PREFIX`.
     The pull deliberately does **not** map the legacy tier 1:1: a bucket `history/legacy/<name>/<ts>.json`
     lands in the **flat** `src/data/history/<name>/<ts>.json`, because `fsDataStore` names its own legacy tier
@@ -429,7 +429,7 @@ AGENTS.md` answers that the only commit ever to write that string into this file
       ignored if that is the current convention"), so un-ignoring them needs its own quoted authorization. **The
       consequence is the fact: git history on this branch is the only durable record the bucket runs have, and one of
       those messages is false in exactly the way (a) describes.** Any session that quotes a bucket number out of a
-      commit message instead of out of `scripts/s3-inventory.mjs` is repeating `T15`'s mistake.
+      commit message instead of out of `scripts/s3/s3-inventory.mjs` is repeating `T15`'s mistake.
       (c) The other half of the same question, executed 2026-11-30 after being measured on the user's concern
       ("i see we are tracking .pi hidden directory in git, i feel like we should not be doing that", and on 2026-11-30
       "gitignore the .pi file and prompt cards and remove the directory from remote"). What was tracked, and what is
@@ -773,7 +773,7 @@ here, **85** are git-ignored (`.gitignore:16` `src/data/history/`, `:19` `src/da
 `.env.example`; `.env` (470 B) and `.env.local` (360 B) exist only where the app has been run, `.env.local` under
 `.gitignore:8` `.env.*`, and `node --env-file=<absent> -e 0` answers `<file>: not found` (measured on this laptop).
 `test/lib/upload-history.test.ts:617` and `test/lib/upload-history-tiny.test.ts:270` are each an
-`execFileSync(process.execPath, ["--env-file=.env.local", "scripts/upload-history.mjs", "--prefix=data"], ...)`;
+`execFileSync(process.execPath, ["--env-file=.env.local", "scripts/s3/upload-history.mjs", "--prefix=data"], ...)`;
 `test/lib/s3-inventory.test.ts:388-392` counts sub-200-byte copies under `src/data/history` "as measured on disk";
 `test/lib/editor-dev-prod-split.test.ts:26` is the `readFileSync` inside `parseEnvFile`, called on `.env.local` at
 `:43` and on `.env` at `:55`. Eight test files name `src/data/history` or `src/data/draft` (`content-tiers`,
@@ -810,7 +810,7 @@ the material a runner needs, or they name what they are gated on and stop counti
   0 with 81 skipped-existing and 0 skipped-bad, the dry run against `dev-data/` plans 1 with 16 skipped-existing
   and 676 B, and the 60 `data/history/legacy/…` objects matching the flat local tree is what that remap buys -
   the alternative, a 1:1 copy, would park every one of them behind a local content key called `legacy` no read
-  opens. `scripts/pull-content.mjs` was not touched by this session either.
+  opens. `scripts/s3/pull-content.mjs` was not touched by this session either.
 - **The first Playwright spec is the editor gate, not a page smoke test** (card `T19`, authored 2026-11-30): the
   jsdom/happy-dom suites already prove what a browser would be asked to prove about content rendering, and the one
   thing no unit suite reaches is the `editor_session` cookie chain - `/_editor/unlock` posting `editKey`,

@@ -220,7 +220,7 @@ export const dryRunClosingLine = ({
 
 const HISTORY_ROOT = "src/data/history";
 export const TIMESTAMP_RX = /^[1-9]\d*$/u;
-// Exported so `scripts/pull-content.mjs` reuses the same rules instead of writing its own.
+// Exported so `scripts/s3/pull-content.mjs` reuses the same rules instead of writing its own.
 export const PREFIX_RX = /^[a-z0-9][a-z0-9-]*$/u;
 
 const historyRelativePath = (localPath) => {
@@ -497,7 +497,7 @@ const main = async () => {
         "  --tiny=all                    plan every tiny snapshot, printing each one's bytes and shape first",
         "",
         "  npm run upload:history                 # dry run against the root .env.local configures",
-        "  node --env-file=.env.local scripts/upload-history.mjs --prefix=data --apply",
+        "  node --env-file=.env.local scripts/s3/upload-history.mjs --prefix=data --apply",
         "                                       # the production root, deliberately",
       ].join("\n"),
     );

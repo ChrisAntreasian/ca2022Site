@@ -7,7 +7,7 @@ import {
   pullLayoutPlan,
   pullSummary,
   pullWriteDecision,
-} from "../../scripts/pull-content.mjs";
+} from "../../scripts/s3/pull-content.mjs";
 
 // A fake `fs` holding the tree a pull would write, so `fsDataStore` — the store the app uses when
 // CONTENT_LIVE_SOURCE is unset — can be run over that tree unchanged. Nothing in this file mocks the

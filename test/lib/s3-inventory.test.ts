@@ -18,11 +18,12 @@ import {
   listRoot,
   main,
   shapeOfKey,
-} from "../../scripts/s3-inventory.mjs";
+} from "../../scripts/s3/s3-inventory.mjs";
 
 const INVENTORY_SCRIPT = path.join(
   process.cwd(),
   "scripts",
+  "s3",
   "s3-inventory.mjs",
 );
 

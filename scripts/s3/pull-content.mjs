@@ -467,7 +467,7 @@ const optionalEnv = (name) => {
   return value ? value : null;
 };
 
-/** Same shape as `scripts/upload-history.mjs`: a script reports what is missing rather than guessing. */
+/** Same shape as `scripts/s3/upload-history.mjs`: a script reports what is missing rather than guessing. */
 const requireEnv = (name, why) => {
   if (optionalEnv(name)) return optionalEnv(name);
 
@@ -511,7 +511,7 @@ const validatePrefix = (raw) => {
 
   if (typeof prefix !== "string" || !PREFIX_RX.test(prefix)) {
     throw new Error(
-      `Cannot pull content under prefix ${JSON.stringify(prefix)}: a prefix must be one lowercase path segment (the same rule scripts/upload-history.mjs validates, because it is the root the app's store reads from).`,
+      `Cannot pull content under prefix ${JSON.stringify(prefix)}: a prefix must be one lowercase path segment (the same rule scripts/s3/upload-history.mjs validates, because it is the root the app's store reads from).`,
     );
   }
 
@@ -779,7 +779,7 @@ const main = async (argv) => {
     );
   } else {
     console.log(
-      `  Nothing written. To write these files: node --env-file=.env.local scripts/pull-content.mjs --apply${overwrite ? "" : "   (add --overwrite to replace files that already exist locally)"}`,
+      `  Nothing written. To write these files: node --env-file=.env.local scripts/s3/pull-content.mjs --apply${overwrite ? "" : "   (add --overwrite to replace files that already exist locally)"}`,
     );
   }
 

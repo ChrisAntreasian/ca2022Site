@@ -8,10 +8,10 @@ import {
   deleteClosingLine,
   deleteKeyDecision,
   parseDeleteArgs,
-} from "../../scripts/delete-s3-object.mjs";
+} from "../../scripts/s3/delete-s3-object.mjs";
 
 const execFileAsync = promisify(execFile);
-const source = readFileSync("scripts/delete-s3-object.mjs", "utf8");
+const source = readFileSync("scripts/s3/delete-s3-object.mjs", "utf8");
 
 describe("delete-s3-object: the guard before the delete", () => {
   it("refuses a key that lives outside the root it was named under", () => {
@@ -79,7 +79,7 @@ describe("delete-s3-object: the guard before the delete", () => {
   it("dies before a delete when no key was named, and without credentials when --apply was named", async () => {
     const noKey = await execFileAsync(
       process.execPath,
-      ["scripts/delete-s3-object.mjs", "--prefix=dev-data"],
+      ["scripts/s3/delete-s3-object.mjs", "--prefix=dev-data"],
       { env: { ...process.env, AWS_ACCESS_KEY_ID: "", AWS_ACCESS_SECRET: "" } },
     ).then(
       () => ({ code: 0, stderr: "" }),
@@ -92,7 +92,7 @@ describe("delete-s3-object: the guard before the delete", () => {
     const applyWithoutCreds = await execFileAsync(
       process.execPath,
       [
-        "scripts/delete-s3-object.mjs",
+        "scripts/s3/delete-s3-object.mjs",
         "--prefix=dev-data",
         "--key=dev-data/draft/poems.json",
         "--apply",
