@@ -4,6 +4,7 @@
 
   import { fade } from "svelte/transition";
   import { safeImageString } from "#lib/image";
+  import { headlineForPathname } from "#lib/headline";
   import { captureBehavior } from "#lib/analytics";
   import { noScroll } from "#lib/body";
 
@@ -29,18 +30,7 @@
 
   let toggleMenuActive = $state(false);
 
-  const headlinesDict = {
-    "/": "",
-    "/the-quintuplapus": ": The Quintuplapus",
-    "/poems": ": Poetry",
-    "/web-experience": ": Web",
-  } as const;
-
-  let headlineBit = $derived(
-    !(page.url.pathname in headlinesDict)
-      ? ""
-      : `${headlinesDict[page.url.pathname as keyof typeof headlinesDict]}`,
-  );
+  let headlineBit = $derived(headlineForPathname(page.url.pathname));
 
   const resetMenu = () => {
     toggleMenuActive = false;
