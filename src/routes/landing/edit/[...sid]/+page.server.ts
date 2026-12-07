@@ -29,7 +29,6 @@ import {
   type RestoreLandingRecordParams,
 } from "#lib/editing/resources/landing/landing.server";
 
-import type { SnapshotScope } from "#lib/dataStore.server";
 import { getFormDataString } from "#lib/form-data";
 import {
   draftConflictMessage,
@@ -37,69 +36,23 @@ import {
   refuseIfDraftChanged,
 } from "#lib/editing/core/draftGuard.server";
 
+import {
+  formatVersionLabel,
+  MAX_RESTORE_VERSIONS,
+  parsePositiveInteger,
+  parseRestoreScope,
+  RESTORE_NAME_NOTE,
+  RESTORE_READ_NOTE,
+  tierLabel,
+} from "#lib/editing/core/restoreFormat";
+import type { SnapshotScope } from "#lib/dataStore.server";
 import type { Actions, PageServerLoad } from "./$types";
-
-const MAX_RESTORE_VERSIONS = 5;
-
-const TIER_LABELS: Record<SnapshotScope, string> = {
-  draft: "(draft)",
-  live: "(published version)",
-  legacy: "(pre-S3 copy)",
-};
-
-/** A version is named by a whole number of milliseconds - the same rule the stores name snapshot files by. */
-const POSITIVE_INTEGER_RX = /^[1-9][0-9]*$/;
-
-const MONTH_NAMES = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-] as const;
-
-const parsePositiveInteger = (raw: string | null): number | null => {
-  if (raw === null || !POSITIVE_INTEGER_RX.test(raw)) return null;
-
-  const value = Number(raw);
-
-  return Number.isSafeInteger(value) ? value : null;
-};
-
-const parseRestoreScope = (raw: string | null): SnapshotScope | null => {
-  if (raw === "draft" || raw === "live" || raw === "legacy") return raw;
-
-  return null;
-};
-
-const formatVersionLabel = (timestamp: number): string => {
-  const stamp = new Date(timestamp);
-
-  return `${stamp.getUTCDate()} ${MONTH_NAMES[stamp.getUTCMonth()]} ${stamp.getUTCFullYear()} at ${String(
-    stamp.getUTCHours(),
-  ).padStart(2, "0")}:${String(stamp.getUTCMinutes()).padStart(2, "0")}`;
-};
-
-const tierLabel = (scope: SnapshotScope) => TIER_LABELS[scope];
 
 const sectionsIn = (file: LandingFile) => toLandingEditorValue(file).sections;
 
 /** The words a refusal is said in, whichever of the ways it failed. */
 const RESTORE_REFUSAL_MESSAGE =
   "Nothing was restored: that version of the home page could not be read. Your current home page draft is unchanged.";
-
-const RESTORE_READ_NOTE =
-  "That version could not be read. Pick a version from the list below - nothing has been written to your draft.";
-
-const RESTORE_NAME_NOTE =
-  "A version to restore must be named by a timestamp and one of draft, live or legacy. Pick a version from the list below.";
 
 type RestoreVersionItem = {
   timestamp: number;
