@@ -42,6 +42,16 @@ describe("landing edit page server", () => {
     },
   });
 
+  // The real module throws this for a section id the draft does not hold; the route catches it and
+  // fails 404. The mock must export the same class the route imports, or the instanceof check has
+  // nothing to compare against.
+  class LandingSectionNotFoundError extends Error {
+    constructor(sectionId: number) {
+      super(`The landing draft holds no section with id ${sectionId}.`);
+      this.name = "LandingSectionNotFoundError";
+    }
+  }
+
   const mockServer = (overrides = {}) => {
     vi.doMock("#lib/editing/core/session.server", () => ({
       requireEditorAccess: vi.fn(),
@@ -52,6 +62,7 @@ describe("landing edit page server", () => {
       ensureLandingBaselineSnapshot: vi.fn(),
       readLandingFile: vi.fn(async () => landingFile()),
       saveLandingSectionEditorValue: vi.fn(),
+      LandingSectionNotFoundError,
       ...overrides,
     }));
   };
@@ -149,6 +160,48 @@ describe("landing edit page server", () => {
       description: "Read my poems.",
       link: "/poems",
     });
+  });
+
+  // M3 regression: a save POST carrying a section id the draft does not hold must not report
+  // success. Against the pre-fix code the save "succeeded" untouched and the route redirected to
+  // ?saved=1; this asserts the 404 instead.
+  it("fails 404 when the section id is not in the draft, without claiming a save", async () => {
+    vi.doMock("@sveltejs/kit", async () => {
+      const actual =
+        await vi.importActual<typeof import("@sveltejs/kit")>("@sveltejs/kit");
+      return {
+        ...actual,
+        redirect: (status: number, location: string) => {
+          throw { status, location };
+        },
+      };
+    });
+
+    mockServer({
+      saveLandingSectionEditorValue: vi.fn(async () => {
+        throw new LandingSectionNotFoundError(99);
+      }),
+    });
+
+    const { actions } =
+      await import("../../src/routes/landing/edit/[...sid]/+page.server");
+    const formData = new FormData();
+    formData.set("id", "99");
+    formData.set("title", "Ghost");
+    formData.set("description", "");
+    formData.set("draftVersion", "1");
+
+    const result = await actions.save({
+      cookies: fakeCookies(),
+      request: { formData: async () => formData },
+    } as never);
+
+    expect(result).toMatchObject({
+      status: 404,
+      data: { action: "save" },
+    });
+    // No "Section saved" redirect under any circumstance.
+    expect((result as { location?: string }).location).toBeUndefined();
   });
 
   it("returns validation message when the section title is missing", async () => {

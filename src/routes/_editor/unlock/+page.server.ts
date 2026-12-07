@@ -23,7 +23,7 @@ export const load: PageServerLoad = async ({ cookies }) => {
 };
 
 export const actions: Actions = {
-  unlock: async ({ cookies, request }) => {
+  unlock: async ({ cookies, request, url }) => {
     if (!isEditorEnabled()) {
       return fail(403, { message: "The editor is not available." });
     }
@@ -39,7 +39,7 @@ export const actions: Actions = {
     cookies.set(
       editorSessionCookieName,
       createEditorSession(),
-      editorSessionCookieOptions,
+      editorSessionCookieOptions(url),
     );
 
     const redirectTo = data.get("redirectTo");

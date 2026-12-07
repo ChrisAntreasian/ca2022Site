@@ -189,8 +189,16 @@ export const fsDataStore: DataStore = {
           `${liveJson.trimEnd()}\n`,
         );
       }
-    } catch {
-      // No previous live copy.
+    } catch (err) {
+      const code = (err as { code?: string }).code;
+
+      // No previous live copy is the one failure that is not a failure: nothing has ever been
+      // released, so there is nothing to snapshot. Any other error - an unreadable live file, a
+      // history copy that would not write - must fail the release: overwriting the live copy on
+      // top of it would leave no undoable copy of the version being replaced.
+      if (code !== "ENOENT" && code !== "ENOTDIR") {
+        throw err;
+      }
     }
 
     await fs.promises.mkdir(path.posix.dirname(dataFilePath(name, "live")), {
@@ -445,9 +453,11 @@ export const createS3DataStore = (
       } catch (err) {
         const fallback = fallbacks[name];
 
-        // Only a live read may degrade to the bundled copy, and only on a genuine miss: a failing draft read
-        // must stay a failure, or an editor would see a stale payload and save it over the current one.
-        if (scope === "live" && fallback !== undefined) {
+        // Only a live read may degrade to the bundled copy, and only on a genuine miss
+        // (`isMissingKey`): a failing draft read must stay a failure, or an editor would see a
+        // stale payload and save it over the current one - and an outage, a denial or a wrong-shape
+        // body is not a miss, so it surfaces instead of silently answering "bundled".
+        if (isMissingKey(err) && scope === "live" && fallback !== undefined) {
           console.error(
             `[dataStore] live read failed for ${name}, using bundled fallback:`,
             err,
@@ -518,8 +528,14 @@ export const createS3DataStore = (
             `${liveJson.trimEnd()}\n`,
           );
         }
-      } catch {
-        // No previous live version to retire.
+      } catch (err) {
+        // Only a genuine miss (no object at the key) means "no previous live version to retire".
+        // Anything else - a network failure, AccessDenied, a body that would not parse, a history
+        // copy that would not write - must fail the release: writing the new live copy on top of
+        // an unreadable old one would leave two "current" live objects and report success.
+        if (!isMissingKey(err)) {
+          throw err;
+        }
       }
 
       await put(keyFor(name, "live"), `${draftJson.trimEnd()}\n`);

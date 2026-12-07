@@ -209,21 +209,60 @@ describe("editor session server", () => {
   it("marks the session cookie httpOnly and path-scoped to the whole site", async () => {
     const { editorSessionCookieOptions, editorSessionDeleteOptions } =
       await loadModule();
+    const url = new URL("http://localhost:5173/_editor/unlock");
 
-    expect(editorSessionCookieOptions.httpOnly).toBe(true);
-    expect(editorSessionCookieOptions.sameSite).toBe("lax");
-    expect(editorSessionCookieOptions.path).toBe("/");
-    expect(editorSessionCookieOptions.maxAge).toBeGreaterThan(0);
+    expect(editorSessionCookieOptions(url).httpOnly).toBe(true);
+    expect(editorSessionCookieOptions(url).sameSite).toBe("lax");
+    expect(editorSessionCookieOptions(url).path).toBe("/");
+    expect(editorSessionCookieOptions(url).maxAge).toBeGreaterThan(0);
     // Deleting must use the same attributes, or the browser keeps a copy it cannot overwrite.
-    expect(editorSessionDeleteOptions.httpOnly).toBe(true);
-    expect(editorSessionDeleteOptions.path).toBe("/");
+    expect(editorSessionDeleteOptions(url).httpOnly).toBe(true);
+    expect(editorSessionDeleteOptions(url).path).toBe("/");
   });
 
   it("leaves the session cookie unsecured on a local http origin so an unlock can survive", async () => {
     const { editorSessionCookieOptions, editorSessionDeleteOptions } =
       await loadModule();
 
-    expect(editorSessionCookieOptions.secure).toBe(false);
-    expect(editorSessionDeleteOptions.secure).toBe(false);
+    for (const href of [
+      "http://localhost:5173/_editor/unlock",
+      "http://127.0.0.1:4173/_editor/unlock",
+    ]) {
+      const url = new URL(href);
+      expect(editorSessionCookieOptions(url).secure, href).toBe(false);
+      expect(editorSessionDeleteOptions(url).secure, href).toBe(false);
+    }
+  });
+
+  // M4 regression: the pre-fix code derived `secure` from `new URL(import.meta.url)` once at module
+  // load - the module's own URL, `file://` in a built app - so the localhost exception could never
+  // fire on a preview run and the cookie got `Secure` there. The options are now derived per
+  // request from the request's own URL.
+  it("derives secure from the request URL, not from the module's URL", async () => {
+    vi.stubEnv("DEV", false);
+    try {
+      const { editorSessionCookieOptions, editorSessionDeleteOptions } =
+        await loadModule();
+
+      const httpsUrl = new URL("https://ca2022.example.com/_editor/unlock");
+      const plainHttpElsewhere = new URL(
+        "http://ca2022.example.com/_editor/unlock",
+      );
+      const localHttp = new URL("http://localhost:4173/_editor/unlock");
+
+      expect(editorSessionCookieOptions(httpsUrl).secure).toBe(true);
+      expect(editorSessionDeleteOptions(httpsUrl).secure).toBe(true);
+      expect(editorSessionCookieOptions(plainHttpElsewhere).secure).toBe(true);
+      expect(editorSessionCookieOptions(localHttp).secure).toBe(false);
+
+      // The set and delete pairs stay attribute-identical apart from maxAge, per request.
+      for (const url of [httpsUrl, plainHttpElsewhere, localHttp]) {
+        const set = editorSessionCookieOptions(url);
+        const del = editorSessionDeleteOptions(url);
+        expect({ ...del, maxAge: set.maxAge }).toEqual(set);
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

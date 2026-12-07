@@ -50,16 +50,26 @@ const runUnlock = async (editKey: string | null, cookies = fakeCookies()) => {
   let outcome: unknown;
 
   try {
-    outcome = await unlock({
-      cookies,
-      request: requestWithEditKey(editKey).request,
-    } as never);
+    outcome = await unlock(
+      unlockEvent(cookies, requestWithEditKey(editKey).request) as never,
+    );
   } catch (thrown) {
     outcome = thrown;
   }
 
   return { outcome, cookies, sessionMod };
 };
+
+const unlockEvent = (
+  cookies: ReturnType<typeof fakeCookies>,
+  request: unknown,
+) => ({
+  cookies,
+  request,
+  // The action derives the cookie's `secure` attribute from the request URL, so every event
+  // carries one - a dev-mode localhost URL, the shape the real dev server produces.
+  url: new URL("http://localhost:5173/_editor/unlock"),
+});
 
 const asRedirect = (thrown: unknown) => {
   const redirectError = thrown as { status?: number; location?: string };
@@ -85,10 +95,7 @@ const runUnlockWithRedirect = async (redirectTo: string | null) => {
   }
 
   try {
-    await unlock({
-      cookies,
-      request: { formData: async () => form },
-    } as never);
+    await unlock(unlockEvent(cookies, { formData: async () => form }) as never);
   } catch (thrown) {
     return { outcome: asRedirect(thrown), cookies };
   }
