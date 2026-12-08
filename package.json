@@ -10,6 +10,7 @@
     "seed:s3": "node --env-file=.env.local scripts/s3/seed-s3.mjs",
     "upload:history": "node --env-file=.env.local scripts/s3/upload-history.mjs",
     "pull:s3": "node --env-file=.env.local scripts/s3/pull-content.mjs",
+    "promote:s3": "node --env-file=.env.local scripts/s3/promote-content.mjs",
     "inventory:s3": "node scripts/s3/s3-inventory.mjs",
     "test": "vitest run",
     "test:unit": "vitest run",
