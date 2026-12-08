@@ -3,7 +3,7 @@
 
   import { noScroll } from "#lib/body";
   import fullscreenIcon from "./fullscreen.svg";
-  import { fromRem, rem, toRem } from "#lib/spacing";
+  import { fromRem, toRem } from "#lib/spacing";
   import { captureDetails, captureBehavior } from "#lib/analytics";
   import Arrow from "#lib/arrow/Arrow.svelte";
   import { onMount } from "svelte";
@@ -41,15 +41,10 @@
 
   let displayBg = $state(false);
   let displayImg = $state(false);
-  /* eslint-disable-next-line @typescript-eslint/no-unused-vars -- assigned in the measurement handler below
-  and read nowhere in this component. Deleting that write is the fullscreen component's call, not a lint card's. */
-  let imageHeight;
   let windowWidth = $state(0);
 
   const transitionConfig = { duration: 400 };
   const mkCaptureDetails = captureDetails((() => ({ id: id, name: title }))());
-
-  let hmw = $state({ h: "auto", mw: "auto" });
 
   const wrapperWidth = fromRem(75);
 
@@ -57,24 +52,11 @@
     (windowWidth <= wrapperWidth ? windowWidth : wrapperWidth) - fromRem(4),
   );
 
-  onMount(async () => {
-    const i = new Image();
-    i.src = img;
-    const dfn = (i.onload = () => ({ h: i.height, w: i.width }));
-    const d = dfn();
-    hmw = { h: `${(window.innerHeight - 2 * rem) / rem}rem`, mw: "auto" };
-
-    if (d.w >= d.h) {
-      hmw = {
-        h: "auto",
-        mw: `${toRem((windowWidth <= wrapperWidth ? windowWidth : wrapperWidth) - fromRem(4))}rem`,
-      };
-    }
+  onMount(() => {
     onOpen(id);
   });
 
   const open = () => {
-    imageHeight = (window.innerHeight - 2 * rem) / rem;
     displayBg = displayImg = true;
     onOpen(id);
     captureBehavior(`${analyticsKey} click open fullscreen`, mkCaptureDetails);
@@ -151,20 +133,9 @@
         x
       </button>
     </div>
-    <img
-      src={`${img}`}
-      alt={altText}
-      class="fs"
-      style={`
-        --height: ${hmw.h};
-        --max-width: ${hmw.mw};
-      `}
-    />
+    <img src={`${img}`} alt={altText} class="fs" />
     {#if needsLast || needsNext}
-      <div
-        class="page-control modal-control-wrap"
-        style={`--width: ${toRem(maxOverlayWidth) - 2}rem`}
-      >
+      <div class="page-control">
         <button
           class:disabled={!needsNext}
           class="pagination-link last btn-bg"
@@ -217,8 +188,13 @@
   }
 
   img.fs {
-    height: var(--height);
-    max-width: var(--max-width);
+    /* Fill the available area along the longest edge: a wide image is bounded by the viewport
+       width, a tall one by the viewport height. The vertical headroom keeps the pagination row
+       (1.5rem gap + 3rem buttons) clear of the image's bottom edge. Replaces the old JS
+       measurement, which capped landscape images at the 75rem content column and ignored
+       viewports wider than that. */
+    max-width: calc(100vw - 4rem);
+    max-height: calc(100vh - 8rem);
   }
   .btn.open {
     position: absolute;
@@ -241,10 +217,16 @@
   .wrap {
     height: 100%;
     position: fixed;
-    top: 1rem;
+    top: 0;
     left: 50%;
     transform: translate(-50%);
     z-index: 200;
+    /* The image centers in the viewport and the pagination row flows directly below it,
+       spaced by .page-control's margin instead of pinned to the window's bottom edge. */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
   }
   .modal-control-wrap {
     position: fixed;
@@ -259,9 +241,9 @@
     top: 0;
   }
   .page-control {
-    position: absolute;
-    bottom: 2rem;
+    display: flex;
     justify-content: center;
+    margin-top: 1.5rem;
   }
   .pagination-link.disabled {
     pointer-events: none;
