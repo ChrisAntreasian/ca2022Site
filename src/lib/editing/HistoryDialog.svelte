@@ -283,6 +283,11 @@
     padding: 0;
     display: grid;
     gap: 0.6rem;
+    /* A version of poems carries every poem, and the dialog has no other height limit: cap the list and
+       scroll inside it so every entry stays reachable without the dialog growing past the viewport. */
+    max-height: 50vh;
+    overflow-y: auto;
+    padding-right: 0.5rem;
   }
 
   .restore-item {
@@ -300,6 +305,10 @@
 
   .restore-item__title {
     flex: 1 1 12rem;
+    /* Same text language as the editor's view/edit post links (.post-action-link in EditorShell). */
+    font-family: var(--font-jsf);
+    font-size: 1.15rem;
+    color: var(--bg-dk);
   }
 
   .restore-version {
@@ -308,6 +317,15 @@
     align-items: center;
     gap: 0.6rem;
     width: 100%;
+    /* Same text language as the editor's view/edit post links (.post-action-link in EditorShell). */
+    font-family: var(--font-jsf);
+    font-size: 1.15rem;
+    color: var(--bg-dk);
+    text-decoration: none;
+  }
+
+  .restore-version:hover {
+    color: var(--bg-lt);
   }
 
   .restore-item__mark,
