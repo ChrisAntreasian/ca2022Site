@@ -10,6 +10,7 @@ import {
 
 import { MissingSnapshotError } from "#lib/dataStore.server";
 import type { DataStore, HistoryEntry } from "#lib/dataStore.server";
+import { formatVersionLabel } from "#lib/editing/core/restoreFormat";
 
 // The three server modules are loaded with a dynamic import further down, not statically here: each one builds
 // its store the moment it loads, and the mocked `contentDataStore` has to be live before that happens — not
@@ -1735,7 +1736,9 @@ describe("restoring one saved entry out of a version in each editor route", () =
         // The entry is named by the title the restored draft holds it with, which is the version's own - so the
         // line names what the editor can now see in the form, not what the form held before.
         expect(page.savedMessage).toBe(
-          `Restored "${resource.snapshotTitles[0]}" from the version saved 1 January 1970 at 00:00 (pre-S3 copy).`,
+          `Restored "${resource.snapshotTitles[0]}" from the version saved ${formatVersionLabel(
+            700,
+          )} (pre-S3 copy).`,
         );
       });
 

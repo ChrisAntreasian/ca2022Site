@@ -51,12 +51,19 @@ const MONTH_NAMES = [
   "December",
 ] as const;
 
+/**
+ * The version's local wall-clock label: "D Month YYYY at HH:MM" in the viewer's
+ * own timezone. The getters are the local variants on purpose - ticket 018's
+ * bug was a version stamped 7:03 PM Eastern rendered as "00:03" because every
+ * getter here was the UTC one. The stored stamp stays an epoch millisecond;
+ * only the rendering is timezone-relative.
+ */
 export const formatVersionLabel = (timestamp: number): string => {
   const stamp = new Date(timestamp);
 
-  return `${stamp.getUTCDate()} ${MONTH_NAMES[stamp.getUTCMonth()]} ${stamp.getUTCFullYear()} at ${String(
-    stamp.getUTCHours(),
-  ).padStart(2, "0")}:${String(stamp.getUTCMinutes()).padStart(2, "0")}`;
+  return `${stamp.getDate()} ${MONTH_NAMES[stamp.getMonth()]} ${stamp.getFullYear()} at ${String(
+    stamp.getHours(),
+  ).padStart(2, "0")}:${String(stamp.getMinutes()).padStart(2, "0")}`;
 };
 
 /**

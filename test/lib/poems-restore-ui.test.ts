@@ -6,6 +6,7 @@ import HistoryDialog from "#lib/editing/HistoryDialog.svelte";
 import UnsavedChangesDialog from "#lib/form/UnsavedChangesDialog.svelte";
 
 import type { DataStore, HistoryEntry } from "#lib/dataStore.server";
+import { formatVersionLabel } from "#lib/editing/core/restoreFormat";
 import { fakeCookies } from "../routes/fakeCookies";
 import { loadResult } from "../routes/loadResult";
 
@@ -401,7 +402,7 @@ describe("the poems restore picker", () => {
     const result = await loadPage({ search: "?restore=1" });
     const [draft, legacy, live] = result.restore.versions;
 
-    expect(draft?.dateLabel).toBe("4 November 2026 at 06:51");
+    expect(draft?.dateLabel).toBe(formatVersionLabel(1793775110415));
     expect(draft?.tierLabel).toBe("(draft)");
     expect(legacy?.tierLabel).toBe("(pre-S3 copy)");
     // A live version is not somebody's working copy, and a choice between two snapshots has to say that.
@@ -770,7 +771,9 @@ describe("the line the poems editor shows after a restore", () => {
 
     expect(result.savedTitle).toBe("Restore complete");
     expect(result.savedMessage).toBe(
-      'Restored "Ooo" from the version saved 25 October 2026 at 03:46 (pre-S3 copy).',
+      `Restored "Ooo" from the version saved ${formatVersionLabel(
+        RESTORED_VERSION,
+      )} (pre-S3 copy).`,
     );
   });
 
@@ -782,7 +785,9 @@ describe("the line the poems editor shows after a restore", () => {
     });
 
     expect(result.savedMessage).toBe(
-      'Restored "The Carpal Tunnel" from the version saved 21 September 2026 at 21:20 (published version).',
+      `Restored "The Carpal Tunnel" from the version saved ${formatVersionLabel(
+        1790025623841,
+      )} (published version).`,
     );
   });
 

@@ -1,3 +1,6 @@
+import { MissingSnapshotError } from "#lib/dataStore.server";
+import type { DataStore, HistoryEntry } from "#lib/dataStore.server";
+import { formatVersionLabel } from "#lib/editing/core/restoreFormat";
 import {
   describe,
   beforeAll,
@@ -7,9 +10,6 @@ import {
   afterEach,
   vi,
 } from "vitest";
-
-import { MissingSnapshotError } from "#lib/dataStore.server";
-import type { DataStore, HistoryEntry } from "#lib/dataStore.server";
 
 // Pure helpers only, and on purpose: the three *server* modules build their store the moment they load, and
 // the mocked `contentDataStore` has to be live before that happens - not during the import of this file. The
@@ -815,7 +815,9 @@ const routes: WholeRecordRoute[] = [
     paramKey: "sid",
     pathPrefix: "/landing/edit",
     successMessage: ({ title }) =>
-      `Restored the home page ("${title}") - whole record, every section - from the version saved 1 January 1970 at 00:00 (pre-S3 copy).`,
+      `Restored the home page ("${title}") - whole record, every section - from the version saved ${formatVersionLabel(
+        700,
+      )} (pre-S3 copy).`,
     refusalMessage:
       "Nothing was restored: that version of the home page could not be read. Your current home page draft is unchanged.",
     importPage: () =>
@@ -829,7 +831,9 @@ const routes: WholeRecordRoute[] = [
     paramKey: null,
     pathPrefix: null,
     successMessage: ({ title }) =>
-      `Restored the site layout ("${title}") - header title and logo, whole record - from the version saved 1 January 1970 at 00:00 (pre-S3 copy).`,
+      `Restored the site layout ("${title}") - header title and logo, whole record - from the version saved ${formatVersionLabel(
+        700,
+      )} (pre-S3 copy).`,
     refusalMessage:
       "Nothing was restored: that version of the site layout could not be read. Your current site layout draft is unchanged.",
     importPage: () => import("../../src/routes/layout/edit/+page.server"),
@@ -842,7 +846,9 @@ const routes: WholeRecordRoute[] = [
     paramKey: null,
     pathPrefix: null,
     successMessage: ({ title }) =>
-      `Restored the terms of service ("${title}") - title and body, whole record - from the version saved 1 January 1970 at 00:00 (pre-S3 copy).`,
+      `Restored the terms of service ("${title}") - title and body, whole record - from the version saved ${formatVersionLabel(
+        700,
+      )} (pre-S3 copy).`,
     refusalMessage:
       "Nothing was restored: that version of the terms of service could not be read. Your current terms of service draft is unchanged.",
     importPage: () =>
@@ -1258,7 +1264,7 @@ describe("the confirmation step of a whole-record restore, one test for each of 
     expect(confirm.restore.open).toBe(true);
     expect(record.scope).toBe("legacy");
     expect(record.tierLabel).toBe("(pre-S3 copy)");
-    expect(record.dateLabel).toBe("1 January 1970 at 00:00");
+    expect(record.dateLabel).toBe(formatVersionLabel(700));
     // A landing restore cannot name a single entry, so what its confirmation step names instead is every part
     // the record is made of - in the version's own order, including a section a later save deleted and one only
     // this version held. An editor replacing the whole home page is shown the whole home page.
@@ -1314,7 +1320,7 @@ describe("the confirmation step of a whole-record restore, one test for each of 
 
     expect(record.scope).toBe("legacy");
     expect(record.tierLabel).toBe("(pre-S3 copy)");
-    expect(record.dateLabel).toBe("1 January 1970 at 00:00");
+    expect(record.dateLabel).toBe(formatVersionLabel(700));
     // A terms record's body is only ever written through its one field, and what an editor actually changes is
     // markdown - so the honest count is measured off the two records rather than claimed.
     expect(record.items).toEqual([
