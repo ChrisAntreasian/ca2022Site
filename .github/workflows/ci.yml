@@ -116,3 +116,73 @@ jobs:
 
       - name: E2E tests
         run: npm run test:e2e
+
+  # Ticket 016: the version-bump mechanism, and the bot NEVER pushes to master - a human
+  # reviews and merges the bump PR. On every push to master (or on manual workflow_dispatch)
+  # this job opens one `chore: version bump` PR that runs `npm version patch`. Guards keep it
+  # to at most one pending bump PR and stop it chasing its own tail:
+  #   - if master's head commit is a bump-PR merge, this run skips; the next content push to
+  #     master opens the next bump (or a human triggers workflow_dispatch when a release is wanted);
+  #   - if a `chore/version-bump` PR is already open, this run skips and leaves it for the human.
+  # So the documented path to a new version is: land work on master -> a bump PR appears ->
+  # a human merges it -> the deploy carries the new version (single-sourced in package.json via
+  # src/lib/app-version.ts). Skipped on ticket/** pushes and pull_request events by the `if`.
+  version-bump:
+    name: Version bump PR (master only)
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/master') ||
+      github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # npm version needs Node but no installed dependencies, so no `npm ci` here.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Decide whether a bump PR is wanted
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head_subject="$(git log -1 --pretty=%s)"
+          if [[ "$head_subject" == *"chore: version bump"* || "$head_subject" == *"chore/version-bump"* ]]; then
+            echo "Master head is a version-bump merge ($head_subject). Skipping - the next content push to master opens the next bump."
+            echo "open=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          open_prs="$(gh pr list --base master --head chore/version-bump --state open --json number --jq 'length')"
+          if [ "$open_prs" != "0" ]; then
+            echo "A chore/version-bump PR is already open; leaving it for a human to merge."
+            echo "open=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "open=true" >> "$GITHUB_OUTPUT"
+
+      - name: Bump the patch version and open the review PR
+        if: steps.decide.outputs.open == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Clear any stale branch left by a merged or closed previous bump PR so this
+          # run can recreate it; a closed PR's commits stay reachable through its merge.
+          git push origin --delete chore/version-bump || true
+          npm version patch --no-git-tag-version
+          new_version="$(node -p "require('./package.json').version")"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b chore/version-bump
+          git add package.json package-lock.json
+          git commit -m "chore: version bump to v${new_version}"
+          git push origin chore/version-bump
+          gh pr create \
+            --base master \
+            --head chore/version-bump \
+            --title "chore: version bump to v${new_version}" \
+            --body "Automated by the version-bump job (ticket 016). Bumps package.json/package-lock.json patch version to v${new_version}. Review and merge when a release is wanted; closing this PR leaves the version where it is. The bot never pushes to master."
