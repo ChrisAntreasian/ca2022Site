@@ -134,27 +134,27 @@
       </button>
     </div>
     <img src={`${img}`} alt={altText} class="fs" />
-    {#if needsLast || needsNext}
-      <div class="page-control">
-        <button
-          class:disabled={!needsNext}
-          class="pagination-link last btn-bg"
-          onclick={() => paginateFullscreen && paginateFullscreen(-1)}
-          onkeypress={() => paginateFullscreen && paginateFullscreen(-1)}
-        >
-          <Arrow color="white" size="medium" direction="left" />
-        </button>
-        <button
-          class:disabled={!needsLast}
-          class="pagination-link next btn-bg"
-          onclick={() => paginateFullscreen && paginateFullscreen(1)}
-          onkeypress={() => paginateFullscreen && paginateFullscreen(1)}
-        >
-          <Arrow color="white" size="medium" direction="right" />
-        </button>
-      </div>
-    {/if}
   </div>
+  {#if needsLast || needsNext}
+    <div class="page-control" transition:fade|global={transitionConfig}>
+      <button
+        class:disabled={!needsNext}
+        class="pagination-link last btn-bg"
+        onclick={() => paginateFullscreen && paginateFullscreen(-1)}
+        onkeypress={() => paginateFullscreen && paginateFullscreen(-1)}
+      >
+        <Arrow color="white" size="medium" direction="left" />
+      </button>
+      <button
+        class:disabled={!needsLast}
+        class="pagination-link next btn-bg"
+        onclick={() => paginateFullscreen && paginateFullscreen(1)}
+        onkeypress={() => paginateFullscreen && paginateFullscreen(1)}
+      >
+        <Arrow color="white" size="medium" direction="right" />
+      </button>
+    </div>
+  {/if}
 {/if}
 
 <style>
@@ -189,10 +189,11 @@
 
   img.fs {
     /* Fill the available area along the longest edge: a wide image is bounded by the viewport
-       width, a tall one by the viewport height. The vertical headroom keeps the pagination row
-       (1.5rem gap + 3rem buttons) clear of the image's bottom edge. Replaces the old JS
-       measurement, which capped landscape images at the 75rem content column and ignored
-       viewports wider than that. */
+       width, a tall one by the viewport height. The vertical headroom keeps the image clear of
+       the close control and the viewport edges; pagination is fixed to the viewport (see
+       .page-control), so it needs no space below the image. Replaces the old JS measurement,
+       which capped landscape images at the 75rem content column and ignored viewports wider
+       than that. */
     max-width: calc(100vw - 4rem);
     max-height: calc(100vh - 8rem);
   }
@@ -221,8 +222,9 @@
     left: 50%;
     transform: translate(-50%);
     z-index: 200;
-    /* The image centers in the viewport and the pagination row flows directly below it,
-       spaced by .page-control's margin instead of pinned to the window's bottom edge. */
+    /* The image centers in the viewport; pagination lives outside .wrap and is fixed to the
+       viewport (.page-control) so it never moves with the image. .wrap keeps a transform for
+       the open/close scale, which is why the buttons can't be fixed-position inside it. */
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -240,26 +242,34 @@
     justify-content: flex-end;
     top: 0;
   }
+  /* Fixed to the viewport, not to the image: both buttons stay at 25% of the screen height —
+     previous on the left, next on the right — no matter how the image is sized or which image
+     is showing. The bar itself is click-through so the empty band still reaches the overlay
+     (click-to-close); only the buttons are interactive. */
   .page-control {
+    position: fixed;
+    top: 25%;
+    left: 0;
+    right: 0;
+    z-index: 201;
     display: flex;
-    justify-content: center;
-    margin-top: 1.5rem;
+    justify-content: space-between;
+    padding: 0 1rem;
+    pointer-events: none;
+  }
+  .page-control .pagination-link {
+    pointer-events: auto;
   }
   .pagination-link.disabled {
     pointer-events: none;
     cursor: default;
     opacity: 0;
   }
-  .pagination-link.last {
-    margin-right: 3rem;
-  }
-  .pagination-link.next {
-    margin-left: 3rem;
-  }
   @media (max-width: 767.98px) {
     .btn,
     .bg-overlay,
-    .wrap {
+    .wrap,
+    .page-control {
       display: none;
     }
     .img {
