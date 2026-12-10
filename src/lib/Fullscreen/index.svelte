@@ -42,6 +42,8 @@
   let displayBg = $state(false);
   let displayImg = $state(false);
   let windowWidth = $state(0);
+  let fsImg: HTMLImageElement | undefined = $state(undefined);
+  let pageControl: HTMLDivElement | undefined = $state(undefined);
 
   const transitionConfig = { duration: 400 };
   const mkCaptureDetails = captureDetails((() => ({ id: id, name: title }))());
@@ -91,6 +93,22 @@
       needsNext = setNeedsFirst();
     }
   });
+
+  // Publish the rendered image's half-width so the pagination buttons can hug the
+  // image edges (see .page-control). One observer, CSS does the placement — no
+  // layout reads per frame. The image is always viewport-centered, so its edges
+  // are 50vw ± --img-half.
+  $effect(() => {
+    if (!displayImg || !fsImg || !pageControl) return;
+    const ro = new ResizeObserver(([entry]) => {
+      pageControl?.style.setProperty(
+        "--img-half",
+        `${entry.contentRect.width / 2}px`,
+      );
+    });
+    ro.observe(fsImg);
+    return () => ro.disconnect();
+  });
 </script>
 
 <svelte:window bind:innerWidth={windowWidth} />
@@ -133,10 +151,14 @@
         x
       </button>
     </div>
-    <img src={`${img}`} alt={altText} class="fs" />
+    <img src={`${img}`} alt={altText} class="fs" bind:this={fsImg} />
   </div>
   {#if needsLast || needsNext}
-    <div class="page-control" transition:fade|global={transitionConfig}>
+    <div
+      class="page-control"
+      bind:this={pageControl}
+      transition:fade|global={transitionConfig}
+    >
       <button
         class:disabled={!needsNext}
         class="pagination-link last btn-bg"
@@ -242,23 +264,36 @@
     justify-content: flex-end;
     top: 0;
   }
-  /* Fixed to the viewport, not to the image: both buttons stay at 25% of the screen height —
-     previous on the left, next on the right — no matter how the image is sized or which image
-     is showing. The bar itself is click-through so the empty band still reaches the overlay
+  /* Vertically pinned to the viewport center; horizontally each button hugs its side of
+     the rendered image (edges at 50vw ± --img-half, measured by the ResizeObserver) with
+     a 1.5rem gap, clamped to 1rem from the viewport edge so it never leaves the screen.
+     Buttons therefore move only when the image itself resizes, and then move *with* it.
+     The bar itself is click-through so the empty band still reaches the overlay
      (click-to-close); only the buttons are interactive. */
   .page-control {
     position: fixed;
-    top: 25%;
+    top: 50%;
     left: 0;
     right: 0;
+    height: 0; /* children hang off this line, centered on it */
     z-index: 201;
-    display: flex;
-    justify-content: space-between;
-    padding: 0 1rem;
     pointer-events: none;
   }
   .page-control .pagination-link {
     pointer-events: auto;
+    position: absolute;
+    top: -1.5rem; /* center the 3rem button on the 50% line */
+    width: 3rem;
+    height: 3rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .page-control .last {
+    left: max(1rem, calc(50vw - var(--img-half, 15rem) - 4.5rem));
+  }
+  .page-control .next {
+    right: max(1rem, calc(50vw - var(--img-half, 15rem) - 4.5rem));
   }
   .pagination-link.disabled {
     pointer-events: none;
