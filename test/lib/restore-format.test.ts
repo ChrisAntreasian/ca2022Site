@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import {
   formatVersionLabel,
@@ -10,13 +10,6 @@ import {
   TIER_LABELS,
   tierLabel,
 } from "#lib/editing/core/restoreFormat";
-
-/**
- * Regression cover for the helpers ticket 009 lifted out of the seven editor
- * route files into `src/lib/editing/core/restoreFormat.ts`. Every expectation
- * here pins the behaviour the seven byte-identical copies had before the
- * extraction - extraction must not change a single result.
- */
 
 describe("parsePositiveInteger", () => {
   it("refuses null, empty and non-numeric input", () => {
@@ -68,25 +61,75 @@ describe("parseRestoreScope", () => {
 });
 
 describe("formatVersionLabel", () => {
-  it("labels the epoch in UTC", () => {
-    expect(formatVersionLabel(0)).toBe("1 January 1970 at 00:00");
+  const LOCAL_MONTHS = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+  ] as const;
+
+  const expectedLocalLabel = (timestamp: number): string => {
+    const d = new Date(timestamp);
+    return `${d.getDate()} ${LOCAL_MONTHS[d.getMonth()]} ${d.getFullYear()} at ${String(
+      d.getHours(),
+    ).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
+
+  const ORIGINAL_TZ = process.env.TZ;
+
+  afterEach(() => {
+    if (ORIGINAL_TZ === undefined) delete process.env.TZ;
+    else process.env.TZ = ORIGINAL_TZ;
   });
 
-  it("zero-pads single-digit hours and minutes", () => {
-    // Date.UTC(2023, 10, 25, 7, 5) = 25 November 2023, 07:05 UTC.
-    expect(formatVersionLabel(Date.UTC(2023, 10, 25, 7, 5))).toBe(
+  it("matches the stamp's local wall-clock time in whatever zone the machine is in", () => {
+    for (const ts of [
+      0,
+      1793775110415,
+      1686461314503,
+      Date.UTC(2023, 10, 25, 7, 5),
+    ]) {
+      expect(formatVersionLabel(ts)).toBe(expectedLocalLabel(ts));
+    }
+  });
+
+  it("would have FAILED under the old UTC implementation: 12:05 UTC in New York is 07:05 local", () => {
+    process.env.TZ = "America/New_York";
+    expect(formatVersionLabel(Date.UTC(2023, 10, 25, 12, 5))).toBe(
       "25 November 2023 at 07:05",
     );
   });
 
-  it("labels a real poems snapshot stamp", () => {
-    // 1793775110415 = Wed 04 Nov 2026 06:51:50 UTC.
-    expect(formatVersionLabel(1793775110415)).toBe("4 November 2026 at 06:51");
+  it("zero-pads a single-digit local hour and minute", () => {
+    process.env.TZ = "America/New_York";
+    expect(formatVersionLabel(Date.UTC(2023, 10, 25, 10, 5))).toBe(
+      "25 November 2023 at 05:05",
+    );
+  });
+
+  it("rolls the local date, not just the clock, across a midnight boundary", () => {
+    process.env.TZ = "America/New_York";
+    expect(formatVersionLabel(Date.UTC(2023, 10, 25, 2, 5))).toBe(
+      "24 November 2023 at 21:05",
+    );
   });
 
   it("drops seconds and reads the month by name, not number", () => {
-    // 1686461314503 = Sun 11 Jun 2023 05:28:34 UTC - the seconds are not shown.
-    expect(formatVersionLabel(1686461314503)).toBe("11 June 2023 at 05:28");
+    process.env.TZ = "America/New_York";
+    expect(formatVersionLabel(1686461314503)).toBe("11 June 2023 at 01:28");
+  });
+
+  it("renders the epoch under a pinned zone deterministically", () => {
+    process.env.TZ = "America/New_York";
+    expect(formatVersionLabel(0)).toBe("31 December 1969 at 19:00");
   });
 });
 
