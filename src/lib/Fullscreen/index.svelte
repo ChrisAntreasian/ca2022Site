@@ -3,7 +3,7 @@
 
   import { noScroll } from "#lib/body";
   import fullscreenIcon from "./fullscreen.svg";
-  import { fromRem, rem, toRem } from "#lib/spacing";
+  import { fromRem, toRem } from "#lib/spacing";
   import { captureDetails, captureBehavior } from "#lib/analytics";
   import Arrow from "#lib/arrow/Arrow.svelte";
   import { onMount } from "svelte";
@@ -41,15 +41,12 @@
 
   let displayBg = $state(false);
   let displayImg = $state(false);
-  /* eslint-disable-next-line @typescript-eslint/no-unused-vars -- assigned in the measurement handler below
-  and read nowhere in this component. Deleting that write is the fullscreen component's call, not a lint card's. */
-  let imageHeight;
   let windowWidth = $state(0);
+  let fsImg: HTMLImageElement | undefined = $state(undefined);
+  let pageControl: HTMLDivElement | undefined = $state(undefined);
 
   const transitionConfig = { duration: 400 };
   const mkCaptureDetails = captureDetails((() => ({ id: id, name: title }))());
-
-  let hmw = $state({ h: "auto", mw: "auto" });
 
   const wrapperWidth = fromRem(75);
 
@@ -57,24 +54,11 @@
     (windowWidth <= wrapperWidth ? windowWidth : wrapperWidth) - fromRem(4),
   );
 
-  onMount(async () => {
-    const i = new Image();
-    i.src = img;
-    const dfn = (i.onload = () => ({ h: i.height, w: i.width }));
-    const d = dfn();
-    hmw = { h: `${(window.innerHeight - 2 * rem) / rem}rem`, mw: "auto" };
-
-    if (d.w >= d.h) {
-      hmw = {
-        h: "auto",
-        mw: `${toRem((windowWidth <= wrapperWidth ? windowWidth : wrapperWidth) - fromRem(4))}rem`,
-      };
-    }
+  onMount(() => {
     onOpen(id);
   });
 
   const open = () => {
-    imageHeight = (window.innerHeight - 2 * rem) / rem;
     displayBg = displayImg = true;
     onOpen(id);
     captureBehavior(`${analyticsKey} click open fullscreen`, mkCaptureDetails);
@@ -108,6 +92,18 @@
       needsLast = setNeedsLast();
       needsNext = setNeedsFirst();
     }
+  });
+
+  $effect(() => {
+    if (!displayImg || !fsImg || !pageControl) return;
+    const ro = new ResizeObserver(([entry]) => {
+      pageControl?.style.setProperty(
+        "--img-half",
+        `${entry.contentRect.width / 2}px`,
+      );
+    });
+    ro.observe(fsImg);
+    return () => ro.disconnect();
   });
 </script>
 
@@ -151,39 +147,32 @@
         x
       </button>
     </div>
-    <img
-      src={`${img}`}
-      alt={altText}
-      class="fs"
-      style={`
-        --height: ${hmw.h};
-        --max-width: ${hmw.mw};
-      `}
-    />
-    {#if needsLast || needsNext}
-      <div
-        class="page-control modal-control-wrap"
-        style={`--width: ${toRem(maxOverlayWidth) - 2}rem`}
-      >
-        <button
-          class:disabled={!needsNext}
-          class="pagination-link last btn-bg"
-          onclick={() => paginateFullscreen && paginateFullscreen(-1)}
-          onkeypress={() => paginateFullscreen && paginateFullscreen(-1)}
-        >
-          <Arrow color="white" size="medium" direction="left" />
-        </button>
-        <button
-          class:disabled={!needsLast}
-          class="pagination-link next btn-bg"
-          onclick={() => paginateFullscreen && paginateFullscreen(1)}
-          onkeypress={() => paginateFullscreen && paginateFullscreen(1)}
-        >
-          <Arrow color="white" size="medium" direction="right" />
-        </button>
-      </div>
-    {/if}
+    <img src={`${img}`} alt={altText} class="fs" bind:this={fsImg} />
   </div>
+  {#if needsLast || needsNext}
+    <div
+      class="page-control"
+      bind:this={pageControl}
+      transition:fade|global={transitionConfig}
+    >
+      <button
+        class:disabled={!needsNext}
+        class="pagination-link last btn-bg"
+        onclick={() => paginateFullscreen && paginateFullscreen(-1)}
+        onkeypress={() => paginateFullscreen && paginateFullscreen(-1)}
+      >
+        <Arrow color="white" size="medium" direction="left" />
+      </button>
+      <button
+        class:disabled={!needsLast}
+        class="pagination-link next btn-bg"
+        onclick={() => paginateFullscreen && paginateFullscreen(1)}
+        onkeypress={() => paginateFullscreen && paginateFullscreen(1)}
+      >
+        <Arrow color="white" size="medium" direction="right" />
+      </button>
+    </div>
+  {/if}
 {/if}
 
 <style>
@@ -217,8 +206,8 @@
   }
 
   img.fs {
-    height: var(--height);
-    max-width: var(--max-width);
+    max-width: calc(100vw - 4rem);
+    max-height: calc(100vh - 8rem);
   }
   .btn.open {
     position: absolute;
@@ -241,10 +230,14 @@
   .wrap {
     height: 100%;
     position: fixed;
-    top: 1rem;
+    top: 0;
     left: 50%;
     transform: translate(-50%);
     z-index: 200;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
   }
   .modal-control-wrap {
     position: fixed;
@@ -259,25 +252,40 @@
     top: 0;
   }
   .page-control {
+    position: fixed;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 0;
+    z-index: 201;
+    pointer-events: none;
+  }
+  .page-control .pagination-link {
+    pointer-events: auto;
     position: absolute;
-    bottom: 2rem;
+    top: -1.5rem;
+    width: 3rem;
+    height: 3rem;
+    display: flex;
+    align-items: center;
     justify-content: center;
+  }
+  .page-control .last {
+    left: max(1rem, calc(50vw - var(--img-half, 15rem) - 4.5rem));
+  }
+  .page-control .next {
+    right: max(1rem, calc(50vw - var(--img-half, 15rem) - 4.5rem));
   }
   .pagination-link.disabled {
     pointer-events: none;
     cursor: default;
     opacity: 0;
   }
-  .pagination-link.last {
-    margin-right: 3rem;
-  }
-  .pagination-link.next {
-    margin-left: 3rem;
-  }
   @media (max-width: 767.98px) {
     .btn,
     .bg-overlay,
-    .wrap {
+    .wrap,
+    .page-control {
       display: none;
     }
     .img {
