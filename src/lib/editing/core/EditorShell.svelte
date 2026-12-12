@@ -250,9 +250,6 @@
     color: var(--o-dk);
   }
 
-  /* Sits under the editor navigation rather than beside it, so it never competes with entry links.
-     Colored as the sidebar's other links are (a.sidebar-link): --w-xl at rest, --w-dk on hover, and the
-     separator takes the same color so the whole column speaks one visual language. */
   .editor-logout {
     margin-top: 1.5rem;
     padding-top: 1rem;
