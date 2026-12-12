@@ -38,8 +38,6 @@ describe("terms-of-service page server load", () => {
     expect(result.terms.bodyMarkdown).toBe("Body");
   });
 
-  // Ticket 016: the terms page footer renders the running app's version, and the
-  // load result must carry exactly what package.json declares - the single source.
   it("carries the app version equal to package.json's", async () => {
     vi.doMock("#lib/editing/core/session.server", () => ({
       isEditorUnlockedForRequest: vi.fn(() => false),
