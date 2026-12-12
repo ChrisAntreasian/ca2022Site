@@ -3,7 +3,7 @@
 
   import { noScroll } from "#lib/body";
   import fullscreenIcon from "./fullscreen.svg";
-  import { fromRem, rem, toRem } from "#lib/spacing";
+  import { fromRem, toRem } from "#lib/spacing";
   import { captureDetails, captureBehavior } from "#lib/analytics";
   import Arrow from "#lib/arrow/Arrow.svelte";
   import { onMount } from "svelte";
@@ -41,15 +41,12 @@
 
   let displayBg = $state(false);
   let displayImg = $state(false);
-  /* eslint-disable-next-line @typescript-eslint/no-unused-vars -- assigned in the measurement handler below
-  and read nowhere in this component. Deleting that write is the fullscreen component's call, not a lint card's. */
-  let imageHeight;
   let windowWidth = $state(0);
+  let fsImg: HTMLImageElement | undefined = $state(undefined);
+  let pageControl: HTMLDivElement | undefined = $state(undefined);
 
   const transitionConfig = { duration: 400 };
   const mkCaptureDetails = captureDetails((() => ({ id: id, name: title }))());
-
-  let hmw = $state({ h: "auto", mw: "auto" });
 
   const wrapperWidth = fromRem(75);
 
@@ -57,24 +54,11 @@
     (windowWidth <= wrapperWidth ? windowWidth : wrapperWidth) - fromRem(4),
   );
 
-  onMount(async () => {
-    const i = new Image();
-    i.src = img;
-    const dfn = (i.onload = () => ({ h: i.height, w: i.width }));
-    const d = dfn();
-    hmw = { h: `${(window.innerHeight - 2 * rem) / rem}rem`, mw: "auto" };
-
-    if (d.w >= d.h) {
-      hmw = {
-        h: "auto",
-        mw: `${toRem((windowWidth <= wrapperWidth ? windowWidth : wrapperWidth) - fromRem(4))}rem`,
-      };
-    }
+  onMount(() => {
     onOpen(id);
   });
 
   const open = () => {
-    imageHeight = (window.innerHeight - 2 * rem) / rem;
     displayBg = displayImg = true;
     onOpen(id);
     captureBehavior(`${analyticsKey} click open fullscreen`, mkCaptureDetails);
@@ -108,6 +92,22 @@
       needsLast = setNeedsLast();
       needsNext = setNeedsFirst();
     }
+  });
+
+  // Publish the rendered image's half-width so the pagination buttons can hug the
+  // image edges (see .page-control). One observer, CSS does the placement — no
+  // layout reads per frame. The image is always viewport-centered, so its edges
+  // are 50vw ± --img-half.
+  $effect(() => {
+    if (!displayImg || !fsImg || !pageControl) return;
+    const ro = new ResizeObserver(([entry]) => {
+      pageControl?.style.setProperty(
+        "--img-half",
+        `${entry.contentRect.width / 2}px`,
+      );
+    });
+    ro.observe(fsImg);
+    return () => ro.disconnect();
   });
 </script>
 
@@ -151,39 +151,32 @@
         x
       </button>
     </div>
-    <img
-      src={`${img}`}
-      alt={altText}
-      class="fs"
-      style={`
-        --height: ${hmw.h};
-        --max-width: ${hmw.mw};
-      `}
-    />
-    {#if needsLast || needsNext}
-      <div
-        class="page-control modal-control-wrap"
-        style={`--width: ${toRem(maxOverlayWidth) - 2}rem`}
-      >
-        <button
-          class:disabled={!needsNext}
-          class="pagination-link last btn-bg"
-          onclick={() => paginateFullscreen && paginateFullscreen(-1)}
-          onkeypress={() => paginateFullscreen && paginateFullscreen(-1)}
-        >
-          <Arrow color="white" size="medium" direction="left" />
-        </button>
-        <button
-          class:disabled={!needsLast}
-          class="pagination-link next btn-bg"
-          onclick={() => paginateFullscreen && paginateFullscreen(1)}
-          onkeypress={() => paginateFullscreen && paginateFullscreen(1)}
-        >
-          <Arrow color="white" size="medium" direction="right" />
-        </button>
-      </div>
-    {/if}
+    <img src={`${img}`} alt={altText} class="fs" bind:this={fsImg} />
   </div>
+  {#if needsLast || needsNext}
+    <div
+      class="page-control"
+      bind:this={pageControl}
+      transition:fade|global={transitionConfig}
+    >
+      <button
+        class:disabled={!needsNext}
+        class="pagination-link last btn-bg"
+        onclick={() => paginateFullscreen && paginateFullscreen(-1)}
+        onkeypress={() => paginateFullscreen && paginateFullscreen(-1)}
+      >
+        <Arrow color="white" size="medium" direction="left" />
+      </button>
+      <button
+        class:disabled={!needsLast}
+        class="pagination-link next btn-bg"
+        onclick={() => paginateFullscreen && paginateFullscreen(1)}
+        onkeypress={() => paginateFullscreen && paginateFullscreen(1)}
+      >
+        <Arrow color="white" size="medium" direction="right" />
+      </button>
+    </div>
+  {/if}
 {/if}
 
 <style>
@@ -217,8 +210,14 @@
   }
 
   img.fs {
-    height: var(--height);
-    max-width: var(--max-width);
+    /* Fill the available area along the longest edge: a wide image is bounded by the viewport
+       width, a tall one by the viewport height. The vertical headroom keeps the image clear of
+       the close control and the viewport edges; pagination is fixed to the viewport (see
+       .page-control), so it needs no space below the image. Replaces the old JS measurement,
+       which capped landscape images at the 75rem content column and ignored viewports wider
+       than that. */
+    max-width: calc(100vw - 4rem);
+    max-height: calc(100vh - 8rem);
   }
   .btn.open {
     position: absolute;
@@ -241,10 +240,17 @@
   .wrap {
     height: 100%;
     position: fixed;
-    top: 1rem;
+    top: 0;
     left: 50%;
     transform: translate(-50%);
     z-index: 200;
+    /* The image centers in the viewport; pagination lives outside .wrap and is fixed to the
+       viewport (.page-control) so it never moves with the image. .wrap keeps a transform for
+       the open/close scale, which is why the buttons can't be fixed-position inside it. */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
   }
   .modal-control-wrap {
     position: fixed;
@@ -258,26 +264,47 @@
     justify-content: flex-end;
     top: 0;
   }
+  /* Vertically pinned to the viewport center; horizontally each button hugs its side of
+     the rendered image (edges at 50vw ± --img-half, measured by the ResizeObserver) with
+     a 1.5rem gap, clamped to 1rem from the viewport edge so it never leaves the screen.
+     Buttons therefore move only when the image itself resizes, and then move *with* it.
+     The bar itself is click-through so the empty band still reaches the overlay
+     (click-to-close); only the buttons are interactive. */
   .page-control {
+    position: fixed;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 0; /* children hang off this line, centered on it */
+    z-index: 201;
+    pointer-events: none;
+  }
+  .page-control .pagination-link {
+    pointer-events: auto;
     position: absolute;
-    bottom: 2rem;
+    top: -1.5rem; /* center the 3rem button on the 50% line */
+    width: 3rem;
+    height: 3rem;
+    display: flex;
+    align-items: center;
     justify-content: center;
+  }
+  .page-control .last {
+    left: max(1rem, calc(50vw - var(--img-half, 15rem) - 4.5rem));
+  }
+  .page-control .next {
+    right: max(1rem, calc(50vw - var(--img-half, 15rem) - 4.5rem));
   }
   .pagination-link.disabled {
     pointer-events: none;
     cursor: default;
     opacity: 0;
   }
-  .pagination-link.last {
-    margin-right: 3rem;
-  }
-  .pagination-link.next {
-    margin-left: 3rem;
-  }
   @media (max-width: 767.98px) {
     .btn,
     .bg-overlay,
-    .wrap {
+    .wrap,
+    .page-control {
       display: none;
     }
     .img {
