@@ -11,9 +11,6 @@ import {
   vi,
 } from "vitest";
 
-// Pure helpers only, and on purpose: the three *server* modules build their store the moment they load, and
-// the mocked `contentDataStore` has to be live before that happens - not during the import of this file. The
-// server modules are therefore imported dynamically further down. These three know neither a store nor a tier.
 import {
   toLandingEditorValue,
   type LandingFile,
@@ -31,8 +28,6 @@ import { fakeCookies } from "../routes/fakeCookies";
 import { loadResult } from "../routes/loadResult";
 
 const NOW = new Date("2026-03-01T00:00:00.000Z");
-
-// ------------------------------------------------------------------------ the three records
 
 type LandingSectionFixture = {
   id: number;
@@ -84,7 +79,6 @@ const landingFileFixture = ({
   },
 });
 
-/** The home page the editor is writing now: three sections, one of them held in no saved version at all. */
 const landingDraftFile = () =>
   landingFileFixture({
     timestamp: 1000,
@@ -148,7 +142,6 @@ const landingSnapshotFile = () =>
     ],
   });
 
-/** A layout copy: the one header record, its media record, and the component tree every page renders from. */
 const layoutFileFixture = ({
   timestamp,
   title,
@@ -210,7 +203,6 @@ const layoutSnapshotFile = () =>
     logoUrl: "/uploads/logo-then.png",
   });
 
-/** The terms page: a title, a markdown body, and a field no part of this key's editor has a name for. */
 const TERMS_DRAFT_BODY =
   "# Terms now\n\nA body an editor rewrote after the version on offer.";
 const TERMS_SNAPSHOT_BODY =
@@ -247,8 +239,6 @@ const termsSnapshotFile = () =>
     title: "Terms as they were",
     bodyMarkdown: TERMS_SNAPSHOT_BODY,
   });
-
-// -------------------------------------------------------------------- the fake store
 
 type FakeState = {
   draftText: Record<string, string | undefined>;
@@ -348,8 +338,6 @@ const makeFakeStore = (state: FakeState): DataStore => ({
   },
 });
 
-// One object, mutated in place: every resource module builds its store once at module-load time out of the
-// mocked `contentDataStore`, and a fake recorded on something that outlives that load is what a test reads.
 const state: FakeState = {
   draftText: draftText(),
   snapshotText: snapshotText(),
@@ -379,8 +367,6 @@ vi.mock("#lib/s3", () => ({
   s3BodyToString: vi.fn(),
 }));
 
-// Replacing the one function every resource module builds its store out of - with the real module still under
-// it - is what lets these tests check the wiring without a bucket or a disk.
 vi.mock("#lib/content.server", async () => {
   const actual = await vi.importActual<typeof import("#lib/content.server")>(
     "#lib/content.server",
@@ -392,8 +378,6 @@ vi.mock("#lib/content.server", async () => {
   };
 });
 
-// ------------------------------------------------------------------- the three wirings
-
 type RestoreRecordParams = {
   scope: "draft" | "live" | "legacy";
   timestamp: number;
@@ -403,16 +387,13 @@ type RestoreRecordParams = {
 type WholeRecordWiring = {
   key: string;
   label: string;
-  /** The message this resource's own readers expect for a saved copy that is not its shape. */
   invalidMessage: string;
-  /** The titles the version on offer holds, in the order it holds them. */
   snapshotTitles: string[];
   unnamedFieldMarker: string;
   snapshotFile: () => unknown;
   draftFile: () => unknown;
   titlesOf: (file: unknown) => string[];
   idsOf: (file: unknown) => number[];
-  /** The ids the draft holds now, and the ids the version on offer holds - read out of each record. */
   draftIds: number[];
   snapshotIds: number[];
   listVersions: (
@@ -447,14 +428,10 @@ const resources: WholeRecordWiring[] = [
       "Books as it was",
       "Galleries as it was",
     ],
-    // Each home-page section's media record: named by no part of `landingFileC`, and so gone from a restored
-    // draft - which is why a landing picker talks about the sections an editor can write, not a home page.
     unnamedFieldMarker: '"image":',
     snapshotFile: landingSnapshotFile,
     draftFile: landingDraftFile,
     titlesOf: landingTitlesOf,
-    // The home page record is this key's only entry, and its sections are what that record is made of - which
-    // is exactly why a per-section restore was never on the table for it.
     idsOf: (file) =>
       toLandingEditorValue(file as LandingFile).sections.map(
         (section) => section.id,
@@ -473,16 +450,12 @@ const resources: WholeRecordWiring[] = [
     label: "site layout",
     invalidMessage: "Invalid layout data file.",
     snapshotTitles: ["Header title as it was"],
-    // The header component tree a real layout copy holds, and `layoutFileC` does not name. Written with its
-    // colon so it cannot be mistaken for the `formats` a media record also holds.
     unnamedFieldMarker: '"form":',
     snapshotFile: layoutSnapshotFile,
     draftFile: layoutDraftFile,
     titlesOf: (file) => [toLayoutEditorValue(file as LayoutFile).title],
     idsOf: (file) =>
       ((file as LayoutFile).data?.data ?? []).map((entry) => entry.id ?? 0),
-    // One header record in the draft and one in the version: the same id, because this key's ids are the
-    // Strapi entry ids its record has always had - and nothing a restore could pick a single one of.
     draftIds: [3],
     snapshotIds: [3],
     listVersions: (limit) =>
@@ -496,14 +469,12 @@ const resources: WholeRecordWiring[] = [
     label: "terms of service",
     invalidMessage: "Invalid terms-of-service data file.",
     snapshotTitles: ["Terms as they were"],
-    // A file link the terms record once carried, and no field of this key's editor has ever had a name for.
     unnamedFieldMarker: '"legacyPdfUrl":',
     snapshotFile: termsSnapshotFile,
     draftFile: termsDraftFile,
     titlesOf: (file) => [
       toTermsOfServiceEditorValue(file as TermsOfServiceFile).title,
     ],
-    // A terms record has nothing that could be called an entry: its whole `data` is one title and one body.
     idsOf: () => [],
     draftIds: [],
     snapshotIds: [],
@@ -555,8 +526,6 @@ describe("restoring a whole saved record through each whole-record key's own wir
           { timestamp: 900, scope: "live" },
           { timestamp: 700, scope: "legacy" },
         ]);
-        // `"all"` is what makes the legacy tier visible at all, and the tier each entry names is the tier a
-        // later read of it has to be told, because a history read defaults to the draft tier.
         expect(state.calls).toEqual([`listHistory:${resource.key}:all`]);
       });
 
@@ -571,9 +540,6 @@ describe("restoring a whole saved record through each whole-record key's own wir
         const record = await resource.readSnapshotRecord("legacy", 700);
 
         expect(resource.titlesOf(record)).toEqual(resource.snapshotTitles);
-        // The saved copy holds this field and the read does not hand it over: a whole-record restore's *read*
-        // is already the projection its key's schema names, so a field beyond that schema never survives far
-        // enough to reach the write step.
         expect(JSON.stringify(record)).not.toContain(
           resource.unnamedFieldMarker,
         );
@@ -586,8 +552,6 @@ describe("restoring a whole saved record through each whole-record key's own wir
       it(`restores the whole record as a new draft, filing what it replaces first`, async () => {
         await resource.restore({ scope: "legacy", timestamp: 700, now: NOW });
 
-        // The whole feature in one line of calls: read the saved copy, then file the copy that is about to be
-        // written over, then write. Anything written before that baseline exists is a draft nobody can undo.
         expect(state.calls).toEqual([
           `readHistory:${resource.key}:700:legacy`,
           `baseline:${resource.key}:draft`,
@@ -597,8 +561,6 @@ describe("restoring a whole saved record through each whole-record key's own wir
         const written = writtenFile();
 
         expect(written.name).toBe(resource.key);
-        // The restored draft carries the moment the restore happened - not the version's timestamp, and not the
-        // draft's own - because it is the copy a later save files as the thing a restore undid.
         expect(written.timestamp).toBe(NOW.getTime());
         expect(state.writes.map((write) => write.scope)).toEqual(["draft"]);
       });
@@ -614,8 +576,6 @@ describe("restoring a whole saved record through each whole-record key's own wir
       it(`restores a whole record whole, not as a merge into what the draft holds`, async () => {
         await resource.restore({ scope: "legacy", timestamp: 700, now: NOW });
 
-        // A whole-record restore has no merge that keeps only what the draft still recognises:
-        // the whole saved record is the draft now.
         expect(resource.idsOf(resource.draftFile())).toEqual(resource.draftIds);
         expect(resource.idsOf(state.writes[0]?.file)).toEqual(
           resource.snapshotIds,
@@ -630,9 +590,6 @@ describe("restoring a whole saved record through each whole-record key's own wir
           `baseline:${resource.key}:draft`,
           `writeFile:${resource.key}:draft`,
         ]);
-        // Restoring out of a published version does not write to it, and it does not publish the draft it
-        // produced either: publishing is a decision a person makes, and this card's rule is that a restore
-        // never touches live.
         expect(
           state.calls.filter(
             (call) =>
@@ -643,9 +600,6 @@ describe("restoring a whole saved record through each whole-record key's own wir
       });
 
       it(`restores into a key that has no draft yet, without inventing a copy nobody filed`, async () => {
-        // `terms-of-service` in the real data: bundled, then legacy, and no draft tier at all - which is why
-        // the whole-record path asks the store directly instead of needing a draft to restore into, the way
-        // the per-entry path does.
         state.draftText[resource.key] = undefined;
 
         await resource.restore({ scope: "legacy", timestamp: 700, now: NOW });
@@ -655,8 +609,6 @@ describe("restoring a whole saved record through each whole-record key's own wir
           `baseline:${resource.key}:draft`,
           `writeFile:${resource.key}:draft`,
         ]);
-        // That baseline call answered `false`, so the only thing written is the restored record itself - and it
-        // is what a later save will file in its place.
         expect(state.writes.length).toBe(1);
         expect(state.writes[0]?.scope).toBe("draft");
       });
@@ -668,9 +620,6 @@ describe("restoring a whole saved record through each whole-record key's own wir
           resource.restore({ scope: "legacy", timestamp: 700, now: NOW }),
         );
 
-        // `MissingSnapshotError` is dressed into the same refusal a page sees for bad content, which is what
-        // lets each route tell "that version is gone" apart from "the bucket is unreachable" - and write only
-        // the second of the two to its log.
         expect(messageOf(cause)).toMatch(/700/);
         expect(messageOf(cause)).toMatch(/is not held in legacy history/);
         expect(cause).not.toBeInstanceOf(MissingSnapshotError);
@@ -687,8 +636,6 @@ describe("restoring a whole saved record through each whole-record key's own wir
         );
 
         expect(messageOf(cause)).toContain(resource.invalidMessage);
-        // A copy this key cannot read is refused before anything is filed or written: a whole-record replace
-        // that half worked would be the one thing this path must never be.
         expect(state.calls).toEqual([`readHistory:${resource.key}:700:legacy`]);
         expect(state.writes).toEqual([]);
       });
@@ -709,8 +656,6 @@ describe("restoring a whole saved record through each whole-record key's own wir
       });
 
       it(`writes back only what this key's own codec can name`, async () => {
-        // `landingFileC` and `layoutFileC` name the editable surface and nothing else, so
-        // what a saved copy carries beyond that never travels into the draft.
         expect(JSON.stringify(resource.snapshotFile())).toContain(
           resource.unnamedFieldMarker,
         );
@@ -720,8 +665,6 @@ describe("restoring a whole saved record through each whole-record key's own wir
         expect(JSON.stringify(state.writes[0]?.file)).not.toContain(
           resource.unnamedFieldMarker,
         );
-        // What the record *does* hold comes back, so this is a projection and not a broken write: the version's
-        // own titles are in the draft that was just written.
         expect(JSON.stringify(state.writes[0]?.file)).toContain(
           resource.snapshotTitles[0] ?? "",
         );
@@ -729,11 +672,8 @@ describe("restoring a whole saved record through each whole-record key's own wir
     });
   });
 });
-// ------------------------------------------------- the three whole-record editor routes
 
 vi.mock("#lib/editing/core/session.server", () => ({
-  // Editor auth is mocked wholesale here, exactly as every route suite in `test/routes/` mocks it: the gate is
-  // covered by test/lib/editor-auth.test.ts rather than repeated in every page.
   requireEditorAccess: vi.fn(),
   isEditorUnlockedForRequest: vi.fn(() => true),
 }));
@@ -744,9 +684,6 @@ vi.mock("@sveltejs/kit", async () => {
 
   return {
     ...actual,
-    // A SvelteKit redirect is a thrown value. Keeping it a plain object is what lets a test read the link an
-    // action chose instead of catching the framework's own branded instance - and `error`, `fail` and
-    // `isHttpError` stay the real ones, which is what a refusal's two shapes are told apart with.
     redirect: (status: number, location: string) => ({ status, location }),
   };
 });
@@ -757,7 +694,6 @@ const READ_NOTE =
 const NAME_NOTE =
   "A version to restore must be named by a timestamp and one of draft, live or legacy. Pick a version from the list below.";
 
-/** One whole-record picker's data, in the shape every one of these three pages builds. */
 type RestorePanelData = {
   open: boolean;
   href: string;
@@ -792,11 +728,8 @@ type EditorPageData = {
 type WholeRecordRoute = {
   key: string;
   label: string;
-  /** The page these tests open the picker on. */
   editorPath: string;
-  /** Where a successful restore sends the editor. */
   heldPath: string;
-  /** The `params` key this route's page names, and the prefix it sits under - `null` for a fixed route. */
   paramKey: string | null;
   pathPrefix: string | null;
   successMessage: (restored: { title: string }) => string;
@@ -808,8 +741,6 @@ const routes: WholeRecordRoute[] = [
   {
     key: "landing",
     label: "home page",
-    // A section the restored version does not hold, so the link a restore sends the editor to is provably not
-    // the page the editor was standing on when it clicked.
     editorPath: "/landing/edit/9",
     heldPath: "/landing/edit/5",
     paramKey: "sid",
@@ -856,7 +787,6 @@ const routes: WholeRecordRoute[] = [
   },
 ];
 
-/** The title each key's restored record carries, taken from the version the restore brings back. */
 const RESTORED_TITLES: Record<string, string> = {
   landing: "Home page as it was",
   layout: "Header title as it was",
@@ -944,21 +874,15 @@ describe("restoring a whole saved record out of a version in each whole-record e
         const refusal = await confirmRestore(route);
 
         expect(refusal.status).toBe(303);
-        // The editor lands on the record it restored, in a link that names the version and the tier - which is
-        // what the page's next line is built out of.
         expect(pathOf(refusal.location)).toBe(route.heldPath);
         expect(searchOf(refusal.location)).toBe("?restored=700&scope=legacy");
 
-        // The first call is the draft-conflict guard; the three after it are the seam: read
-        // the saved version, file a copy of the draft, then write.
         expect(state.calls).toEqual([
           `readFile:${route.key}:draft`,
           `readHistory:${route.key}:700:legacy`,
           `baseline:${route.key}:draft`,
           `writeFile:${route.key}:draft`,
         ]);
-        // Every tier this page touched during a restore is a tier it read from, and the only tier it wrote is
-        // the draft it protected first. Publishing that draft is the next card's decision, not this page's.
         expect(state.writes.map((write) => write.scope)).toEqual(["draft"]);
         expect(
           state.calls.filter((call) => call.startsWith("release")),
@@ -966,8 +890,6 @@ describe("restoring a whole saved record out of a version in each whole-record e
 
         const written = writtenFile();
 
-        // The restored draft carries the moment the restore happened - not the version's timestamp, and not the
-        // draft's own - because it is the copy a later save files as the thing a restore undid.
         expect(written.timestamp).toBeGreaterThan(
           new Date("2026-01-01T00:00:00.000Z").getTime(),
         );
@@ -976,8 +898,6 @@ describe("restoring a whole saved record out of a version in each whole-record e
       it("lands on a record the restored version actually holds, not on the page the editor was standing on", async () => {
         const refusal = await confirmRestore(route);
 
-        // A whole-record restore moves the editor: the section being edited may not exist in
-        // the restored version, and a redirect to it would be a 404.
         expect(pathOf(refusal.location)).toBe(route.heldPath);
 
         const page = await openPageAt(
@@ -998,8 +918,6 @@ describe("restoring a whole saved record out of a version in each whole-record e
         );
 
         expect(page.savedTitle).toBe("Restore complete");
-        // The line names the title the restored record carries, which is the version's own - so it names what
-        // the editor can now see in the form, not what the form held before.
         expect(page.savedMessage).toBe(
           route.successMessage({ title: RESTORED_TITLES[route.key] ?? "" }),
         );
@@ -1012,8 +930,6 @@ describe("restoring a whole saved record out of a version in each whole-record e
         expect(page.savedMessage).toBe(route.refusalMessage);
         expect(page.restore.open).toBe(false);
 
-        // A hand-edited `?restored` link says nothing at all rather than claiming nothing happened: this page
-        // cannot tell a restore that just worked from an old link somebody pasted again.
         const guessed = await openPage(route, "?restored=maybe&scope=legacy");
 
         expect(guessed.savedTitle).toBeNull();
@@ -1051,18 +967,12 @@ describe("restoring a whole saved record out of a version in each whole-record e
           expect(refusal.status).toBe(303);
           expect(pathOf(refusal.location)).toBe(route.editorPath);
           expect(searchOf(refusal.location)).toBe("?restore-failed=1");
-          // Refused before the store is asked anything at all - and `?restore-failed=1` is the only shape a
-          // refusal is routed in, so the line an editor is shown never depends on a message this page would have
-          // to guess at. A `0` is refused out loud rather than renamed into something a seam would swallow.
           expect(state.calls).toEqual([]);
           expect(state.writes).toEqual([]);
         },
       );
 
       it("ignores an entry id it is handed, because a whole-record restore has no entry to name", async () => {
-        // A per-entry restore needs an id; a whole-record restore has none, and it neither needs one nor claims
-        // to have honoured one. The seam is the only thing under this page that writes, so what this proves is
-        // that the extra field changes nothing a restore does.
         const refusal = await confirmRestore(route, { entryId: "42" });
 
         expect(pathOf(refusal.location)).toBe(route.heldPath);
@@ -1076,14 +986,10 @@ describe("restoring a whole saved record out of a version in each whole-record e
 
         expect(searchOf(refusal.location)).toBe("?restore-failed=1");
         expect(state.writes).toEqual([]);
-        // The guard's draft read happens before the seam is reached at all, so the version this restore was
-        // heading for is read - and turned down - after the guard already knows which draft it is standing over.
         expect(state.calls).toEqual([
           `readFile:${route.key}:draft`,
           `readHistory:${route.key}:700:legacy`,
         ]);
-        // The seam dresses a version it cannot find into an HTTP error, which is what lets this page keep a
-        // dressed refusal out of the log while it still writes an outage to it.
         expect(consoleError).not.toHaveBeenCalled();
       });
 
@@ -1113,8 +1019,6 @@ describe("restoring a whole saved record out of a version in each whole-record e
         const page = await openPage(route, "?restore=1");
 
         expect(page.restore.open).toBe(true);
-        // Five is what a restore screen can render, and it is asked for by number rather than left to the
-        // store's own default of a whole history listing.
         expect(state.historyLimits).toEqual([5]);
         expect(
           page.restore.versions.map((version) => version.timestamp),
@@ -1128,14 +1032,10 @@ describe("restoring a whole saved record out of a version in each whole-record e
           "(draft)",
           "(published version)",
         ]);
-        // Each version's own link carries the tier it was found in, because a legacy version read with the
-        // store's default tier is a miss.
         expect(page.restore.versions[2]?.href).toBe(
           `${route.editorPath}?restore=1&restoreVersion=3000&restoreScope=legacy`,
         );
         expect(page.restore.actionHref).toBe(`${route.editorPath}?/restore`);
-        // The link that closes the picker is the editor's own path, not a query - which is what the browser's
-        // back button ends up being a copy of.
         expect(page.restore.closeHref).toBe(route.editorPath);
       });
 
@@ -1147,8 +1047,6 @@ describe("restoring a whole saved record out of a version in each whole-record e
         expect(bare.restore.record).toBeNull();
         expect(valued.restore.open).toBe(true);
         expect(valued.restore.record).toBeNull();
-        // The value of `?restore` says which control opened the dialog, not which version to read. Reading it as
-        // a timestamp is how a version from November 2023 would arrive at the store unasked.
         expect(
           state.calls.filter((call) => call.startsWith("readHistory")),
         ).toEqual([]);
@@ -1161,8 +1059,6 @@ describe("restoring a whole saved record out of a version in each whole-record e
         expect(page.restore.open).toBe(false);
         expect(page.restore.record).toBeNull();
         expect(page.restore.versions).toEqual([]);
-        // No `?restore`, no history listing, no snapshot read: an editor who never opens the picker is not
-        // paying for one, and a picker that is open is the only thing that asks.
         expect(
           state.calls.filter(
             (call) =>
@@ -1179,8 +1075,6 @@ describe("restoring a whole saved record out of a version in each whole-record e
 
         expect(page.restore.record).toBeNull();
         expect(page.restore.note).toBe(NAME_NOTE);
-        // A zero is refused out loud rather than renamed, and nothing is read: the picker is still open, and the
-        // versions it can reach are still listed.
         expect(state.historyLimits).toEqual([5]);
         expect(
           state.calls.filter((call) => call.startsWith("readHistory")),
@@ -1210,7 +1104,6 @@ describe("restoring a whole saved record out of a version in each whole-record e
 
         expect(missing.restore.record).toBeNull();
         expect(missing.restore.note).toBe(READ_NOTE);
-        // The versions that *can* be read are still offered, so the note is an explanation and not a wall.
         expect(
           missing.restore.versions.map((version) => version.timestamp),
         ).toEqual([1000, 900, 700]);
@@ -1226,15 +1119,10 @@ describe("restoring a whole saved record out of a version in each whole-record e
         );
 
         expect(outage.restore.note).toBe(READ_NOTE);
-        // The note an editor is shown is the same either way, and the log is what makes the two tellable apart:
-        // a refusal the seam already dressed is not written to it, an outage is.
         expect(consoleError).toHaveBeenCalledTimes(1);
       });
 
       it("keeps an editor out of a record the restored version does not hold", async () => {
-        // `restore-failed` is the only shape a refusal travels in, and a route that could not read a version
-        // never half-restores into the record it is on: the draft the editor was reading is still what they are
-        // reading.
         state.snapshotText[route.key] = undefined;
 
         const before = state.draftText[route.key];
@@ -1265,23 +1153,15 @@ describe("the confirmation step of a whole-record restore, one test for each of 
     expect(record.scope).toBe("legacy");
     expect(record.tierLabel).toBe("(pre-S3 copy)");
     expect(record.dateLabel).toBe(formatVersionLabel(700));
-    // A landing restore cannot name a single entry, so what its confirmation step names instead is every part
-    // the record is made of - in the version's own order, including a section a later save deleted and one only
-    // this version held. An editor replacing the whole home page is shown the whole home page.
     expect(record.items).toEqual([
       { label: "Section 5 (1 of 4)", value: '"Intro as it was"' },
       { label: "Section 7 (2 of 4)", value: '"News as it was"' },
       { label: "Section 2 (3 of 4)", value: '"Books as it was"' },
       { label: "Section 4 (4 of 4)", value: '"Galleries as it was"' },
     ]);
-    // Both counts are read out of the records themselves, because the honest warning for a whole-record restore
-    // is about the whole record: a section a draft holds that the version does not is exactly what is about to
-    // be replaced.
     expect(record.comparison).toContain("which held 4 sections");
     expect(record.comparison).toContain("holds 3 sections");
     expect(record.comparison).toContain("all 3 of them are replaced");
-    // A home page's sections are what its record is made of, so a landing restore was never a per-section one:
-    // it is the seam's whole-record half, and the page says so in its own link text.
     expect(draft.sections.map((section) => section.id)).toEqual([5, 2, 9]);
     expect(saved.sections.map((section) => section.id)).toEqual([5, 7, 2, 4]);
   });
@@ -1296,8 +1176,6 @@ describe("the confirmation step of a whole-record restore, one test for each of 
 
     expect(record.scope).toBe("legacy");
     expect(record.tierLabel).toBe("(pre-S3 copy)");
-    // A layout record's whole editable surface, named on the step that replaces it: the title every page renders
-    // as its heading, and the logo that navigation is built out of - and nothing a layout editor does not change.
     expect(record.items).toEqual([
       { label: "Header title", value: '"Header title as it was"' },
       { label: "Logo", value: "/uploads/logo-then.png" },
@@ -1321,8 +1199,6 @@ describe("the confirmation step of a whole-record restore, one test for each of 
     expect(record.scope).toBe("legacy");
     expect(record.tierLabel).toBe("(pre-S3 copy)");
     expect(record.dateLabel).toBe(formatVersionLabel(700));
-    // A terms record's body is only ever written through its one field, and what an editor actually changes is
-    // markdown - so the honest count is measured off the two records rather than claimed.
     expect(record.items).toEqual([
       { label: "Title", value: '"Terms as they were"' },
       {

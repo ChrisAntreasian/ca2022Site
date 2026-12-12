@@ -10,9 +10,6 @@ import { formatVersionLabel } from "#lib/editing/core/restoreFormat";
 import { fakeCookies } from "../routes/fakeCookies";
 import { loadResult } from "../routes/loadResult";
 
-// ------------------------------------------------------------------ the fixtures
-
-/** The current draft: poems 2 and 4, with 19 long since deleted. */
 const DRAFT_TEXT = JSON.stringify({
   name: "poems",
   timestamp: 1000,
@@ -161,17 +158,12 @@ const VERSION_ENTRIES: HistoryEntry[] = [
   { timestamp: 1770000000000, scope: "legacy" },
 ];
 
-// ------------------------------------------------------------------ the fake store
-
 type FakeState = {
   draftText?: string;
-  /** Snapshot JSON, keyed `scope:timestamp`. An unlisted key is a genuine miss. */
   snapshots: Record<string, string>;
-  /** Keys whose `readHistory` fails as a store outage rather than as a missing version. */
   outages: Record<string, Error>;
   baselineCreated: boolean;
   entries: HistoryEntry[];
-  /** Every store method records itself here, in the order it was called. */
   calls: string[];
   writes: Array<{ name: string; scope: string; file: unknown }>;
 };
@@ -226,7 +218,6 @@ const makeFakeStore = (state: FakeState): DataStore => ({
   }),
   listHistory: vi.fn(async (name, options) => {
     const scope = options?.scope ?? "all";
-    // The limit is recorded, because "the screen offers five" is only proven by what the screen asks for.
     state.calls.push(
       `listHistory:${name}:${scope}:${options?.limit ?? "unset"}`,
     );
@@ -271,7 +262,6 @@ vi.mock("#lib/content.server", async () => {
   };
 });
 
-/** Editor auth is mocked wholesale here, exactly as every route suite in `test/routes/` mocks it. */
 vi.mock("#lib/editing/core/session.server", () => ({
   requireEditorAccess: vi.fn(),
   isEditorUnlockedForRequest: vi.fn(() => true),
@@ -286,8 +276,6 @@ vi.mock("@sveltejs/kit", async () => {
     redirect: (status: number, location: string) => ({ status, location }),
   };
 });
-
-// -------------------------------------------------------------------- the helpers
 
 const EDITOR_PATH = "/poems/edit/4/the-carpal-tunnel";
 
@@ -347,15 +335,12 @@ const formForRestore = (fields: Partial<Record<string, string>> = {}) => ({
   ...fields,
 });
 
-/** The entry id the restore wrote into the draft, read back out of what the fake store was handed. */
 const writtenPoemIds = (file: unknown) =>
   (file as { data: { data: Array<{ id: number }> } }).data.data.map(
     (item) => item.id,
   );
 
 const REFUSAL_LOCATION = `${EDITOR_PATH}?restore-failed=1`;
-
-// ------------------------------------------------------------------------ the tests
 
 describe("the poems restore picker", () => {
   let consoleError: ReturnType<typeof vi.spyOn>;
@@ -405,7 +390,6 @@ describe("the poems restore picker", () => {
     expect(draft?.dateLabel).toBe(formatVersionLabel(1793775110415));
     expect(draft?.tierLabel).toBe("(draft)");
     expect(legacy?.tierLabel).toBe("(pre-S3 copy)");
-    // A live version is not somebody's working copy, and a choice between two snapshots has to say that.
     expect(live?.tierLabel).toBe("(published version)");
     expect(
       result.restore.versions.every((version) =>
@@ -445,9 +429,6 @@ describe("the poems restore picker", () => {
   });
 
   it("opens the picker on a bare ?restore and on ?restore=1 alike, and never sends the sentinel's value to the store as a timestamp", async () => {
-    // A store in which the sentinel's own value is, at the same time, a version the editor is genuinely
-    // allowed to ask for: a page tempted to read `?restore` as a version number would then have somewhere to
-    // succeed, which is precisely the read this test has to be able to see.
     poemsState.entries = [
       { timestamp: RESTORED_VERSION, scope: "legacy" },
       { timestamp: 1, scope: "legacy" },
@@ -463,8 +444,6 @@ describe("the poems restore picker", () => {
       "?restore=1",
       "?restore=anything-at-all",
       "?restore=1792900000001",
-      // A sentinel value that is a real version number, sent along with a real tier: the tier is all a naive
-      // page would need in order to go looking, and still this page asks the store for nothing.
       "?restore=1792900000001&restoreScope=legacy",
       "?restore=1&restoreScope=legacy",
     ]) {
@@ -477,13 +456,10 @@ describe("the poems restore picker", () => {
 
       expect(result.restore.open).toBe(true);
       expect(result.restore.target).toBeNull();
-      // Offered as a version, and read as a version: never asked for as a timestamp.
       expect(timestamps).toEqual([RESTORED_VERSION, 1]);
       expect(
         poemsState.calls.filter((call) => call.startsWith("readHistory")),
       ).toEqual([]);
-      // Not a version that is gone either: a sentinel that looks like a version is refused as a name, which
-      // is a different refusal from the one a store gives for a version it does not hold.
       expect(result.restore.note ?? "").not.toContain("could not be read");
     }
   });
@@ -527,7 +503,6 @@ describe("the poems restore picker", () => {
       search: "?restore=1&restoreVersion=404404404&restoreScope=legacy",
     });
 
-    // The seam already named this one, as an HTTP refusal: `MissingSnapshotError` never reaches a page.
     expect(result.restore.open).toBe(true);
     expect(result.restore.target).toBeNull();
     expect(result.restore.note).toContain("could not be read");
@@ -579,8 +554,6 @@ describe("the poems restore action", () => {
 
     const after = Date.now();
 
-    // Two draft reads: the guard's version check, and the seam filing a copy of the draft it
-    // is about to write over.
     expect(poemsState.calls).toEqual([
       "readFile:poems:draft",
       "readFile:poems:draft",
@@ -593,8 +566,6 @@ describe("the poems restore action", () => {
     const written = poemsState.writes[0];
     expect(written && writtenPoemIds(written.file)).toEqual([2, 4, 19]);
 
-    // The draft is stamped with the time the restore happened - not the restored version's
-    // number - and its timestamp is what the next save compares against.
     const writtenTimestamp = (written?.file as { timestamp: number }).timestamp;
 
     expect(writtenTimestamp).not.toBe(RESTORED_VERSION);
@@ -644,9 +615,6 @@ describe("the poems restore action", () => {
       location: REFUSAL_LOCATION,
     });
 
-    // The guard reads the draft to ask what version it is, the seam reads it again for the copy it would have
-    // filed, and the version read that this route turns down happens in between. What never happens is a write
-    // or a baseline.
     expect(poemsState.calls).toEqual([
       "readFile:poems:draft",
       "readFile:poems:draft",
@@ -666,8 +634,6 @@ describe("the poems restore action", () => {
       location: REFUSAL_LOCATION,
     });
 
-    // Same shape as the tier refusal above: the guard's draft read, the seam's draft read, the version read,
-    // and nothing written.
     expect(poemsState.calls).toEqual([
       "readFile:poems:draft",
       "readFile:poems:draft",
@@ -685,8 +651,6 @@ describe("the poems restore action", () => {
       location: REFUSAL_LOCATION,
     });
 
-    // A draft this route cannot read is left to the route's own failure line rather than
-    // being called a draft conflict. Nothing is written, and no draft is invented.
     expect(poemsState.calls).toEqual(["readFile:poems:draft"]);
     expect(poemsState.writes).toEqual([]);
     expect(consoleError).toHaveBeenCalledTimes(1);
@@ -724,8 +688,6 @@ describe("the poems restore action", () => {
       location: REFUSAL_LOCATION,
     });
 
-    // Everything the merge needs happened - including the baseline - and still nothing was written. The first
-    // read is the guard's, the second is the seam reading the draft it is about to file a copy of.
     expect(poemsState.calls).toEqual([
       "readFile:poems:draft",
       "readFile:poems:draft",
@@ -886,7 +848,6 @@ describe("the picker, rendered", () => {
     expect(
       screen.getByText("will bring back (deleted since)"),
     ).toBeInTheDocument();
-    // The version the entries came out of is named in the dialog's own headline.
     expect(
       screen.getByText(/Restore one poem from the version saved/),
     ).toBeInTheDocument();
@@ -917,8 +878,6 @@ describe("the picker, rendered", () => {
     expect(value("scope")).toBe("legacy");
     expect(value("timestamp")).toBe(String(RESTORED_VERSION));
     expect(value("entryId")).toBe("19");
-    // The guard compares the form's number with the draft the store holds at post time; a
-    // restore posted without it is refused.
     expect(value("draftVersion")).toBe("1000");
     expect(screen.getByRole("button", { name: "Restore" })).toBeInTheDocument();
   });

@@ -12,9 +12,6 @@ import { MissingSnapshotError } from "#lib/dataStore.server";
 import type { DataStore, HistoryEntry } from "#lib/dataStore.server";
 import { formatVersionLabel } from "#lib/editing/core/restoreFormat";
 
-// The three server modules are loaded with a dynamic import further down, not statically here: each one builds
-// its store the moment it loads, and the mocked `contentDataStore` has to be live before that happens — not
-// during the import of this file. Only the pure helpers are static, and they know neither a store nor a tier.
 import type { WebExperienceFile as WxFile } from "#lib/editing/resources/web-experience/web-experience";
 import { restoreWebExperienceEntryFromSnapshot } from "#lib/editing/resources/web-experience/web-experience";
 import type { QuintuplapusFile as QpFile } from "#lib/editing/resources/quintuplapus/quintuplapus";
@@ -30,13 +27,10 @@ import { loadResult } from "../routes/loadResult";
 
 const NOW = new Date("2026-03-01T00:00:00.000Z");
 
-// ------------------------------------------------------------------ web-experience
-
 type WxLinkItem =
   WxFile["data"]["data"][number]["attributes"]["rich_links"]["data"][number];
 type WxLinkAttributes = WxLinkItem["attributes"];
 
-/** A `web-experience` image is a logo and a list of screenshots, not a url, and both belong to the entry. */
 const wxImage = (id: number, url: string) => ({
   id,
   attributes: {
@@ -162,7 +156,6 @@ const wxCurrentFile = (): WxFile =>
     }),
   });
 
-/** Version 700: three experiences as they were, including a fourth the draft no longer holds. */
 const wxSnapshotFile = (): WxFile =>
   wxFile({
     timestamp: 700,
@@ -225,13 +218,10 @@ const wxLinkById = (file: WxFile, id: number) =>
 
 const wxPage = (file: WxFile) => file.data.data[0]?.attributes;
 
-// -------------------------------------------------------------------- quintuplapus
-
 type QpPieceItem =
   QpFile["data"]["data"][number]["attributes"]["art_pieces"]["data"][number];
 type QpPieceAttributes = QpPieceItem["attributes"];
 
-/** An `art_pieces[].attributes.image` entry, for the artwork a restored piece has to bring back. */
 const savedImageAttrs = (id: number, url: string) => ({
   createdAt: "2019-05-05T00:00:00.000Z",
   updatedAt: "2019-05-05T00:00:00.000Z",
@@ -395,7 +385,6 @@ const qpPieceById = (file: QpFile, id: number) =>
   qpPieces(file).find((item) => item.id === id);
 
 const qpCategory = (file: QpFile) => file.data.data[0]?.attributes;
-// -------------------------------------------------------------------- souljuicer
 
 type SjEntryItem = SjFile["data"]["data"][number];
 type SjEntryAttributes = SjEntryItem["attributes"];
@@ -435,7 +424,6 @@ const sjFile = (timestamp: number, entries: SjEntryItem[]): SjFile => ({
   },
 });
 
-/** The draft's pages are held out of `order` order, for the same reason as the rich links above. */
 const sjCurrentFile = (): SjFile =>
   sjFile(1000, [
     sjEntry(3, {
@@ -496,7 +484,6 @@ const sjEntries = (file: SjFile): ReadonlyArray<SjEntryItem> => file.data.data;
 
 const sjEntryById = (file: SjFile, id: number) =>
   sjEntries(file).find((item) => item.id === id);
-// -------------------------------------------------- the rules, asked of web-experience
 
 describe("restoring one web experience entry out of a saved version", () => {
   it("replaces the restored entry with the version's own copy of it", () => {
@@ -508,9 +495,6 @@ describe("restoring one web experience entry out of a saved version", () => {
       now: NOW,
     });
 
-    // "The snapshot's copy, all of it". A rich link is not a title and a body: it is a logo, a list of
-    // screenshots, two links and a position, and hand-picking the fields the editor's own form has would
-    // restore an entry that is part version and part today's.
     expect(wxLinkById(result, 1)).toEqual(wxLinkById(from, 1));
     expect(result.timestamp).toBe(NOW.getTime());
   });
@@ -524,9 +508,6 @@ describe("restoring one web experience entry out of a saved version", () => {
       now: NOW,
     });
 
-    // Entry 7 is the one a later save deleted. The draft's own array is out of display order on purpose, so
-    // "put it back where it belongs" is decided by the entry's saved `position` (15, between 10 and 20) and
-    // not by an array index or an appended-at-the-end assumption.
     expect(wxLinks(result).map((item) => item.id)).toEqual([1, 7, 2, 3]);
     expect(wxLinkById(result, 7)).toEqual(wxLinkById(from, 7));
   });
@@ -541,8 +522,6 @@ describe("restoring one web experience entry out of a saved version", () => {
 
     expect(wxLinks(result).map((item) => item.id)).toEqual([1, 2, 3]);
     expect(wxLinkById(result, 2)).toEqual(wxLinkById(wxSnapshotFile(), 2));
-    // Entry 1 was in this version too, with writing of its own, and it is not what the draft holds today.
-    // The draft's copy is what stays.
     expect(wxLinkById(result, 1)?.attributes.body).toBe("one");
   });
 
@@ -570,9 +549,6 @@ describe("restoring one web experience entry out of a saved version", () => {
       now: NOW,
     });
 
-    // The entry's own dates are the version's, because that entry is the version's: stamping today on it
-    // would make a restored entry look as though it had been written today, which is what the next save
-    // reads an unchanged entry as.
     expect(wxLinkById(result, 1)?.attributes.updatedAt).toBe(
       "2022-06-06T00:00:00.000Z",
     );
@@ -580,8 +556,6 @@ describe("restoring one web experience entry out of a saved version", () => {
       "2022-02-01T00:00:00.000Z",
     );
 
-    // The draft's other entries keep the dates the draft held them with — the editor's own upsert re-stamps
-    // every entry it writes, so without the patch below an untouched entry would arrive stamped.
     expect(wxLinkById(result, 2)?.attributes.updatedAt).toBe(
       "2024-01-02T00:00:00.000Z",
     );
@@ -619,8 +593,6 @@ describe("restoring one web experience entry out of a saved version", () => {
       now: NOW,
     });
 
-    // A restore of one rich link must not keep the page and intro the reused upsert
-    // re-stamped: the draft's own page attributes are held byte-for-byte.
     expect(wxPage(result)?.title).toBe("Draft page title");
     expect(wxPage(result)?.updatedAt).toBe("2022-01-01T00:00:00.000Z");
     expect(JSON.stringify(wxPage(result)?.page_details)).toBe(
@@ -640,8 +612,6 @@ describe("restoring one web experience entry out of a saved version", () => {
   });
 
   it("refuses a saved copy it cannot trust an id from, instead of inventing or renaming one", () => {
-    // A poisoned copy (`id: NaN`, `"id": 0`) gets a loud answer and invents no id: the
-    // upsert's next-free-id would rename it into an id another version may have restored.
     const poisoned = {
       ...wxSnapshotFile(),
       data: {
@@ -699,7 +669,6 @@ describe("restoring one web experience entry out of a saved version", () => {
     expect(JSON.stringify(from)).toBe(fromBefore);
   });
 });
-// ---------------------------------------------------- the rules, asked of quintuplapus
 
 describe("restoring one Quintuplapus entry out of a saved version", () => {
   it("replaces the restored piece with the version's own copy of it", () => {
@@ -711,8 +680,6 @@ describe("restoring one Quintuplapus entry out of a saved version", () => {
       now: NOW,
     });
 
-    // A piece of this resource is a title, a date, a medium, a description, an order and an image. The
-    // version's copy is all of those, and the editor's own projection of one field is not a substitute.
     expect(qpPieceById(result, 1)).toEqual(qpPieceById(from, 1));
     expect(result.timestamp).toBe(NOW.getTime());
   });
@@ -726,9 +693,6 @@ describe("restoring one Quintuplapus entry out of a saved version", () => {
       now: NOW,
     });
 
-    // Entry 7 is the one a later save deleted, and `upsertQuintuplapusEditorValue` drops every entry it does
-    // not already hold in the draft. Where the version's copy lands is decided by its own saved `order`
-    // (15, between 10 and 20), which is where an ordinary save would have put the same piece.
     expect(qpPieces(result).map((item) => item.id)).toEqual([1, 7, 2, 3]);
     expect(qpPieceById(result, 7)).toEqual(qpPieceById(from, 7));
   });
@@ -777,8 +741,6 @@ describe("restoring one Quintuplapus entry out of a saved version", () => {
       "2022-02-01T00:00:00.000Z",
     );
 
-    // The editor's own upsert re-stamps `updatedAt` on every piece it writes, which is what a save does to
-    // the piece it saved. An untouched piece has to arrive untouched.
     expect(qpPieceById(result, 2)?.attributes.updatedAt).toBe(
       "2024-01-02T00:00:00.000Z",
     );
@@ -799,9 +761,6 @@ describe("restoring one Quintuplapus entry out of a saved version", () => {
 
     const piece = qpPieceById(result, 1);
 
-    // The three fields the editor has inputs for are the easy half. Whether a piece had an image at all, and
-    // what that image was, is only knowable from the version, and the editor's own form carries a url and
-    // nothing else.
     expect(piece?.attributes.medium).toBe("gouache");
     expect(piece?.attributes.createdDate).toBe("2019-05-05");
     expect(piece?.attributes.image.data?.attributes.url).toBe(
@@ -818,9 +777,6 @@ describe("restoring one Quintuplapus entry out of a saved version", () => {
       now: NOW,
     });
 
-    // One art category holds every piece, and the reused upsert re-stamps it and re-writes its title from
-    // the editor's projection. Restoring one piece must not read to the next save as a renamed category.
-    // Neither the version's category (2020) nor a category the reused upsert re-stamped with today (2026).
     expect(qpCategory(result)?.title).toBe("Draft category title");
     expect(qpCategory(result)?.createdAt).toBe("2022-01-01T00:00:00.000Z");
     expect(qpCategory(result)?.updatedAt).toBe("2022-01-01T00:00:00.000Z");
@@ -838,8 +794,6 @@ describe("restoring one Quintuplapus entry out of a saved version", () => {
       now: NOW,
     });
 
-    // A save already removes every piece the category's `omit` list names; a restore that
-    // kept one would be doing something no save of this file does.
     expect(qpPieces(result).map((item) => item.id)).toEqual([1, 3]);
     expect(qpCategory(result)?.omit).toEqual({
       data: [{ id: 2, attributes: null }],
@@ -888,8 +842,6 @@ describe("restoring one Quintuplapus entry out of a saved version", () => {
       }),
     ).toThrow(/no id this restore can trust/);
 
-    // A copy with a broken id is never renamed into an id the editor asked for: `id: 0` is refused out loud,
-    // and the entry the editor actually named is refused because the version genuinely no longer holds it.
     expect(() =>
       restoreQuintuplapusEntryFromSnapshot({
         snapshotFile: poisoned,
@@ -917,8 +869,6 @@ describe("restoring one Quintuplapus entry out of a saved version", () => {
     expect(JSON.stringify(from)).toBe(fromBefore);
   });
 });
-
-// ---------------------------------------------------- the rules, asked of souljuicer
 
 describe("restoring one SoulJuicer entry out of a saved version", () => {
   it("replaces the restored page with the version's own copy of it", () => {
@@ -1022,9 +972,6 @@ describe("restoring one SoulJuicer entry out of a saved version", () => {
       now: NOW,
     });
 
-    // This resource's pagination is derived by the upsert from the list it managed to write, and that list is
-    // one entry short whenever the restored entry is one the draft had dropped. The entry written out of the
-    // version here is the difference, and the count has to catch up with it.
     expect(result.data.meta.pagination.total).toBe(4);
     expect(result.data.meta.pagination.pageCount).toBe(1);
     expect(result.data.meta.pagination.pageSize).toBe(25);
@@ -1046,8 +993,6 @@ describe("restoring one SoulJuicer entry out of a saved version", () => {
       now: NOW,
     });
 
-    // A version that held no title for an entry is no licence to invent one: the entry the
-    // next editor sees is the entry that version held.
     expect(sjEntryById(result, 1)?.attributes.title).toBeUndefined();
   });
 
@@ -1106,7 +1051,6 @@ describe("restoring one SoulJuicer entry out of a saved version", () => {
     expect(JSON.stringify(from)).toBe(fromBefore);
   });
 });
-// ------------------------------------------------------- the fake store, and the wiring
 
 type FakeState = {
   draftText: Record<string, string | undefined>;
@@ -1115,7 +1059,6 @@ type FakeState = {
   snapshotFailure?: Record<string, Error>;
   calls: string[];
   writes: Array<{ name: string; scope: string; file: unknown }>;
-  /** The `limit` each history listing was asked for, recorded so a picker's own bound is observable. */
   historyLimits: Array<number | undefined>;
 };
 
@@ -1206,9 +1149,6 @@ const makeFakeStore = (state: FakeState): DataStore => ({
   },
 });
 
-// The state is one object, mutated in place: every resource module builds its store once at module-load time
-// out of the mocked `contentDataStore`, and a fake whose calls are recorded on an object that outlives that
-// load is what a test can then read.
 const state: FakeState = {
   draftText: draftText(),
   snapshotText: snapshotText(),
@@ -1238,8 +1178,6 @@ vi.mock("#lib/s3", () => ({
   s3BodyToString: vi.fn(),
 }));
 
-// Each resource module builds its store at module-load time out of `contentDataStore()`, so
-// replacing that one function is what lets these tests check the wiring without a bucket.
 vi.mock("#lib/content.server", async () => {
   const actual = await vi.importActual<typeof import("#lib/content.server")>(
     "#lib/content.server",
@@ -1258,7 +1196,6 @@ type RestoreParams = {
   now?: Date;
 };
 
-/** One entry a saved version held, as far as these tests need to read it: an id, a name, a position. */
 type SnapshotEntry = {
   readonly id: number;
   readonly title: string;
@@ -1278,12 +1215,9 @@ type ResourceWiring = {
     timestamp: number,
   ) => Promise<ReadonlyArray<SnapshotEntry>>;
   restore: (params: RestoreParams) => Promise<unknown>;
-  /** Where this resource's editor page sits, and which `params` key names the entry being edited. */
   editorPath: string;
   paramKey: string;
-  /** The entry these tests restore, in the page named by `editorPath`. */
   entryId: number;
-  /** The link a successful restore sends the editor to, built by this resource's own path builder. */
   heldPath: string;
   importPage: () => Promise<unknown>;
 };
@@ -1420,8 +1354,6 @@ describe("restoring one saved entry through each resource's own wiring", () => {
           { timestamp: 900, scope: "live" },
           { timestamp: 700, scope: "legacy" },
         ]);
-        // `"all"` is what makes the legacy tier visible at all, and the tier each entry names is the tier a
-        // later read of it has to be told, because a history read defaults to the draft tier.
         expect(state.calls).toEqual([`listHistory:${resource.key}:all`]);
       });
 
@@ -1433,8 +1365,6 @@ describe("restoring one saved entry through each resource's own wiring", () => {
           resource.snapshotTitles,
         );
         expect(entries.map((entry) => entry.sortOrder)).toEqual([10, 15, 20]);
-        // The picker has to be given the entry ids and positions a snapshot held, in the same shape the
-        // editor already knows how to render, and the legacy scope has to be passed explicitly.
         expect(state.calls).toEqual([`readHistory:${resource.key}:700:legacy`]);
       });
 
@@ -1456,8 +1386,6 @@ describe("restoring one saved entry through each resource's own wiring", () => {
         const written = state.writes[0]?.file as unknown;
 
         expect(resource.entryIds(written)).toEqual([1, 2, 3]);
-        // The seam stamps the file with the moment the restore happened, and hands the entry the dates the
-        // version held: a restored entry stamped today is read as an entry written today.
         expect(resource.updatedAtOf(written, 1)).toBe(
           "2022-06-06T00:00:00.000Z",
         );
@@ -1480,8 +1408,6 @@ describe("restoring one saved entry through each resource's own wiring", () => {
         );
 
         expect(messageOf(cause)).toMatch(/entry 42 to restore/);
-        // A miss is a refusal, and a refusal is not a write: the seam files its baseline only once there is a
-        // restored draft to file it for, so the current draft stays exactly as it was.
         expect(
           state.calls.filter((call) => call.startsWith("writeFile")),
         ).toEqual([]);
@@ -1500,9 +1426,6 @@ describe("restoring one saved entry through each resource's own wiring", () => {
           }),
         );
 
-        // `MissingSnapshotError` is dressed into the same refusal a page sees for bad content, which is what
-        // lets the route tell "that version is gone" apart from "the bucket is unreachable" and show one note
-        // instead of the other.
         expect(messageOf(cause)).toMatch(/700/);
         expect(messageOf(cause)).toMatch(/is not held in legacy history/);
         expect(cause).not.toBeInstanceOf(MissingSnapshotError);
@@ -1521,9 +1444,6 @@ describe("restoring one saved entry through each resource's own wiring", () => {
           }),
         );
 
-        // A per-entry entry restores *into* a draft. A draft assembled out of one entry from nowhere would be
-        // a whole-record replacement wearing the words "one entry", so this refuses before it even reads the
-        // version it was asked for.
         expect(messageOf(cause)).toBe("ENOENT");
         expect(state.calls).toEqual([`readFile:${resource.key}:draft`]);
         expect(state.writes).toEqual([]);
@@ -1543,9 +1463,6 @@ describe("restoring one saved entry through each resource's own wiring", () => {
           `baseline:${resource.key}:draft`,
           `writeFile:${resource.key}:draft`,
         ]);
-        // Restoring out of a published version does not touch that version, and it does not push the draft
-        // into it either: publishing is the next card's job, and this card's rule is that a restore never
-        // writes live.
         expect(
           state.calls.filter(
             (call) =>
@@ -1568,9 +1485,6 @@ describe("restoring one saved entry through each resource's own wiring", () => {
           }),
         );
 
-        // "That version is gone" is not a conclusion an unreachable bucket supports, and the seam keeps the
-        // two tellable apart for every resource that plugs into it. What each resource finally tells the
-        // editor is the route's log rule, decided in the route tests.
         expect(cause).toBeInstanceOf(Error);
         expect(messageOf(cause)).toBe("bucket unreachable");
         expect(cause).not.toBeInstanceOf(MissingSnapshotError);
@@ -1579,11 +1493,8 @@ describe("restoring one saved entry through each resource's own wiring", () => {
     });
   });
 });
-// ---------------------------------------------------- the three editor routes' restore screens
 
 vi.mock("#lib/editing/core/session.server", () => ({
-  // Editor auth is mocked wholesale here, exactly as every route suite in `test/routes/` mocks it: the gate is
-  // covered by test/lib/editor-auth.test.ts rather than repeated in every page.
   requireEditorAccess: vi.fn(),
   isEditorUnlockedForRequest: vi.fn(() => true),
 }));
@@ -1594,9 +1505,6 @@ vi.mock("@sveltejs/kit", async () => {
 
   return {
     ...actual,
-    // A SvelteKit redirect is a thrown value. Keeping it a plain object is what lets a test read the link an
-    // action chose instead of catching the framework's own branded instance - and `error`, `fail` and
-    // `isHttpError` stay the real ones, which is what a refusal's two shapes are told apart with.
     redirect: (status: number, location: string) => ({ status, location }),
   };
 });
@@ -1677,7 +1585,6 @@ describe("restoring one saved entry out of a version in each editor route", () =
     )) as { status: number; location: string };
   };
 
-  /** The query a successful restore put on its own redirect link, read back out of that link. */
   const searchOf = (resource: ResourceWiring, location: string) =>
     location.slice(resource.editorPath.length);
 
@@ -1696,15 +1603,10 @@ describe("restoring one saved entry out of a version in each editor route", () =
         const refusal = await confirmRestore(resource);
 
         expect(refusal.status).toBe(303);
-        // The editor lands on the entry it restored, in a link that names the version, the entry and the tier -
-        // which is what the page's next line is built out of.
         expect(refusal.location).toBe(
           `${resource.heldPath}?restored=700&entry=${resource.entryId}&scope=legacy`,
         );
 
-        // Two reads of the draft, and they are not the same read: the first belongs to the draft-conflict guard,
-        // which asks the store what version the draft is and nothing else, and the second is the seam reading
-        // the draft it is about to file a copy of. The order is the guard's, then the seam's.
         expect(state.calls).toEqual([
           `readFile:${resource.key}:draft`,
           `readFile:${resource.key}:draft`,
@@ -1712,14 +1614,10 @@ describe("restoring one saved entry out of a version in each editor route", () =
           `baseline:${resource.key}:draft`,
           `writeFile:${resource.key}:draft`,
         ]);
-        // Every tier this page touched during a restore is a tier it read from, and the only tier it wrote is
-        // the draft it protected first. Publishing that draft is the next card's decision, not this page's.
         expect(state.writes.map((write) => write.scope)).toEqual(["draft"]);
 
         const written = state.writes[0]?.file as { timestamp: number };
 
-        // The restored draft carries the moment the restore happened - not the version's timestamp, and not the
-        // draft's own - because it is the copy a later save files as the thing a restore undid.
         expect(written.timestamp).toBeGreaterThan(
           new Date("2026-01-01T00:00:00.000Z").getTime(),
         );
@@ -1733,8 +1631,6 @@ describe("restoring one saved entry out of a version in each editor route", () =
         );
 
         expect(page.savedTitle).toBe("Restore complete");
-        // The entry is named by the title the restored draft holds it with, which is the version's own - so the
-        // line names what the editor can now see in the form, not what the form held before.
         expect(page.savedMessage).toBe(
           `Restored "${resource.snapshotTitles[0]}" from the version saved ${formatVersionLabel(
             700,
@@ -1749,8 +1645,6 @@ describe("restoring one saved entry out of a version in each editor route", () =
         expect(page.savedMessage).toBe(REFUSAL_MESSAGE);
         expect(page.restore.open).toBe(false);
 
-        // A hand-edited `?restored` link says nothing at all rather than claiming nothing happened: this page
-        // cannot tell a restore that just worked from an old link somebody pasted again.
         const guessed = await openPage(
           resource,
           "?restored=maybe&entry=1&scope=legacy",
@@ -1790,9 +1684,6 @@ describe("restoring one saved entry out of a version in each editor route", () =
           expect(refusal.location).toBe(
             `${resource.editorPath}?restore-failed=1`,
           );
-          // Refused before the store is asked anything at all: `?restore-failed=1` is the only shape a refusal
-          // is routed in, so the line the editor is shown never depends on a message this page would have to
-          // guess at - and a `0` is refused out loud rather than renamed into something a seam would swallow.
           expect(state.calls).toEqual([]);
           expect(state.writes).toEqual([]);
         },
@@ -1807,15 +1698,11 @@ describe("restoring one saved entry out of a version in each editor route", () =
           `${resource.editorPath}?restore-failed=1`,
         );
         expect(state.writes).toEqual([]);
-        // Guard read, seam read, version read - and the version read is the one this route turns down, so no
-        // baseline is filed and nothing is written.
         expect(state.calls).toEqual([
           `readFile:${resource.key}:draft`,
           `readFile:${resource.key}:draft`,
           `readHistory:${resource.key}:700:legacy`,
         ]);
-        // The seam dresses a version it cannot find into an HTTP error, which is what lets this page keep a
-        // dressed refusal out of the log while it still writes an outage to it.
         expect(consoleError).not.toHaveBeenCalled();
       });
 
@@ -1847,8 +1734,6 @@ describe("restoring one saved entry out of a version in each editor route", () =
         const page = await openPage(resource, "?restore=1");
 
         expect(page.restore.open).toBe(true);
-        // Five is what a restore screen can render, and it is asked for by number rather than left to the
-        // store's own default of a whole history listing.
         expect(state.historyLimits).toEqual([5]);
         expect(
           page.restore.versions.map((version) => version.timestamp),
@@ -1862,8 +1747,6 @@ describe("restoring one saved entry out of a version in each editor route", () =
           "(draft)",
           "(published version)",
         ]);
-        // Each version's own link carries the tier it was found in, because a legacy version read with the
-        // store's default tier is a miss.
         expect(page.restore.versions[2]?.href).toBe(
           `${resource.editorPath}?restore=1&restoreVersion=3000&restoreScope=legacy`,
         );
@@ -1877,8 +1760,6 @@ describe("restoring one saved entry out of a version in each editor route", () =
         expect(bare.restore.target).toBeNull();
         expect(valued.restore.open).toBe(true);
         expect(valued.restore.target).toBeNull();
-        // The value of `?restore` says which control opened the dialog, not which version to read. Reading it as
-        // a timestamp is how a version from November 2023 would arrive at the store unasked.
         expect(
           state.calls.filter((call) => call.startsWith("readHistory")),
         ).toEqual([]);
@@ -1895,7 +1776,6 @@ describe("restoring one saved entry out of a version in each editor route", () =
 
         expect(missing.restore.target).toBeNull();
         expect(missing.restore.note).toBe(READ_NOTE);
-        // The versions that *can* be read are still offered, so the note is an explanation and not a wall.
         expect(
           missing.restore.versions.map((version) => version.timestamp),
         ).toEqual([1000, 900, 700]);
@@ -1911,8 +1791,6 @@ describe("restoring one saved entry out of a version in each editor route", () =
         );
 
         expect(outage.restore.note).toBe(READ_NOTE);
-        // The note an editor is shown is the same either way, and the log is what makes the two tellable apart:
-        // a refusal the seam already dressed is not written to it, an outage is.
         expect(consoleError).toHaveBeenCalledTimes(1);
       });
 
@@ -1924,8 +1802,6 @@ describe("restoring one saved entry out of a version in each editor route", () =
 
         expect(page.restore.target).toBeNull();
         expect(page.restore.note).toBe(NAME_NOTE);
-        // A zero is refused out loud rather than renamed, and nothing is read: the picker is still open, and the
-        // versions it can reach are still listed.
         expect(state.historyLimits).toEqual([5]);
         expect(
           state.calls.filter((call) => call.startsWith("readHistory")),
@@ -1943,8 +1819,6 @@ describe("restoring one saved entry out of a version in each editor route", () =
         expect(target?.entries.map((entry) => entry.title)).toEqual(
           resource.snapshotTitles,
         );
-        // An entry the draft still holds is named as a replacement, and the entry a later save deleted is named
-        // as a bring-back - which is the difference an editor is choosing between.
         expect(target?.entries.map((entry) => entry.willReplace)).toEqual([
           true,
           false,

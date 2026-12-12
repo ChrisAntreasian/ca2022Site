@@ -11,16 +11,6 @@ import {
   tierLabel,
 } from "#lib/editing/core/restoreFormat";
 
-/**
- * Regression cover for the helpers ticket 009 lifted out of the seven editor
- * route files into `src/lib/editing/core/restoreFormat.ts`. Every expectation
- * here pinned the behaviour the seven byte-identical copies had before the
- * extraction. Ticket 018 changed one of them on purpose: `formatVersionLabel`
- * now renders the viewer's local wall-clock time instead of pure UTC, so its
- * expectations are timezone-pinned (fixed zone, fixed strings) or derived from
- * local getters, never hard-coded against a UTC clock.
- */
-
 describe("parsePositiveInteger", () => {
   it("refuses null, empty and non-numeric input", () => {
     expect(parsePositiveInteger(null)).toBe(null);
@@ -71,7 +61,6 @@ describe("parseRestoreScope", () => {
 });
 
 describe("formatVersionLabel", () => {
-  /** The same "D Month YYYY at HH:MM" shape the module renders, derived from the stamp's LOCAL getters. */
   const LOCAL_MONTHS = [
     "January",
     "February",
@@ -102,9 +91,6 @@ describe("formatVersionLabel", () => {
   });
 
   it("matches the stamp's local wall-clock time in whatever zone the machine is in", () => {
-    // Derived from the local getters inside the test, so this expectation is
-    // true on a UTC CI runner and on this UTC-5 laptop alike - and it fails
-    // under the old all-UTC implementation on any machine that is not UTC.
     for (const ts of [
       0,
       1793775110415,
@@ -116,10 +102,7 @@ describe("formatVersionLabel", () => {
   });
 
   it("would have FAILED under the old UTC implementation: 12:05 UTC in New York is 07:05 local", () => {
-    // Pinned zone, fixed expectation: the old all-UTC code renders "12:05"
-    // here (the ticket-018 bug), and the local-getter code renders "07:05".
     process.env.TZ = "America/New_York";
-    // Sat 25 Nov 2023 12:05 UTC = 07:05 EST (EST is in effect on this date).
     expect(formatVersionLabel(Date.UTC(2023, 10, 25, 12, 5))).toBe(
       "25 November 2023 at 07:05",
     );
@@ -127,7 +110,6 @@ describe("formatVersionLabel", () => {
 
   it("zero-pads a single-digit local hour and minute", () => {
     process.env.TZ = "America/New_York";
-    // 10:05 UTC = 05:05 EST - single-digit hour, zero-padded.
     expect(formatVersionLabel(Date.UTC(2023, 10, 25, 10, 5))).toBe(
       "25 November 2023 at 05:05",
     );
@@ -135,8 +117,6 @@ describe("formatVersionLabel", () => {
 
   it("rolls the local date, not just the clock, across a midnight boundary", () => {
     process.env.TZ = "America/New_York";
-    // 02:05 UTC on 25 Nov is 21:05 on 24 Nov in New York - the label's day
-    // is the local day. Under UTC this read "25 November".
     expect(formatVersionLabel(Date.UTC(2023, 10, 25, 2, 5))).toBe(
       "24 November 2023 at 21:05",
     );
@@ -144,14 +124,11 @@ describe("formatVersionLabel", () => {
 
   it("drops seconds and reads the month by name, not number", () => {
     process.env.TZ = "America/New_York";
-    // 1686461314503 = Sun 11 Jun 2023 05:28:34 UTC = 01:28:34 EDT - the
-    // seconds are not shown and "June" appears by name.
     expect(formatVersionLabel(1686461314503)).toBe("11 June 2023 at 01:28");
   });
 
   it("renders the epoch under a pinned zone deterministically", () => {
     process.env.TZ = "America/New_York";
-    // 0 ms UTC = 19:00 on 31 Dec 1969 in New York.
     expect(formatVersionLabel(0)).toBe("31 December 1969 at 19:00");
   });
 });
