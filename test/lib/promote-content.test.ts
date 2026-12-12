@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-// Pure functions only: nothing in this file opens a connection, and no test here may ever
-// construct an S3Client or send a command. The bucket half of the script runs under
-// `invokedDirectly`, which importing this file never trips.
 import {
   DEFAULT_PROMOTE_FROM,
   DEFAULT_PROMOTE_TO,
@@ -19,7 +16,6 @@ import { CONTENT_KEY_NAMES } from "../../scripts/s3/upload-history.mjs";
 
 const LIVE_BODY = '{"title":"a landing","data":{"ok":true}}';
 
-/** The seven-key fixture the plan builder expects: every source present, every target absent. */
 type KeySides = {
   source: { body: string } | null;
   target: { body: string } | null;

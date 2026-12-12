@@ -9,11 +9,8 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 
-// The content-key list and the prefix rule are imported, not rewritten: a promote that accepted a
-// different set of keys than the editor writes would elevate a set the app does not serve.
 import { CONTENT_KEY_NAMES, PREFIX_RX } from "./upload-history.mjs";
 
-/** Where dev edits land (`.env.local` sets CONTENT_S3_PREFIX to this) and where production reads. */
 export const DEFAULT_PROMOTE_FROM = "dev-data";
 export const DEFAULT_PROMOTE_TO = "data";
 
@@ -26,12 +23,6 @@ export const historyTargetKeyFor = (sourceKey, fromPrefix, toPrefix) => {
 
   return `${toPrefix}/history/${sourceKey.slice(marker.length)}`;
 };
-
-// ---------------------------------------------------------------------------
-// The pure part: argument resolution, the per-key plan, the history plan, the apply gate.
-// Everything below `main` is testable without a bucket, and the tests in
-// `test/lib/promote-content.test.ts` never open a connection.
-// ---------------------------------------------------------------------------
 
 const USAGE =
   "Usage: promote-content.mjs [--from=<root>] [--to=<root>] [--apply] [--include-history] [--help]";
@@ -126,7 +117,6 @@ export const parseArgs = (argv = [], env = {}) => {
   };
 };
 
-/** The live-shape check: the bytes parse as JSON and resolve to a plain object, nothing narrower. */
 export const inspectSourceBody = (body) => {
   let parsed;
 
@@ -158,10 +148,6 @@ export const inspectSourceBody = (body) => {
   };
 };
 
-/**
- * One row per content key. `source`/`target` are `{ body }` when the GET found the object and
- * `null` when it did not. Verdicts: `would-write`, `identical`, `refused`.
- */
 export const buildPromotePlan = (
   entries = [],
   { fromPrefix = DEFAULT_PROMOTE_FROM, toPrefix = DEFAULT_PROMOTE_TO } = {},
@@ -237,10 +223,6 @@ export const buildPromotePlan = (
     };
   });
 
-/**
- * History promotion is additive: without `overwrite` an existing target object is skipped, and
- * `parseArgs` refuses `--overwrite` without `--apply`, so a dry run can never plan a replacement.
- */
 export const planHistoryPromotion = ({
   sourceKeys = [],
   existingTargetKeys = new Set(),
@@ -288,11 +270,6 @@ export const planHistoryPromotion = ({
     };
   });
 
-/**
- * The all-or-nothing rule, stated in the help text: `--apply` refuses the WHOLE run before writing
- * when ANY key is refused, rather than writing what it could. A half-promoted root is a root where
- * the site serves some keys from dev and some from before.
- */
 export const applyGate = (planRows = [], historyRows = []) => {
   const refused = [
     ...planRows.filter((row) => row.verdict === "refused"),
@@ -320,10 +297,6 @@ export const dryRunClosingLine = ({
     `history: ${historyPlanned} would be written, ${historySkipped} skipped or refused.`,
     "Nothing written.",
   ].join(" ");
-
-// ---------------------------------------------------------------------------
-// The part below is the only part that talks to the bucket, and it only runs when this file is invoked.
-// ---------------------------------------------------------------------------
 
 const optionalEnv = (name) => {
   const value = process.env[name]?.trim();
@@ -394,7 +367,6 @@ const getObjectBody = async (s3, bucket, key) => {
   }
 };
 
-/** One LIST for a whole prefix, paged. Read-only. */
 const listKeys = async (s3, bucket, prefix) => {
   const keys = [];
   let continuation = undefined;
@@ -476,7 +448,6 @@ const main = async () => {
     );
   }
 
-  // 1. The live tier: one GET per side of the seven keys.
   const entries = [];
 
   for (const name of CONTENT_KEY_NAMES) {
@@ -508,7 +479,6 @@ const main = async () => {
     );
   }
 
-  // 2. Optional history promotion: two LISTs, no GETs, verdicts are additive.
   let historyRows = [];
 
   if (includeHistory) {
@@ -537,7 +507,6 @@ const main = async () => {
     }
   }
 
-  // 3. The gate. Refused rows block the whole apply run, before any PUT.
   const gate = applyGate(plan, historyRows);
   const refused = gate.refused;
 
