@@ -94,10 +94,6 @@
     }
   });
 
-  // Publish the rendered image's half-width so the pagination buttons can hug the
-  // image edges (see .page-control). One observer, CSS does the placement — no
-  // layout reads per frame. The image is always viewport-centered, so its edges
-  // are 50vw ± --img-half.
   $effect(() => {
     if (!displayImg || !fsImg || !pageControl) return;
     const ro = new ResizeObserver(([entry]) => {
@@ -210,12 +206,6 @@
   }
 
   img.fs {
-    /* Fill the available area along the longest edge: a wide image is bounded by the viewport
-       width, a tall one by the viewport height. The vertical headroom keeps the image clear of
-       the close control and the viewport edges; pagination is fixed to the viewport (see
-       .page-control), so it needs no space below the image. Replaces the old JS measurement,
-       which capped landscape images at the 75rem content column and ignored viewports wider
-       than that. */
     max-width: calc(100vw - 4rem);
     max-height: calc(100vh - 8rem);
   }
@@ -244,9 +234,6 @@
     left: 50%;
     transform: translate(-50%);
     z-index: 200;
-    /* The image centers in the viewport; pagination lives outside .wrap and is fixed to the
-       viewport (.page-control) so it never moves with the image. .wrap keeps a transform for
-       the open/close scale, which is why the buttons can't be fixed-position inside it. */
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -264,25 +251,19 @@
     justify-content: flex-end;
     top: 0;
   }
-  /* Vertically pinned to the viewport center; horizontally each button hugs its side of
-     the rendered image (edges at 50vw ± --img-half, measured by the ResizeObserver) with
-     a 1.5rem gap, clamped to 1rem from the viewport edge so it never leaves the screen.
-     Buttons therefore move only when the image itself resizes, and then move *with* it.
-     The bar itself is click-through so the empty band still reaches the overlay
-     (click-to-close); only the buttons are interactive. */
   .page-control {
     position: fixed;
     top: 50%;
     left: 0;
     right: 0;
-    height: 0; /* children hang off this line, centered on it */
+    height: 0;
     z-index: 201;
     pointer-events: none;
   }
   .page-control .pagination-link {
     pointer-events: auto;
     position: absolute;
-    top: -1.5rem; /* center the 3rem button on the 50% line */
+    top: -1.5rem;
     width: 3rem;
     height: 3rem;
     display: flex;
