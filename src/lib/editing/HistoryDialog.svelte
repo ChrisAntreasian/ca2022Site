@@ -2,11 +2,6 @@
   import UnsavedChangesDialog from "#lib/form/UnsavedChangesDialog.svelte";
   import Button from "#lib/form/Button.svelte";
 
-  /**
-   * The saved-version picker an editor restores out of - one entry at a time or a whole record at a time.
-   * `open` comes from the URL, and every control is a link or a form because both steps are server data.
-   */
-
   interface RestoreVersionItem {
     timestamp: number;
     scope: string;
@@ -18,7 +13,6 @@
   interface RestoreEntryItem {
     id: number;
     title: string;
-    /** Whether the current draft still holds this entry (`will replace`) or lost it (`will bring back`). */
     willReplace: boolean;
   }
 
@@ -30,48 +24,32 @@
     entries: RestoreEntryItem[];
   }
 
-  /** One row of what a whole-record version holds, named and counted by the resource that owns it. */
   interface RestoreRecordLineItem {
     label: string;
     value: string;
   }
 
-  /** The version a whole-record screen is about to restore: one record, no entry list to pick from. */
   interface RestoreRecordItem {
     timestamp: number;
     scope: string;
     dateLabel: string;
     tierLabel: string;
-    /** What this version's record holds, listed in its own order. */
     items: RestoreRecordLineItem[];
-    /** Plain-language sentence naming what is about to be replaced, with both counts measured. */
     comparison: string;
   }
 
   interface Props {
     open: boolean;
-    /** The versions step 1 offers, newest first. */
     versions: RestoreVersionItem[];
-    /** The version whose entries step 2 lists, or `null` while the picker is on step 1 or on a whole record. */
     target: RestoreTargetItem | null;
-    /** The whole record step 2 offers a restore of, on a screen that restores records rather than entries. */
     record?: RestoreRecordItem | null;
-    /** What a whole-record screen calls its own record: "home page", "site layout", "terms of service". */
     wholeRecordNoun?: string | null;
-    /** Set when a version was named but could not be read, so the picker is back on step 1. */
     note?: string | null;
-    /** Where a restore is posted to: the route's `restore` action. */
     actionHref: string;
     versionsHref: string;
     closeHref: string;
-    /** The draft this restore would replace, carried through the form for the server's draft guard to compare. */
     draftVersion: number;
-    /** What the thing being restored is called, in the resource's own words; defaults to the poems editor's. */
     entryNoun?: string;
-    /**
-     * Whether a restore this screen was just told about was refused because the draft had moved. The opt-in
-     * only ever renders after such a refusal, and it makes the deliberate way round a second refusal reachable.
-     */
     restoreConflict?: boolean;
   }
 
@@ -90,10 +68,6 @@
     restoreConflict = false,
   }: Props = $props();
 
-  /**
-   * Which kind of screen called this dialog, decided by the prop and not by `target == null`, because a
-   * whole-record screen leaves `target` empty on purpose.
-   */
   const isWholeRecord = $derived(wholeRecordNoun !== null);
 </script>
 
@@ -266,13 +240,11 @@
   }
 
   .restore-note {
-    /* The same colour the editor uses for a `formMessage`, so a refusal reads like one. */
     color: var(--o-dk);
     font-weight: 700;
   }
 
   .restore-warn {
-    /* A whole-record screen warns about what a restore replaces before the editor clicks anything. */
     margin-top: 0.75rem;
     font-weight: 700;
   }
@@ -283,6 +255,9 @@
     padding: 0;
     display: grid;
     gap: 0.6rem;
+    max-height: 50vh;
+    overflow-y: auto;
+    padding-right: 0.5rem;
   }
 
   .restore-item {
@@ -300,6 +275,9 @@
 
   .restore-item__title {
     flex: 1 1 12rem;
+    font-family: var(--font-jsf);
+    font-size: 1.15rem;
+    color: var(--bg-dk);
   }
 
   .restore-version {
@@ -308,6 +286,14 @@
     align-items: center;
     gap: 0.6rem;
     width: 100%;
+    font-family: var(--font-jsf);
+    font-size: 1.15rem;
+    color: var(--bg-dk);
+    text-decoration: none;
+  }
+
+  .restore-version:hover {
+    color: var(--bg-lt);
   }
 
   .restore-item__mark,

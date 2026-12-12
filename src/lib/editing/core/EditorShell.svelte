@@ -250,18 +250,17 @@
     color: var(--o-dk);
   }
 
-  /* Sits under the editor navigation rather than beside it, so it never competes with entry links. */
   .editor-logout {
     margin-top: 1.5rem;
     padding-top: 1rem;
-    border-top: 1px solid var(--bg-dk);
+    border-top: 1px solid var(--w-xl);
   }
 
   .editor-logout__button {
     padding: 0;
     border: 0;
     background: transparent;
-    color: var(--bg-dk);
+    color: var(--w-xl);
     font-family: var(--font-jsf);
     font-size: 1.15rem;
     line-height: 1.5rem;
@@ -270,7 +269,7 @@
   }
 
   .editor-logout__button:hover {
-    color: var(--bg-lt);
+    color: var(--w-dk);
   }
 
   .post-action-link {
