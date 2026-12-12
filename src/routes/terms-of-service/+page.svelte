@@ -29,13 +29,18 @@
       <SvelteMarkdown md={data.terms.bodyMarkdown} />
     </div>
   </article>
+
+  <footer class="terms-page-footer">
+    <span class="terms-version">v{data.appVersion}</span>
+  </footer>
 </section>
 
 <style>
   .terms-page {
     width: 100%;
     display: flex;
-    justify-content: center;
+    flex-direction: column;
+    align-items: center;
     box-sizing: border-box;
     padding: 1.3333rem 2rem 2rem;
     min-height: calc(100vh - var(--header-height) - var(--footer-height));
@@ -74,6 +79,21 @@
   h2 {
     margin: 0 0 1rem;
     color: var(--b-dk);
+  }
+
+  .terms-page-footer {
+    width: 100%;
+    margin-top: auto;
+    display: flex;
+    justify-content: center;
+    padding: 1rem 0 0;
+  }
+
+  .terms-version {
+    color: var(--off-bk);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    opacity: 0.6;
   }
 
   :global(.terms-wrap p) {
