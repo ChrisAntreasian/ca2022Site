@@ -159,10 +159,10 @@ describe("inspectSourceBody - the live-shape check", () => {
 });
 
 describe("buildPromotePlan", () => {
-  it("plans all seven keys in one pass, in the repo's key order", () => {
+  it("plans every content key in one pass, in the repo's key order", () => {
     const rows = buildPromotePlan(sevenKeyEntries());
 
-    expect(rows).toHaveLength(7);
+    expect(rows).toHaveLength(CONTENT_KEY_NAMES.length);
     expect(rows.map((row) => row.name)).toEqual(CONTENT_KEY_NAMES);
     expect(rows.every((row) => row.verdict === "would-write")).toBe(true);
     expect(rows.every((row) => /absent from the target/.test(row.reason))).toBe(
@@ -223,7 +223,8 @@ describe("buildPromotePlan", () => {
   });
 
   it("names both keys on every row", () => {
-    const row = buildPromotePlan(sevenKeyEntries())[2];
+    const row =
+      buildPromotePlan(sevenKeyEntries())[CONTENT_KEY_NAMES.indexOf("poems")];
 
     expect(row.sourceKey).toBe("dev-data/live/poems.json");
     expect(row.targetKey).toBe("data/live/poems.json");

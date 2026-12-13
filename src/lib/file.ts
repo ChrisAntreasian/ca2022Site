@@ -89,6 +89,7 @@ export const writeFsTE = <A>(d: [A, string]): HttpErrTE<A> =>
 const routeKeys = [
   "landing",
   "layout",
+  "lego-mocs",
   "poems",
   "terms-of-service",
   "the-quintuplapus",

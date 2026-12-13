@@ -3,10 +3,11 @@ import process from "node:process";
 
 import { ListObjectsV2Command, S3Client } from "@aws-sdk/client-s3";
 
-/** The seven content keys a public page reads. Mirrors `ContentKey` in `src/lib/content.server.ts`. */
+/** The eight content keys a public page reads. Mirrors `ContentKey` in `src/lib/content.server.ts`. */
 export const CONTENT_KEY_NAMES = [
   "landing",
   "layout",
+  "lego-mocs",
   "poems",
   "terms-of-service",
   "the-quintuplapus",

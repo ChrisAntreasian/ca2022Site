@@ -13,6 +13,7 @@ import {
 export const CONTENT_KEY_NAMES = [
   "landing",
   "layout",
+  "lego-mocs",
   "poems",
   "terms-of-service",
   "the-quintuplapus",

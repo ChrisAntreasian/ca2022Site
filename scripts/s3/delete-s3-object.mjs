@@ -11,6 +11,7 @@ const CONTENT_KEYS = [
   "contact",
   "landing",
   "layout",
+  "lego-mocs",
   "poems",
   "privacy-policy",
   "terms-of-service",

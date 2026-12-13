@@ -7,6 +7,7 @@ import {
 
 import bundledLanding from "#data/landing.json";
 import bundledLayout from "#data/layout.json";
+import bundledLegoMocs from "#data/lego-mocs.json";
 import bundledPoems from "#data/poems.json";
 import bundledTermsOfService from "#data/terms-of-service.json";
 import bundledQuintuplapus from "#data/the-quintuplapus.json";
@@ -29,6 +30,7 @@ export type ContentScope = DataScope | "bundled";
 export type ContentKey =
   | "landing"
   | "layout"
+  | "lego-mocs"
   | "poems"
   | "terms-of-service"
   | "the-quintuplapus"
@@ -39,6 +41,7 @@ export type ContentKey =
 const BUNDLED: Record<ContentKey, unknown> = {
   landing: bundledLanding,
   layout: bundledLayout,
+  "lego-mocs": bundledLegoMocs,
   poems: bundledPoems,
   "terms-of-service": bundledTermsOfService,
   "the-quintuplapus": bundledQuintuplapus,
@@ -51,6 +54,7 @@ const bundledJson = (name: ContentKey): string =>
   `${JSON.stringify(BUNDLED[name], null, 2)}\n`;
 
 export const S3_CONTENT_KEYS = [
+  "lego-mocs",
   "poems",
   "the-quintuplapus",
   "the-souljuicer",

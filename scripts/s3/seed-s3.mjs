@@ -11,6 +11,7 @@ import {
 const CONTENT_KEYS = [
   "landing",
   "layout",
+  "lego-mocs",
   "poems",
   "terms-of-service",
   "the-quintuplapus",

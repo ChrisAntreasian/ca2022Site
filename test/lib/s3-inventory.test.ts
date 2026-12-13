@@ -244,13 +244,15 @@ describe("s3-inventory tier classifier", () => {
     expect(report.bytes).toBe(2000);
   });
 
-  it("counts the 17 dev-data objects the 2026-11-28 dry run measured, with the junk visible", () => {
+  it("counts every fixture row in its tier, drafted from the key list, with no strangers", () => {
+    // The fixture drafts its draft/live rows from `CONTENT_KEY_NAMES`, so the counts follow the key list:
+    // a new key joins both tiers here before the bucket ever sees it.
     const report = classifyInventoryRows(DEV_DATA_ROWS, { prefix: "dev-data" });
 
-    expect(report.total).toBe(17);
+    expect(report.total).toBe(DEV_DATA_ROWS.length);
     expect(report.tiers.map((tier) => [tier.tier, tier.count])).toEqual([
-      ["draft", 7],
-      ["live", 7],
+      ["draft", CONTENT_KEY_NAMES.length],
+      ["live", CONTENT_KEY_NAMES.length],
       ["history/draft", 3],
     ]);
     expect(report.strangers).toEqual([]);

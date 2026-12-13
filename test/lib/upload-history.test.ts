@@ -481,10 +481,11 @@ describe("historyUploadPlan", () => {
       );
     });
 
-    it("exports the seven content keys the app says a public page reads", () => {
+    it("exports the content keys the app says a public page reads", () => {
       expect(CONTENT_KEY_NAMES).toEqual([
         "landing",
         "layout",
+        "lego-mocs",
         "poems",
         "terms-of-service",
         "the-quintuplapus",

@@ -1,0 +1,282 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeCookies } from "./fakeCookies";
+import type { Mock } from "vitest";
+import { loadResult } from "./loadResult";
+
+const imageSlot = (id: number, url: string, name: string) => ({
+  image: {
+    data: {
+      id,
+      attributes: {
+        createdAt: "2026-05-01T00:00:00.000Z",
+        updatedAt: "2026-05-01T00:00:00.000Z",
+        alternativeText: name,
+        caption: name,
+        provider: "local",
+        provider_metadata: null,
+        previewUrl: null,
+        url,
+        formats: null,
+      },
+    },
+  },
+  date: "2026-05-01",
+});
+
+const DRAFT_TIMESTAMP = 1796688000000;
+
+const mockFile = {
+  name: "lego-mocs",
+  timestamp: DRAFT_TIMESTAMP,
+  data: {
+    data: [
+      {
+        id: 4,
+        attributes: {
+          createdAt: "2026-05-01T00:00:00.000Z",
+          updatedAt: "2026-05-01T00:00:00.000Z",
+          publishedAt: "2026-05-01T00:00:00.000Z",
+          title: "The Fourth Build",
+          order: 2,
+          images: [imageSlot(40, "/uploads/fourth.png", "fourth.png")],
+        },
+      },
+      {
+        id: 2,
+        attributes: {
+          createdAt: "2026-05-01T00:00:00.000Z",
+          updatedAt: "2026-05-01T00:00:00.000Z",
+          publishedAt: "2026-05-01T00:00:00.000Z",
+          title: "The Second Build",
+          order: 1,
+          images: [],
+        },
+      },
+    ],
+    meta: {
+      pagination: { page: 1, pageSize: 25, pageCount: 1, total: 2 },
+    },
+  },
+};
+
+const skeletonFile = {
+  name: "lego-mocs",
+  timestamp: DRAFT_TIMESTAMP,
+  data: {
+    data: [],
+    meta: {
+      pagination: { page: 1, pageSize: 25, pageCount: 0, total: 0 },
+    },
+  },
+};
+
+const mockSession = () => {
+  vi.doMock("#lib/editing/core/session.server", () => ({
+    // Editor auth is mocked wholesale here: these suites exercise load and action behaviour, and the gate
+    // itself is covered by test/lib/editor-auth.test.ts rather than repeated in every page suite.
+    requireEditorAccess: vi.fn(),
+    isEditorUnlockedForRequest: vi.fn(() => true),
+  }));
+};
+
+const mockLegoMocsServer = (overrides: Record<string, unknown> = {}) => {
+  vi.doMock("#lib/editing/resources/lego-mocs/lego-mocs.server", () => ({
+    createLegoMocEntry: vi.fn(),
+    deleteLegoMocEntry: vi.fn(async () => mockFile),
+    ensureLegoMocsBaselineSnapshot: vi.fn(),
+    fillLegoMocEntryImageSlot: vi.fn(),
+    listLegoMocsEditorHistoryVersions: vi.fn(async () => []),
+    persistLegoMocUpload: vi.fn(),
+    readLegoMocsDraftFile: vi.fn(async () => mockFile),
+    readLegoMocsEditorSnapshotEntries: vi.fn(async () => []),
+    readLegoMocsFile: vi.fn(async () => mockFile),
+    restoreLegoMocsEditorEntryFromSnapshot: vi.fn(),
+    saveLegoMocsEditorValue: vi.fn(async () => mockFile),
+    ...overrides,
+  }));
+};
+
+describe("Lego Mocs edit page server", () => {
+  beforeEach(() => {
+    vi.resetModules();
+  });
+
+  it("opens the editor on the empty skeleton when no draft record exists yet", async () => {
+    mockSession();
+    mockLegoMocsServer({
+      readLegoMocsDraftFile: vi.fn(async () => skeletonFile),
+    });
+
+    const { load } =
+      await import("../../src/routes/lego-mocs/edit/[...id]/+page.server");
+    const result = loadResult(
+      await load({
+        cookies: fakeCookies(),
+        params: { id: "" },
+        url: new URL("http://localhost/lego-mocs/edit"),
+      } as never),
+    );
+
+    expect(result.editorEnabled).toBe(true);
+    expect(result.editor.key).toBe("lego-mocs");
+    expect(result.entries).toEqual([]);
+    expect(result.selectedEntry).toBeNull();
+    expect(result.draftVersion).toBe(DRAFT_TIMESTAMP);
+  });
+
+  it("loads the selected entry and the saved message", async () => {
+    mockSession();
+    mockLegoMocsServer();
+
+    const { load } =
+      await import("../../src/routes/lego-mocs/edit/[...id]/+page.server");
+    const result = loadResult(
+      await load({
+        cookies: fakeCookies(),
+        params: { id: "4" },
+        url: new URL("http://localhost/lego-mocs/edit/4?saved=1"),
+      } as never),
+    );
+
+    expect(result.selectedEntry.id).toBe(4);
+    expect(result.selectedEntry.title).toBe("The Fourth Build");
+    expect(result.selectedEntry.images[0].url).toBe("/uploads/fourth.png");
+    expect(result.entries).toHaveLength(2);
+    expect(result.savedMessage).toBe("Lego moc saved.");
+  });
+
+  it("persists the posted fields, one dated image per group, when the draft is current", async () => {
+    vi.doMock("@sveltejs/kit", async () => {
+      const actual =
+        await vi.importActual<typeof import("@sveltejs/kit")>("@sveltejs/kit");
+
+      return {
+        ...actual,
+        redirect: (status: number, location: string) => {
+          throw { status, location };
+        },
+      };
+    });
+
+    mockSession();
+
+    type SavedLegoMocsValue = {
+      entries: {
+        id: number;
+        title: string;
+        sortOrder: number;
+        images: { date: string; description: string }[];
+      }[];
+    };
+    const saveLegoMocsEditorValue: Mock<
+      (value: SavedLegoMocsValue) => Promise<typeof mockFile>
+    > = vi.fn(async () => mockFile);
+
+    mockLegoMocsServer({ saveLegoMocsEditorValue });
+
+    const { actions } =
+      await import("../../src/routes/lego-mocs/edit/[...id]/+page.server");
+    const formData = new FormData();
+
+    formData.set("id", "4");
+    formData.set("title", "The Renamed Build");
+    formData.set("sortOrder", "5");
+    formData.set("images[0].imageId", "40");
+    formData.set("images[0].url", "/uploads/fourth.png");
+    formData.set("images[0].name", "fourth.png");
+    formData.set("images[0].date", "2026-06-02");
+    formData.set("images[0].description", "the new iteration");
+    // The hidden field every editor form posts: the version of the draft this page was built
+    // from, which the draft-conflict guard compares with the draft the store holds.
+    formData.set("draftVersion", String(DRAFT_TIMESTAMP));
+
+    await expect(
+      actions.save({
+        cookies: fakeCookies(),
+        request: { formData: async () => formData },
+        url: new URL("http://localhost/lego-mocs/edit/4"),
+      } as never),
+    ).rejects.toMatchObject({
+      status: 303,
+      location: "/lego-mocs/edit/4?saved=1",
+    });
+
+    expect(saveLegoMocsEditorValue).toHaveBeenCalledTimes(1);
+    const savedEntry = saveLegoMocsEditorValue.mock.calls[0]?.[0].entries.find(
+      (entry) => entry.id === 4,
+    );
+
+    expect(savedEntry).toMatchObject({
+      id: 4,
+      title: "The Renamed Build",
+      sortOrder: 5,
+    });
+    expect(savedEntry?.images[0]).toMatchObject({
+      date: "2026-06-02",
+      description: "the new iteration",
+    });
+  });
+
+  it("refuses a save whose draftVersion is stale, before writing anything", async () => {
+    mockSession();
+
+    const saveLegoMocsEditorValue = vi.fn(async () => mockFile);
+
+    mockLegoMocsServer({ saveLegoMocsEditorValue });
+
+    const { actions } =
+      await import("../../src/routes/lego-mocs/edit/[...id]/+page.server");
+    const formData = new FormData();
+
+    formData.set("id", "4");
+    formData.set("title", "A save from an older page");
+    formData.set("sortOrder", "5");
+    formData.set("images[0].date", "2026-06-02");
+    formData.set("draftVersion", "1");
+
+    const result = (await actions.save({
+      cookies: fakeCookies(),
+      request: { formData: async () => formData },
+      url: new URL("http://localhost/lego-mocs/edit/4"),
+    } as never)) as {
+      status: number;
+      data: { conflict?: boolean; message: string };
+    };
+
+    expect(result.status).toBe(409);
+    expect(result.data.conflict).toBe(true);
+    expect(result.data.message).toMatch(/no longer the draft the store holds/);
+    expect(saveLegoMocsEditorValue).not.toHaveBeenCalled();
+  });
+
+  it("creates the first moc and redirects to it", async () => {
+    vi.doMock("@sveltejs/kit", async () => {
+      const actual =
+        await vi.importActual<typeof import("@sveltejs/kit")>("@sveltejs/kit");
+
+      return {
+        ...actual,
+        redirect: (status: number, location: string) => {
+          throw { status, location };
+        },
+      };
+    });
+
+    mockSession();
+    mockLegoMocsServer({
+      createLegoMocEntry: vi.fn(async () => 7),
+    });
+
+    const { actions } =
+      await import("../../src/routes/lego-mocs/edit/[...id]/+page.server");
+
+    await expect(
+      actions.create({
+        cookies: fakeCookies(),
+      } as never),
+    ).rejects.toMatchObject({
+      status: 303,
+      location: "/lego-mocs/edit/7?saved=1",
+    });
+  });
+});

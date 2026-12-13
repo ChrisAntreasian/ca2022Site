@@ -3,6 +3,7 @@ import { Result, Schema } from "effect";
 
 import bundledLanding from "#data/landing.json";
 import bundledLayout from "#data/layout.json";
+import bundledLegoMocs from "#data/lego-mocs.json";
 import bundledPoems from "#data/poems.json";
 import bundledTermsOfService from "#data/terms-of-service.json";
 import bundledQuintuplapus from "#data/the-quintuplapus.json";
@@ -13,6 +14,7 @@ import type { ContentKey } from "#lib/content.server";
 
 import { landingFileC } from "#lib/editing/resources/landing/landing";
 import { layoutFileC } from "#lib/editing/resources/layout/layout";
+import { legoMocsFileC } from "#lib/editing/resources/lego-mocs/lego-mocs";
 import { poemsFileC } from "#lib/editing/resources/poems/poems";
 import { quintuplapusFileC } from "#lib/editing/resources/quintuplapus/quintuplapus";
 import { souljuicerFileC } from "#lib/editing/resources/souljuicer/souljuicer";
@@ -23,6 +25,7 @@ import { webExperienceFileC } from "#lib/editing/resources/web-experience/web-ex
 const BUNDLED_PAYLOADS: Record<ContentKey, unknown> = {
   landing: bundledLanding,
   layout: bundledLayout,
+  "lego-mocs": bundledLegoMocs,
   poems: bundledPoems,
   "terms-of-service": bundledTermsOfService,
   "the-quintuplapus": bundledQuintuplapus,
@@ -55,6 +58,7 @@ const bundledFailures = (): string[] =>
   [
     decodeFailure("landing", landingFileC, bundledLanding),
     decodeFailure("layout", layoutFileC, bundledLayout),
+    decodeFailure("lego-mocs", legoMocsFileC, bundledLegoMocs),
     decodeFailure("poems", poemsFileC, bundledPoems),
     decodeFailure(
       "terms-of-service",
