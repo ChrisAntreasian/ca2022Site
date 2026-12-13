@@ -319,6 +319,31 @@ describe("applyLegoMocImagePatch", () => {
       "/uploads/new-build.png",
     );
   });
+
+  it("gives two threaded fills distinct media ids", () => {
+    const first = applyLegoMocImagePatch(
+      populatedFile(),
+      1,
+      { imageId: null, url: null },
+      { ...asset, name: "one.png", url: "/uploads/one.png" },
+      now,
+    );
+    const second = applyLegoMocImagePatch(
+      first,
+      1,
+      { imageId: null, url: null },
+      { ...asset, name: "two.png", url: "/uploads/two.png" },
+      now,
+    );
+    const images = second.data.data.find((entry) => entry.id === 1)?.attributes
+      .images;
+    const filled = images?.slice(1);
+
+    expect(filled).toHaveLength(2);
+    expect(filled?.[0].image.data?.attributes.url).toBe("/uploads/one.png");
+    expect(filled?.[1].image.data?.attributes.url).toBe("/uploads/two.png");
+    expect(filled?.[0].image.data?.id).not.toBe(filled?.[1].image.data?.id);
+  });
 });
 
 describe("restoreLegoMocEntryFromSnapshot", () => {
