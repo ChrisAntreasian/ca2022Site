@@ -92,6 +92,7 @@ const routeKeys = [
   "lego-mocs",
   "poems",
   "terms-of-service",
+  "the-cloud-magician",
   "the-quintuplapus",
   "the-souljuicer",
   "web-experience",

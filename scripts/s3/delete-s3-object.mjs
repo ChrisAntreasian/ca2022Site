@@ -15,6 +15,7 @@ const CONTENT_KEYS = [
   "poems",
   "privacy-policy",
   "terms-of-service",
+  "the-cloud-magician",
   "the-quintuplapus",
   "the-souljuicer",
   "web-experience",

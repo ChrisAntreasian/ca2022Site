@@ -10,6 +10,7 @@ import bundledLayout from "#data/layout.json";
 import bundledLegoMocs from "#data/lego-mocs.json";
 import bundledPoems from "#data/poems.json";
 import bundledTermsOfService from "#data/terms-of-service.json";
+import bundledTheCloudMagician from "#data/the-cloud-magician.json";
 import bundledQuintuplapus from "#data/the-quintuplapus.json";
 import bundledSouljuicer from "#data/the-souljuicer.json";
 import bundledWebExperience from "#data/web-experience.json";
@@ -32,6 +33,7 @@ export type ContentKey =
   | "lego-mocs"
   | "poems"
   | "terms-of-service"
+  | "the-cloud-magician"
   | "the-quintuplapus"
   | "the-souljuicer"
   | "web-experience";
@@ -42,6 +44,7 @@ const BUNDLED: Record<ContentKey, unknown> = {
   "lego-mocs": bundledLegoMocs,
   poems: bundledPoems,
   "terms-of-service": bundledTermsOfService,
+  "the-cloud-magician": bundledTheCloudMagician,
   "the-quintuplapus": bundledQuintuplapus,
   "the-souljuicer": bundledSouljuicer,
   "web-experience": bundledWebExperience,
@@ -53,6 +56,7 @@ const bundledJson = (name: ContentKey): string =>
 export const S3_CONTENT_KEYS = [
   "lego-mocs",
   "poems",
+  "the-cloud-magician",
   "the-quintuplapus",
   "the-souljuicer",
   "web-experience",
