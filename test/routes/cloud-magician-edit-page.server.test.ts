@@ -348,4 +348,101 @@ describe("The Cloud Magician edit page server", () => {
       location: "/the-cloud-magician/edit/7?saved=1",
     });
   });
+
+  it("threads each upload through the file the previous fill returned", async () => {
+    vi.doMock("@sveltejs/kit", async () => {
+      const actual =
+        await vi.importActual<typeof import("@sveltejs/kit")>("@sveltejs/kit");
+
+      return {
+        ...actual,
+        redirect: (status: number, location: string) => {
+          throw { status, location };
+        },
+      };
+    });
+
+    mockSession();
+
+    type MarkerFile = { marker: number };
+    const saveCloudMagicianEditorValue = vi.fn(
+      async (): Promise<MarkerFile> => ({
+        marker: 0,
+      }),
+    );
+    const fillCloudMagicianEntryImageSlot: Mock<
+      (
+        file: MarkerFile,
+        entryId: number,
+        slot: { imageId: number | null; url: string | null },
+        image: { name: string; mime: string; size: number; url: string },
+        now: Date,
+      ) => Promise<MarkerFile>
+    > = vi.fn(async (file) => ({ marker: file.marker + 1 }));
+    const persistCloudMagicianUpload = vi.fn(async (raw: File) => ({
+      name: raw.name,
+      mime: raw.type,
+      size: raw.size,
+      url: `/uploads/${raw.name}`,
+    }));
+
+    mockCloudMagicianServer({
+      saveCloudMagicianEditorValue,
+      fillCloudMagicianEntryImageSlot,
+      persistCloudMagicianUpload,
+    });
+
+    const { actions } =
+      await import("../../src/routes/the-cloud-magician/edit/[...id]/+page.server");
+    const formData = new FormData();
+
+    formData.set("id", "1");
+    formData.set("title", "the double post");
+    formData.set("kind", "double");
+    formData.set("sortOrder", "2");
+    formData.set("images[0].imageId", "10");
+    formData.set("images[0].url", "/uploads/finals-a.png");
+    formData.set("images[0].name", "finals-a.png");
+    formData.set(
+      "images[0].imageFile",
+      new File(["a"], "finals-a.png", {
+        type: "image/png",
+      }),
+    );
+    formData.set("images[1].imageId", "11");
+    formData.set("images[1].url", "/uploads/finals-b.png");
+    formData.set("images[1].name", "finals-b.png");
+    formData.set(
+      "images[1].imageFile",
+      new File(["b"], "finals-b.png", {
+        type: "image/png",
+      }),
+    );
+    formData.set("draftVersion", String(DRAFT_TIMESTAMP));
+
+    await expect(
+      actions.save({
+        cookies: fakeCookies(),
+        request: { formData: async () => formData },
+      } as never),
+    ).rejects.toMatchObject({
+      status: 303,
+      location: "/the-cloud-magician/edit/1?saved=1",
+    });
+
+    expect(persistCloudMagicianUpload).toHaveBeenCalledTimes(2);
+    expect(fillCloudMagicianEntryImageSlot).toHaveBeenCalledTimes(2);
+    expect(fillCloudMagicianEntryImageSlot.mock.calls[0]?.[0]).toEqual({
+      marker: 0,
+    });
+    expect(fillCloudMagicianEntryImageSlot.mock.calls[1]?.[0]).toEqual({
+      marker: 1,
+    });
+    expect(fillCloudMagicianEntryImageSlot.mock.calls[0]?.[3].name).toBe(
+      "finals-a.png",
+    );
+    expect(fillCloudMagicianEntryImageSlot.mock.calls[1]?.[3].name).toBe(
+      "finals-b.png",
+    );
+  });
 });

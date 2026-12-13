@@ -358,11 +358,7 @@ export const actions: Actions = {
       });
     }
 
-    const saved = await saveCloudMagicianEditorValue(
-      candidate,
-      new Date(),
-      file,
-    );
+    let saved = await saveCloudMagicianEditorValue(candidate, new Date(), file);
 
     for (let index = 0; index < formValue.images.length; index += 1) {
       const rawFile = formData.get(`images[${index}].imageFile`);
@@ -373,7 +369,7 @@ export const actions: Actions = {
 
       const uploaded = await persistCloudMagicianUpload(rawFile, new Date());
 
-      await fillCloudMagicianEntryImageSlot(
+      saved = await fillCloudMagicianEntryImageSlot(
         saved,
         formValue.id,
         {
