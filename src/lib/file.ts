@@ -89,6 +89,7 @@ export const writeFsTE = <A>(d: [A, string]): HttpErrTE<A> =>
 const routeKeys = [
   "landing",
   "layout",
+  "lego-mocs",
   "poems",
   "terms-of-service",
   "the-quintuplapus",
@@ -106,7 +107,6 @@ const mkKeyE = (rid: string): HttpErrE<RouteKeyU> => {
   } else {
     try {
       e500(`Data key does not exist.`);
-      // This should never execute since e500 throws
       return Result.fail({} as HttpError);
     } catch (err) {
       return Result.fail(err as HttpError);

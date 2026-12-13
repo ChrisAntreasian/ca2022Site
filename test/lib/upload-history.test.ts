@@ -16,7 +16,6 @@ type Snapshot = { path: string; size: number; body: string };
 
 const LEGACY_BODY = '{"name":"poems","timestamp":1712345678901,"data":{}}';
 
-/** A snapshot the way `main` hands it to the plan: a path, a byte size and the body it reads. */
 const snapshot = (path: string, body = LEGACY_BODY): Snapshot => ({
   path,
   size: body.length,
@@ -57,9 +56,6 @@ vi.mock("#lib/s3", () => ({
         const body = s3Objects.get(key);
 
         if (body === undefined) {
-          // aws-sdk v3 shape, carried on both channels the store classifies on (`name` and `code`), the way
-          // `test/lib/dataStore.s3.test.ts` hands it. A double that only carries `name` silently stops
-          // classifying a real miss as a miss once a store reaches the client instead of refusing earlier.
           throw Object.assign(new Error("NoSuchKey"), {
             name: "NoSuchKey",
             code: "NoSuchKey",
@@ -132,7 +128,6 @@ describe("historyUploadPlan", () => {
       expect(rows.filter((row) => row.tier === "legacy")).toHaveLength(2);
       expect(rows.filter((row) => row.tier === "draft")).toHaveLength(1);
       expect(rows.filter((row) => row.tier === "live")).toHaveLength(1);
-      // Two layouts, no collisions: every snapshot keeps a key of its own.
       expect(new Set(rows.map((row) => row.key))).toHaveLength(rows.length);
     });
 
@@ -146,7 +141,6 @@ describe("historyUploadPlan", () => {
     });
 
     it("accepts a Windows path as readily as a forward-slash path", () => {
-      // `main` walks with path.relative, which spells separators this way on Windows.
       expect(oneRow("src/data/history\\poems\\1712345678901.json").key).toBe(
         oneRow("src/data/history/poems/1712345678901.json").key,
       );
@@ -172,8 +166,6 @@ describe("historyUploadPlan", () => {
     });
 
     it("does not read a name in the first slot of a three-segment path as a tier", () => {
-      // "poems/draft/111.json" is not draft/poems/111.json. Uploading it as a draft version would move a
-      // snapshot into a tier it never belonged to.
       const row = oneRow("src/data/history/poems/draft/111.json");
 
       expect(row.skipped).toBe(true);
@@ -251,14 +243,10 @@ describe("historyUploadPlan", () => {
       expect(rows).toHaveLength(2);
       expect(rows[0].reason).toMatch(/blogroll/);
       expect(rows[1].reason).toMatch(/About/);
-      // Reported, never silently uploaded: no public read and no editor route names these.
       expect(rows.every((row) => row.key === null)).toBe(true);
     });
 
     it("reports about as a name this backfill does not upload", () => {
-      // src/data/about.json is real, and `about` is not a ContentKey in src/lib/content.server.ts. The
-      // legacy history dir holds an about snapshot, and it is the one file the card's "seven keys" rule is
-      // really about.
       const row = oneRow("src/data/history/about/1668876785081.json");
 
       expect(row.skipped).toBe(true);
@@ -310,8 +298,6 @@ describe("historyUploadPlan", () => {
     });
 
     it("keeps a legacy snapshot that shares a timestamp with a tiered one", () => {
-      // Same number, two layouts, two keys. Collapsing them is how a legacy copy disappears behind a draft
-      // copy the editor made later.
       const produced = keys(files);
 
       expect(produced.filter((key) => key.endsWith("/111.json"))).toHaveLength(
@@ -366,7 +352,6 @@ describe("historyUploadPlan", () => {
     const feedThroughStore = (files: Snapshot[]) => {
       s3Objects.clear();
 
-      // The plan and the files it was given stay in the same order, so a row's body is files[i].body.
       for (const [index, row] of plan(files).entries()) {
         if (!row.skipped) s3Objects.set(row.key, files[index].body);
       }
@@ -408,15 +393,11 @@ describe("historyUploadPlan", () => {
       });
 
       expect(legacy).toEqual([{ timestamp: 1712345678901, scope: "legacy" }]);
-      // A merged list carries the scope through, which is what lets a restore ask for a legacy version by
-      // name instead of guessing a tier it was never filed under.
       expect(await store.listHistory("poems")).toEqual(legacy);
       expect(await store.readHistory("poems", 1712345678901, "legacy")).toBe(
         LEGACY_BODY,
       );
 
-      // The tier being readable does not make a version that is not there come back: an upload that never
-      // ran, or a timestamp mis-typed on a restore screen, must still fail rather than read as "nothing".
       await expect(
         store.readHistory("poems", 999999999999, "legacy"),
       ).rejects.toBeInstanceOf(MissingSnapshotError);
@@ -462,7 +443,6 @@ describe("historyUploadPlan", () => {
     it("plans from the records it is given, not from what is on disk", () => {
       const row = oneRow("src/data/history/web-experience/9999999999999.json");
 
-      // Nothing on disk by that name, and nothing about it is wrong: main is the part that reads files.
       expect(row.skipped).toBe(false);
       expect(row.key).toBe(
         "data/history/legacy/web-experience/9999999999999.json",
@@ -481,10 +461,11 @@ describe("historyUploadPlan", () => {
       );
     });
 
-    it("exports the seven content keys the app says a public page reads", () => {
+    it("exports the content keys the app says a public page reads", () => {
       expect(CONTENT_KEY_NAMES).toEqual([
         "landing",
         "layout",
+        "lego-mocs",
         "poems",
         "terms-of-service",
         "the-quintuplapus",
@@ -584,8 +565,6 @@ describe("how the script answers whether an object is already in the bucket", ()
 });
 
 describe("scripts/s3/upload-history.mjs dry-run closing line", () => {
-  // Gated on local state: the dry-run test below needs the git-ignored `.env.local` and the
-  // `src/data/history/` tree; a fresh checkout skips it visibly.
   const HAS_LOCAL_BACKFILL_STATE = localStateAvailable(
     ".env.local",
     "src/data/history",
