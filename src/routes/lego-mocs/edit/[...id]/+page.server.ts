@@ -49,7 +49,6 @@ import {
 import type { SnapshotScope } from "#lib/dataStore.server";
 import type { Actions, PageServerLoad } from "./$types";
 
-/** The words a refusal is said in, whichever of the ways it failed. */
 const RESTORE_REFUSAL_MESSAGE =
   "Nothing was restored: that version could not be read, or no longer holds that entry. Your current draft is unchanged.";
 
@@ -64,7 +63,6 @@ type RestoreVersionItem = {
 type RestoreEntryItem = {
   id: number;
   title: string;
-  /** Whether the current draft still holds this entry (`will replace`) or lost it (`will bring back`). */
   willReplace: boolean;
 };
 
@@ -90,7 +88,6 @@ type RestorePanel = {
 
 type EditorStatus = { title: string; message: string };
 
-/** `YYYY-MM-DD`, and a date that actually exists - a form field can carry either failure. */
 const isRealDate = (value: string) => {
   const exact = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
 
@@ -147,8 +144,6 @@ const buildRestorePanel = async ({
     target: null,
   };
 
-  // `?restore` is a sentinel meaning "this dialog is open"; its value is never read, so parsing it as a version
-  // number is how a 1970 timestamp would reach a store - hence the separate `restoreVersion` parameter.
   if (!url.searchParams.has("restore")) return panel;
 
   panel.open = true;
@@ -178,8 +173,6 @@ const buildRestorePanel = async ({
   const scope = parseRestoreScope(url.searchParams.get("restoreScope"));
 
   if (timestamp === null || scope === null) {
-    // Refused here, out loud: a version number that is not a whole number, or a tier that is not one of the
-    // three, is never sent to the seam - and reading nothing is what keeps a hand-edited link harmless.
     panel.note = RESTORE_NAME_NOTE;
 
     return panel;

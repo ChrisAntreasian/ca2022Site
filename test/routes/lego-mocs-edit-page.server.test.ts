@@ -72,8 +72,6 @@ const skeletonFile = {
 
 const mockSession = () => {
   vi.doMock("#lib/editing/core/session.server", () => ({
-    // Editor auth is mocked wholesale here: these suites exercise load and action behaviour, and the gate
-    // itself is covered by test/lib/editor-auth.test.ts rather than repeated in every page suite.
     requireEditorAccess: vi.fn(),
     isEditorUnlockedForRequest: vi.fn(() => true),
   }));
@@ -186,8 +184,6 @@ describe("Lego Mocs edit page server", () => {
     formData.set("images[0].name", "fourth.png");
     formData.set("images[0].date", "2026-06-02");
     formData.set("images[0].description", "the new iteration");
-    // The hidden field every editor form posts: the version of the draft this page was built
-    // from, which the draft-conflict guard compares with the draft the store holds.
     formData.set("draftVersion", String(DRAFT_TIMESTAMP));
 
     await expect(

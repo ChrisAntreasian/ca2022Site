@@ -11,7 +11,6 @@ export const legoMocsEntryC = Schema.Struct({
     ...strapiBaseC.fields,
     title: Schema.optional(Schema.String),
     order: Schema.Number,
-    // One creation, several iterations: every image carries its own date, and the description is optional.
     images: Schema.Array(
       Schema.Struct({
         image: strapiImageDataC,
@@ -44,22 +43,16 @@ export const legoMocsFileC: Schema.Codec<LegoMocsFile, unknown> = Schema.Struct(
 );
 
 export const legoMocsEditorImageC = Schema.Struct({
-  /** The media id the image currently points at, or null for a group the editor just added. */
   imageId: Schema.NullOr(Schema.Number),
-  /** The url the image currently points at, kept so a save can match a group to its existing media. */
   url: Schema.NullOr(Schema.String),
-  /** The original file name, the last link in the alt-text chain when nothing else names the image. */
   name: Schema.String,
-  /** `YYYY-MM-DD`, the date the photo was taken - one date per image, not per entry. */
   date: Schema.String,
-  /** Optional per-image description; also the first link in the alt-text chain. */
   description: Schema.String,
 });
 
 export const legoMocsEditorEntryC = Schema.Struct({
   id: Schema.Number,
   title: Schema.String,
-  /** Sort position: lower numbers appear earlier on the page. */
   sortOrder: Schema.Number,
   images: Schema.Array(legoMocsEditorImageC),
 });
@@ -116,7 +109,6 @@ export type UploadedImageAsset = {
 
 const defaultLegoMocTitle = "untitled moc";
 
-/** The empty-list fallback the key ships from day one: a legal file, no creations, never a 500. */
 export const makeLegoMocsSkeleton = (now = new Date()): LegoMocsFile => ({
   name: "lego-mocs",
   timestamp: now.getTime(),
@@ -224,8 +216,6 @@ export const upsertLegoMocsEditorValue = (
 
       const existingImages = existing.attributes.images ?? [];
       const nextImages = entry.images.map((image) => {
-        // A group keeps the media it already points at, matched by media id first and url second; a group
-        // the editor just added points at nothing yet and lands as an empty slot the upload fills after.
         const kept =
           (image.imageId !== null
             ? existingImages.find(
@@ -292,7 +282,6 @@ export const removeLegoMocEntry = (
   );
 };
 
-/** Adds one empty creation: the id and the position are the next free numbers, and the images come later. */
 export const addLegoMocEntry = (
   file: LegoMocsFile,
   now = new Date(),
@@ -348,13 +337,11 @@ const nextLegoMocsMediaId = (file: LegoMocsFile) =>
     0,
   ) + 1;
 
-/** Which slot a group points at, so an upload lands on the image it replaces rather than on a guess. */
 export type LegoMocsImageMarker = {
   imageId: number | null;
   url: string | null;
 };
 
-/** Puts one uploaded asset into the entry's image list, replacing the slot the marker names or filling the first empty one. */
 export const applyLegoMocImagePatch = (
   file: LegoMocsFile,
   entryId: number,
@@ -401,7 +388,6 @@ export const applyLegoMocImagePatch = (
           ...(() => {
             const existing = images[target];
 
-            // The slot keeps the date and description the save just wrote; only the media changes.
             return existing
               ? { date: existing.date, description: existing.description }
               : { date: timestamp.slice(0, 10) };
@@ -428,7 +414,6 @@ export const applyLegoMocImagePatch = (
   };
 };
 
-/** `mm/dd/yyyy` from a stored `YYYY-MM-DD` string, built from the parts so no timezone can shift the day. */
 export const formatLegoMocDate = (value: string): string => {
   const exact = /^(\d{4})-(\d{2})-(\d{2})/.exec(value.trim());
 
@@ -450,10 +435,6 @@ export const formatLegoMocDate = (value: string): string => {
   return `${month}/${day}/${parsed.getFullYear()}`;
 };
 
-/**
- * The alt-text chain the design record names: the image's own description if it has one, else the
- * creation's title, else the file name - and never the empty string.
- */
 export const legoMocImageAlt = (input: {
   imageDescription?: string | null;
   entryTitle?: string | null;
@@ -479,9 +460,6 @@ export const legoMocImageAlt = (input: {
 
   return defaultLegoMocTitle;
 };
-
-// Restoring one saved entry into the current draft: the upsert decides ids, ordering, stamps and
-// pagination, but a restore is a merge of two files - the gaps below say what it misses.
 
 type LegoMocsEntryItem = LegoMocsFile["data"]["data"][number];
 
@@ -549,8 +527,6 @@ export const restoreLegoMocEntryFromSnapshot = ({
   const holdsEntry = current.entries.some((entry) => entry.id === entryId);
   const restoredEntry = toLegoMocsRestoreEntry(snapshotEntry);
 
-  // Reuse the editor's upsert for what it can express: hand it the current list with the restored entry
-  // substituted in place, or appended whole when the current draft never held it (a deleted entry put back).
   const merged = upsertLegoMocsEditorValue(
     currentFile,
     {
@@ -566,13 +542,9 @@ export const restoreLegoMocEntryFromSnapshot = ({
 
   const restoredItem = {
     id: entryId,
-    // A copy, so writing the version's own item into the draft's own array never touches the
-    // version's file or the draft's item the version was copied out of.
     attributes: { ...snapshotEntry.attributes },
   } satisfies LegoMocsEntryItem;
 
-  // The upsert's own entry list, with every entry but the restored one handed back as the draft's own: the
-  // upsert drops entries the draft no longer holds, re-stamps `updatedAt`, and derives pagination from what it wrote.
   const heldById = new Map(
     legoMocEntries(currentFile).map((item) => [item.id, item]),
   );
@@ -581,8 +553,6 @@ export const restoreLegoMocEntryFromSnapshot = ({
   );
 
   if (!entries.some((item) => item.id === entryId)) {
-    // The upsert writes the entry list in order, so an entry the upsert could not write lands where
-    // its saved order puts it, which is where an ordinary save would have put the same entry.
     const restoredOrder = restoredItem.attributes?.order ?? 0;
     const before = entries.findIndex(
       (item) => (item.attributes?.order ?? 0) > restoredOrder,

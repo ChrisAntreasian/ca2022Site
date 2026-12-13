@@ -66,7 +66,6 @@
     (currentEntry?.id ?? 0) > 0 ? `/lego-mocs/${currentEntry?.id}` : null,
   );
 
-  /** The page's half of the draft guard: the opt-in overwrite control only appears after a draft-moved refusal. */
   const draftConflict = $derived(
     !!form && "conflict" in form && form.conflict === true,
   );

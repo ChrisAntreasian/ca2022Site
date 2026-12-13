@@ -90,7 +90,6 @@ describe("Lego Mocs page server load", () => {
     const firstImage = result.creations[0].images[0];
 
     expect(firstImage.dateLabel).toBe("05/01/2026");
-    // The description outranks the title, which outranks the file name.
     expect(firstImage.alt).toBe("the iteration after");
     expect(result.creations[1].images[0].alt).toBe("the second build");
   });

@@ -26,7 +26,6 @@ export type ContentTier = "bundled" | "live";
 
 export type ContentScope = DataScope | "bundled";
 
-/** Content keys public pages read. Mirrors the `#data` files, not the editor's key list. */
 export type ContentKey =
   | "landing"
   | "layout"
@@ -37,7 +36,6 @@ export type ContentKey =
   | "the-souljuicer"
   | "web-experience";
 
-/** The repo copies, so the store can offer them as fallbacks without a page importing them. */
 const BUNDLED: Record<ContentKey, unknown> = {
   landing: bundledLanding,
   layout: bundledLayout,
@@ -49,7 +47,6 @@ const BUNDLED: Record<ContentKey, unknown> = {
   "web-experience": bundledWebExperience,
 };
 
-/** The serialized repo copy, byte-identical to how a store would have written it. */
 const bundledJson = (name: ContentKey): string =>
   `${JSON.stringify(BUNDLED[name], null, 2)}\n`;
 
@@ -61,13 +58,11 @@ export const S3_CONTENT_KEYS = [
   "web-experience",
 ] as const satisfies ReadonlyArray<ContentKey>;
 
-/** Keys deliberately pinned to the bundle so a bucket outage cannot reach them. */
 export const BUNDLED_CONTENT_KEYS = [
   "landing",
   "layout",
 ] as const satisfies ReadonlyArray<ContentKey>;
 
-/** Bundled payloads for `createS3DataStore`'s `fallbacks`, keyed by content key. */
 const fallbacksFor = (): Record<string, string> =>
   Object.fromEntries(
     (Object.keys(BUNDLED) as ContentKey[]).map((key) => [
@@ -85,7 +80,6 @@ export const contentS3Prefix = (): string =>
 export const isLocalMirrorEnabled = (): boolean =>
   (CONTENT_LOCAL_MIRROR ?? "").trim().toLowerCase() !== "false";
 
-/** True when a key's public read is allowed to touch S3. */
 const isInScope = (name: ContentKey, list: ReadonlyArray<ContentKey>) =>
   list.some((key) => key === name);
 
@@ -104,8 +98,6 @@ export const contentDataStore = (): DataStore => {
 
 export const publicReadScope = (name: ContentKey): ContentScope => {
   if (isInScope(name, BUNDLED_CONTENT_KEYS)) {
-    // With live content in S3, layout and landing read the released copy too; a failed bucket read falls
-    // back to their bundled payload, so a failed read still renders the shell from git.
     return isLiveContentFromS3() ? "live" : "bundled";
   }
 
@@ -114,7 +106,6 @@ export const publicReadScope = (name: ContentKey): ContentScope => {
     : "bundled";
 };
 
-/** Whether a release can be offered for this key. Bundled content has no live copy to overwrite. */
 export const isReleasable = (name: ContentKey): boolean =>
   isInScope(name, S3_CONTENT_KEYS) && isLiveContentFromS3();
 
@@ -134,7 +125,6 @@ export const requireReleasable = (name: ContentKey): void => {
   }
 };
 
-/** The serialized repo copy for a key, for callers that need it directly (tests, seeding). */
 export const bundledContentJson = bundledJson;
 
 export const readPublicFile = async <T>(name: ContentKey): Promise<T> => {

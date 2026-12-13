@@ -21,15 +21,12 @@ export const CONTENT_KEY_NAMES = [
   "web-experience",
 ];
 
-/** The only three words that name a tier. Anything else in that slot is a content key, or a mistake. */
 export const HISTORY_TIERS = ["draft", "live", "legacy"];
 
-/** The root production has always used, and the root `createS3DataStore` defaults to. */
 export const DEFAULT_BACKFILL_PREFIX = "data";
 
 export const TINY_SNAPSHOT_BYTES = 200;
 
-/** The shape of a snapshot's bytes, described rather than judged. */
 export const snapshotShapeOf = (body) => {
   const isPlainObject =
     body !== null && typeof body === "object" && !Array.isArray(body);
@@ -78,7 +75,6 @@ const describeDataShape = (shape) => {
   return ["data is", shape.dataKind].join(" ");
 };
 
-/** Drop the .json suffix a naming flag may or may not carry. */
 const stripJson = (value) =>
   value.endsWith(".json") ? value.slice(0, -"json".length - 1) : value;
 
@@ -97,7 +93,6 @@ const isTinyName = (value) => {
   return false;
 };
 
-/** --tiny values, sorted into named snapshots, `all`, and anything malformed. Nothing is guessed. */
 export const parseTinyFlags = (args = []) => {
   const values = args
     .filter((arg) => arg === "--tiny" || arg.startsWith("--tiny="))
@@ -164,7 +159,6 @@ export const gateTinySnapshots = (files, plan, flags = {}) => {
 
     const row = rowByPath.get(file.path);
 
-    // A row the plan already refused is reported by the plan; do not report it twice.
     if (!row || row.skipped) continue;
 
     let body;
@@ -202,7 +196,6 @@ export const gateTinySnapshots = (files, plan, flags = {}) => {
   };
 };
 
-/** The dry-run closing line, honest about what the tiny gate did to the plan. */
 export const dryRunClosingLine = ({
   planned,
   already,
@@ -221,7 +214,6 @@ export const dryRunClosingLine = ({
 
 const HISTORY_ROOT = "src/data/history";
 export const TIMESTAMP_RX = /^[1-9]\d*$/u;
-// Exported so `scripts/s3/pull-content.mjs` reuses the same rules instead of writing its own.
 export const PREFIX_RX = /^[a-z0-9][a-z0-9-]*$/u;
 
 const historyRelativePath = (localPath) => {
@@ -278,8 +270,6 @@ export const historyUploadPlan = (files, options = {}) => {
     let reason;
 
     if (segments.length === 2) {
-      // No tier directory in the path at all. That is the legacy layout, and it is the whole reason this
-      // script exists: the tier has to be inferred from the *absence* of a tier segment.
       [name, fileName] = segments;
       tier = "legacy";
       reason = `legacy flat layout: no tier segment in the path, so this is a ${HISTORY_TIERS[2]}-tier copy`;
@@ -338,8 +328,6 @@ export const historyUploadPlan = (files, options = {}) => {
 
     const key = `${prefix}/history/${tier}/${name}/${stamp}.json`;
 
-    // A body that disagrees with the path it is filed under is surfaced as a warning, not skipped: the key
-    // is built from the path, so a mismatched body contradicts the number a restore screen was handed.
     const warning = (() => {
       if (body === null || typeof body !== "object") return undefined;
 
@@ -371,10 +359,6 @@ export const historyUploadPlan = (files, options = {}) => {
     };
   });
 };
-
-// ---------------------------------------------------------------------------
-// The part below is the only part that talks to the bucket, and it only runs when this file is invoked.
-// ---------------------------------------------------------------------------
 
 const optionalEnv = (name) => {
   const value = process.env[name]?.trim();
@@ -415,7 +399,6 @@ const makeClient = ({ required }) => {
   };
 };
 
-/** One LIST for the whole history root. Read-only, and cheaper than one request per snapshot. */
 const listHistoryKeys = async (s3, bucket, prefix) => {
   const keys = [];
   let continuation = undefined;
@@ -646,7 +629,6 @@ const main = async () => {
   }
 
   const { bucket, s3 } = client;
-  // Read-only, and the only bucket call a dry run makes.
   const listed = new Set(await listHistoryKeys(s3, bucket, configuredPrefix));
 
   console.log(
@@ -657,8 +639,6 @@ const main = async () => {
   let already = 0;
 
   for (const row of rows) {
-    // A dry run answers "already there?" from the one LIST it already made. The GET is only worth doing
-    // when a PUT would really follow from its answer.
     const exists = listed.has(row.key)
       ? true
       : apply

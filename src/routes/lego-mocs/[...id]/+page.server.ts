@@ -13,11 +13,9 @@ const defaultTitle = "Lego Mocs";
 const defaultMocTitle = "untitled moc";
 
 export type LegoMocImage = {
-  /** A number unique within the page, built from the entry and image positions. */
   key: number;
   url: string;
   alt: string;
-  /** `mm/dd/yyyy`, formatted from the stored date so no timezone can shift the day. */
   dateLabel: string;
   description: string;
 };
@@ -30,7 +28,6 @@ export type LegoMocCreation = {
 
 const toCreations = (file: LegoMocsFile): LegoMocCreation[] =>
   [...(file.data.data ?? [])]
-    // Copy before sorting so the store's own decoded array is never reordered in place.
     .sort((a, b) => a.attributes.order - b.attributes.order)
     .map((entry) => {
       const title = entry.attributes.title?.trim() || defaultMocTitle;
@@ -42,8 +39,6 @@ const toCreations = (file: LegoMocsFile): LegoMocCreation[] =>
           const data = image.image.data;
 
           return {
-            // Negative numbers stay out of the media ids the store hands out; the page's own keys are
-            // positions, not ids, and two entries can never claim the same pair.
             key: -((entry.id + 1) * 1000 + imageIndex + 1),
             url: data?.attributes.url ?? "",
             alt: legoMocImageAlt({

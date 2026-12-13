@@ -29,7 +29,6 @@ export type LegoMocsFormValue = {
   images: LegoMocsFormImage[];
 };
 
-/** A group is in the form when any of its fields is; the loop stops at the first group that is wholly absent. */
 const imageGroupPosted = (formData: FormData, index: number) =>
   formData.has(`images[${index}].date`) ||
   formData.has(`images[${index}].imageId`) ||

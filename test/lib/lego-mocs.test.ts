@@ -296,8 +296,6 @@ describe("applyLegoMocImagePatch", () => {
     const images = updated.data.data.find((entry) => entry.id === 1)?.attributes
       .images;
 
-    // Entry 1 carries one filled slot and one empty one; the upload lands on the empty slot, and the slot
-    // keeps the date the save just wrote - only the media changes.
     expect(images).toHaveLength(2);
     expect(images?.[1].image.data?.attributes.url).toBe(
       "/uploads/new-build.png",
@@ -328,7 +326,6 @@ describe("restoreLegoMocEntryFromSnapshot", () => {
 
   it("puts the version's entry back over the current one, leaving the others", () => {
     const snapshot = populatedFile();
-    // The current draft edited entry 2 and entry 1 since the version was filed.
     const edited = upsertLegoMocsEditorValue(
       populatedFile(),
       {

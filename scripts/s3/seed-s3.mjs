@@ -7,7 +7,6 @@ import {
   HeadObjectCommand,
 } from "@aws-sdk/client-s3";
 
-/** Every key public pages read - mirrors ContentKey in src/lib/content.server.ts. */
 const CONTENT_KEYS = [
   "landing",
   "layout",
@@ -19,8 +18,6 @@ const CONTENT_KEYS = [
   "web-experience",
 ];
 
-// The same prefix the app writes under, or the app and this seed would disagree about where
-// objects live. S3_DATA_PREFIX is this script's older name, kept for existing run commands.
 const PREFIX =
   process.env.CONTENT_S3_PREFIX?.trim() ||
   process.env.S3_DATA_PREFIX?.trim() ||
@@ -49,8 +46,6 @@ const s3 = new S3Client({
 
 const bucket = requireEnv("AWS_BUCKET");
 
-/** True when the object already exists in the bucket. Any other failure is fatal - never treat an
- *  outage as "absent", or a re-run would overwrite live content blind. */
 const objectExists = async (key) => {
   try {
     await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
@@ -80,8 +75,6 @@ const seedKey = async (name, { overwrite }) => {
     return;
   }
 
-  // Store the raw repo copy verbatim - it is already { name, timestamp, data }, the exact envelope a
-  // public read expects. Re-serializing here would risk drift against what the build ships as fallback.
   const body = fs.readFileSync(file, "utf8");
 
   for (const scope of ["draft", "live"]) {
@@ -107,7 +100,6 @@ const seedKey = async (name, { overwrite }) => {
 
 const args = process.argv.slice(2);
 const overwrite = args.includes("--overwrite");
-// Positional names (no leading dash) restrict which keys to seed; otherwise all keys.
 const selected = args.filter((a) => !a.startsWith("--"));
 const keys = selected.length ? selected : CONTENT_KEYS;
 

@@ -49,7 +49,6 @@ const fakeClient = (pages) => {
   };
 };
 
-/** A `dev-data/` root fixture shaped like the real one: 7 draft, 7 live, 3 history/draft. */
 const DEV_DATA_ROWS = [
   ...CONTENT_KEY_NAMES.map((name) => ({
     key: `dev-data/draft/${name}.json`,
@@ -245,8 +244,6 @@ describe("s3-inventory tier classifier", () => {
   });
 
   it("counts every fixture row in its tier, drafted from the key list, with no strangers", () => {
-    // The fixture drafts its draft/live rows from `CONTENT_KEY_NAMES`, so the counts follow the key list:
-    // a new key joins both tiers here before the bucket ever sees it.
     const report = classifyInventoryRows(DEV_DATA_ROWS, { prefix: "dev-data" });
 
     expect(report.total).toBe(DEV_DATA_ROWS.length);
@@ -359,9 +356,6 @@ describe("s3-inventory listing", () => {
 });
 
 describe("s3-inventory junk candidates", () => {
-  // Gated on local state: `src/data/history/` is git-ignored, so a fresh checkout - a CI runner -
-  // cannot hold the 78 local snapshots the disk-count test below measures. The test skips where the tree is
-  // absent; every other test here works off fixed row fixtures and runs everywhere.
   const HAS_LOCAL_HISTORY_TREE = localStateAvailable("src/data/history");
 
   it("reports the sub-200-byte candidates this repo actually has, without touching them", () => {

@@ -3,7 +3,6 @@ import process from "node:process";
 
 import { ListObjectsV2Command, S3Client } from "@aws-sdk/client-s3";
 
-/** The eight content keys a public page reads. Mirrors `ContentKey` in `src/lib/content.server.ts`. */
 export const CONTENT_KEY_NAMES = [
   "landing",
   "layout",
@@ -15,19 +14,14 @@ export const CONTENT_KEY_NAMES = [
   "web-experience",
 ];
 
-/** The only three words that name a tier. Anything else in that slot is a content key, or a mistake. */
 export const HISTORY_TIERS = ["draft", "live", "legacy"];
 
-/** The two roots this repo uses: the production one, and the scratch one the dev runs write into. */
 export const DEFAULT_INVENTORY_PREFIXES = ["data", "dev-data"];
 
-/** A listed object under this many bytes is reported as a junk candidate. */
 export const JUNK_CANDIDATE_BYTES = 200;
 
-/** S3 caps a single listing at 1000 keys. Card rule 6: never pretend a truncated list is a count. */
 export const LIST_PAGE_LIMIT = 1000;
 
-/** The only read commands this probe is allowed to build. Nothing else, ever. */
 export const READ_ONLY_COMMANDS = Object.freeze(["ListObjectsV2Command"]);
 
 export const inventoryTargets = (args = [], env = process.env) => {
@@ -160,7 +154,6 @@ export const classifyInventoryKey = (key, prefix) => {
   };
 };
 
-/** The tier names a report prints, in the order it prints them. */
 export const INVENTORY_TIER_ORDER = [
   "draft",
   "live",
@@ -220,7 +213,6 @@ export const classifyInventoryRows = (rows, { prefix }) => {
   };
 };
 
-/** Which listed objects are small enough to be probe leftovers. Reported, never touched. */
 export const junkCandidates = (report, limit = JUNK_CANDIDATE_BYTES) =>
   report.rows
     .filter((row) => (row.size ?? 0) < limit)
@@ -233,7 +225,6 @@ export const junkCandidates = (report, limit = JUNK_CANDIDATE_BYTES) =>
       shape: shapeOfKey(row),
     }));
 
-/** What the key itself proves about shape, because this probe never GETs a byte and so never sees JSON keys. */
 export const shapeOfKey = (row) => {
   const parts = [`${String(row.size ?? 0)} B`];
 
