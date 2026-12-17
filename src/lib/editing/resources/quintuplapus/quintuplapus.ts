@@ -3,7 +3,7 @@ import { Schema } from "effect";
 import { artCategoryC } from "#lib/typing/art";
 import { strapiMetaDataC, withIdC } from "#lib/typing/strapi";
 
-import { toStrapiImageAttributes } from "../../core/media";
+import { strapiEntryId, toStrapiImageAttributes } from "../../core/media";
 import type { UploadedImageAsset } from "../../core/media.server";
 import type { EditorDefinition } from "../../core/definitions";
 
@@ -275,12 +275,8 @@ type QuintuplapusArtPieceItem = NonNullable<
   NonNullable<QuintuplapusCategoryItem["attributes"]["art_pieces"]>["data"]
 >[number];
 
-const quintuplapusItemId = (item: QuintuplapusArtPieceItem): number => {
-  const raw: unknown = item.id;
-  const id = typeof raw === "string" && raw.trim() !== "" ? Number(raw) : raw;
-
-  return typeof id === "number" && Number.isInteger(id) && id > 0 ? id : 0;
-};
+const quintuplapusItemId = (item: QuintuplapusArtPieceItem): number =>
+  strapiEntryId(item.id);
 
 const quintuplapusArtPieces = (
   file: QuintuplapusFile,

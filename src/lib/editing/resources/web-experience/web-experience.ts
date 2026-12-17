@@ -2,7 +2,7 @@ import { Schema } from "effect";
 
 import { pageResC, type PageRes } from "#lib/typing/page";
 
-import { toStrapiImageAttributes } from "../../core/media";
+import { strapiEntryId, toStrapiImageAttributes } from "../../core/media";
 import type { UploadedImageAsset } from "../../core/media.server";
 import type { EditorDefinition } from "../../core/definitions";
 
@@ -442,12 +442,8 @@ type WebExperienceRichLinkItem = NonNullable<
   NonNullable<WebExperiencePageItem["attributes"]["rich_links"]>["data"]
 >[number];
 
-const webExperienceItemId = (item: WebExperienceRichLinkItem): number => {
-  const raw: unknown = item.id;
-  const id = typeof raw === "string" && raw.trim() !== "" ? Number(raw) : raw;
-
-  return typeof id === "number" && Number.isInteger(id) && id > 0 ? id : 0;
-};
+const webExperienceItemId = (item: WebExperienceRichLinkItem): number =>
+  strapiEntryId(item.id);
 
 const webExperienceRichLinks = (
   file: WebExperienceFile,

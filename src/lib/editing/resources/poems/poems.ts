@@ -2,6 +2,7 @@ import { Schema } from "effect";
 
 import { strapiPoemC, type StrapiPoem } from "#lib/typing/poem";
 
+import { strapiEntryId } from "../../core/media";
 import type { EditorDefinition } from "../../core/definitions";
 
 export const poemEditorValueC = Schema.Struct({
@@ -154,12 +155,7 @@ export const removePoemEditorValue = (
 
 type PoemItem = NonNullable<PoemsFile["data"]["data"]>[number];
 
-const poemItemId = (item: PoemItem): number => {
-  const raw: unknown = item.id;
-  const id = typeof raw === "string" && raw.trim() !== "" ? Number(raw) : raw;
-
-  return typeof id === "number" && Number.isInteger(id) && id > 0 ? id : 0;
-};
+const poemItemId = (item: PoemItem): number => strapiEntryId(item.id);
 
 const findPoemItem = (
   file: PoemsFile,
