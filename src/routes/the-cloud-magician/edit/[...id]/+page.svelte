@@ -1,0 +1,203 @@
+<script lang="ts">
+  import EditorShell from "#lib/editing/core/EditorShell.svelte";
+  import HistoryDialog from "#lib/editing/HistoryDialog.svelte";
+  import UnsavedChangesDialog from "#lib/form/UnsavedChangesDialog.svelte";
+  import Button from "#lib/form/Button.svelte";
+  import { cloudMagicianEditorPath } from "#lib/editing/resources/cloud-magician/cloud-magician-editor";
+
+  import EditPane from "../_components/EditPane.svelte";
+
+  import type { CloudMagicianEditorEntry } from "#lib/editing/resources/cloud-magician/cloud-magician";
+
+  import type { ActionData, PageData } from "./$types";
+
+  interface Props {
+    data: PageData;
+    form?: ActionData;
+  }
+
+  let { data, form }: Props = $props();
+
+  const incomingEntry = $derived(
+    form && form.action === "save" && "values" in form && form.values
+      ? (form.values as CloudMagicianEditorEntry)
+      : data.selectedEntry,
+  );
+  let currentEntry = $state<CloudMagicianEditorEntry | null>(
+    (() => incomingEntry)(),
+  );
+
+  $effect(() => {
+    currentEntry = incomingEntry;
+  });
+
+  const baselineEntry = $derived(data.selectedEntry);
+  const dirty = $derived(
+    JSON.stringify(currentEntry) !== JSON.stringify(baselineEntry),
+  );
+
+  let saveAndContinueForm: HTMLFormElement | null = $state(null);
+  let deleteSubmitElement: HTMLButtonElement | null = $state(null);
+  let showDeleteConfirm = $state(false);
+
+  const canDelete = $derived((currentEntry?.id ?? 0) > 0);
+
+  const openDeleteConfirm = () => {
+    if (!canDelete) return;
+    showDeleteConfirm = true;
+  };
+
+  const cancelDelete = () => {
+    showDeleteConfirm = false;
+  };
+
+  const confirmDelete = () => {
+    showDeleteConfirm = false;
+    deleteSubmitElement?.click();
+  };
+
+  const deleteTitle = $derived(
+    currentEntry?.title.trim()
+      ? `Delete ${currentEntry.title}?`
+      : "Delete this post?",
+  );
+
+  const draftConflict = $derived(
+    !!form && "conflict" in form && form.conflict === true,
+  );
+</script>
+
+<svelte:head>
+  <title>The Cloud Magician Editor</title>
+</svelte:head>
+
+<EditorShell
+  activeTitle={currentEntry?.title ?? "The Cloud Magician"}
+  defaultHeadline="The Cloud Magician"
+  wrapBasis={100}
+  editorTitle="The Cloud Magician Editor"
+  editorDescription="Edit the comic posts: kind, placement, copy, and the images each post carries."
+  formMessage={form?.message}
+  savedMessage={data.savedMessage}
+  savedTitle={data.savedTitle ?? "Post saved"}
+  isDirty={dirty}
+  bind:formElement={saveAndContinueForm}
+>
+  {#snippet editorPane()}
+    {#if currentEntry}
+      <EditPane
+        bind:entry={currentEntry}
+        bind:formElement={saveAndContinueForm}
+        bind:deleteSubmitElement
+        saveLabel="Save post"
+        showDeleteButton={canDelete}
+        onRequestDelete={openDeleteConfirm}
+        submitFailed={form?.action === "save" && !!form?.message}
+        draftVersion={data.draftVersion}
+        {draftConflict}
+      />
+    {:else}
+      <form class="create-form" method="POST" action="?/create">
+        <p class="empty-hint">
+          No posts yet. File the first post of the comic, then choose its kind
+          and add its images.
+        </p>
+        <Button type="submit">Create first post</Button>
+      </form>
+    {/if}
+  {/snippet}
+
+  {#snippet navigationPane(requestNavigation)}
+    <li class="nav-action-item">
+      <a
+        class="sidebar-link"
+        href={data.restore.href}
+        onclick={(event) => {
+          event.preventDefault();
+          requestNavigation(data.restore.href);
+        }}
+      >
+        Restore a saved version
+      </a>
+    </li>
+
+    {#each data.entries as entry, index (entry.id)}
+      <li class:active={entry.id === currentEntry?.id} class="entry-list-item">
+        <a
+          class="sidebar-link"
+          href={cloudMagicianEditorPath(entry.id)}
+          onclick={(event) => {
+            event.preventDefault();
+            requestNavigation(cloudMagicianEditorPath(entry.id));
+          }}
+        >
+          {`Post ${index + 1}`}
+        </a>
+      </li>
+    {/each}
+  {/snippet}
+</EditorShell>
+
+<UnsavedChangesDialog
+  open={showDeleteConfirm}
+  title={deleteTitle}
+  message="This removes the post from the comic. A history snapshot is retained so it can be restored later."
+  stayLabel="Cancel"
+  leaveLabel="Delete"
+  onStay={cancelDelete}
+  onLeave={confirmDelete}
+/>
+
+<HistoryDialog
+  open={data.restore.open}
+  versions={data.restore.versions}
+  target={data.restore.target}
+  note={data.restore.note}
+  actionHref={data.restore.actionHref}
+  versionsHref={data.restore.versionsHref}
+  closeHref={data.restore.closeHref}
+  draftVersion={data.restore.draftVersion}
+  restoreConflict={draftConflict}
+  entryNoun="post"
+/>
+
+<style>
+  .entry-list-item,
+  .nav-action-item {
+    list-style: none;
+    margin-bottom: 1rem;
+    font-family: "josefin-bold";
+  }
+
+  .entry-list-item a,
+  .nav-action-item a {
+    display: inline-flex;
+  }
+
+  .create-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    align-items: flex-start;
+  }
+
+  .empty-hint {
+    margin: 0;
+    font-family: "josefin-italic";
+  }
+
+  @media (max-width: 767.98px) {
+    .entry-list-item,
+    .nav-action-item {
+      padding: 0 1.5rem;
+    }
+
+    .nav-action-item:first-of-type {
+      padding-top: 1rem;
+    }
+
+    .entry-list-item:last-of-type {
+      padding-bottom: 2rem;
+    }
+  }
+</style>

@@ -6,6 +6,7 @@ import bundledLayout from "#data/layout.json";
 import bundledLegoMocs from "#data/lego-mocs.json";
 import bundledPoems from "#data/poems.json";
 import bundledTermsOfService from "#data/terms-of-service.json";
+import bundledTheCloudMagician from "#data/the-cloud-magician.json";
 import bundledQuintuplapus from "#data/the-quintuplapus.json";
 import bundledSouljuicer from "#data/the-souljuicer.json";
 import bundledWebExperience from "#data/web-experience.json";
@@ -19,6 +20,7 @@ import { poemsFileC } from "#lib/editing/resources/poems/poems";
 import { quintuplapusFileC } from "#lib/editing/resources/quintuplapus/quintuplapus";
 import { souljuicerFileC } from "#lib/editing/resources/souljuicer/souljuicer";
 import { termsOfServiceFileC } from "#lib/editing/resources/terms-of-service/terms-of-service";
+import { cloudMagicianFileC } from "#lib/editing/resources/cloud-magician/cloud-magician";
 import { webExperienceFileC } from "#lib/editing/resources/web-experience/web-experience";
 
 const BUNDLED_PAYLOADS: Record<ContentKey, unknown> = {
@@ -27,6 +29,7 @@ const BUNDLED_PAYLOADS: Record<ContentKey, unknown> = {
   "lego-mocs": bundledLegoMocs,
   poems: bundledPoems,
   "terms-of-service": bundledTermsOfService,
+  "the-cloud-magician": bundledTheCloudMagician,
   "the-quintuplapus": bundledQuintuplapus,
   "the-souljuicer": bundledSouljuicer,
   "web-experience": bundledWebExperience,
@@ -58,6 +61,11 @@ const bundledFailures = (): string[] =>
       "terms-of-service",
       termsOfServiceFileC,
       bundledTermsOfService,
+    ),
+    decodeFailure(
+      "the-cloud-magician",
+      cloudMagicianFileC,
+      bundledTheCloudMagician,
     ),
     decodeFailure("the-quintuplapus", quintuplapusFileC, bundledQuintuplapus),
     decodeFailure("the-souljuicer", souljuicerFileC, bundledSouljuicer),
