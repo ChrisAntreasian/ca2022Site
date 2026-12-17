@@ -4,7 +4,10 @@ import { strapiBaseC, strapiMetaDataC } from "#lib/typing/strapi";
 import { strapiImageDataC } from "#lib/typing/art";
 
 import type { UploadedImageAsset } from "../../core/media.server";
-import { toStrapiImageAttributes as toSharedStrapiImageAttributes } from "../../core/media";
+import {
+  resolveImageAlt,
+  toStrapiImageAttributes as toSharedStrapiImageAttributes,
+} from "../../core/media";
 import type { EditorDefinition } from "../../core/definitions";
 
 export type { UploadedImageAsset };
@@ -388,27 +391,11 @@ export const legoMocImageAlt = (input: {
   imageDescription?: string | null;
   entryTitle?: string | null;
   imageName?: string | null;
-}): string => {
-  const description = input.imageDescription?.trim();
-
-  if (description) {
-    return description;
-  }
-
-  const title = input.entryTitle?.trim();
-
-  if (title) {
-    return title;
-  }
-
-  const name = input.imageName?.trim();
-
-  if (name) {
-    return name;
-  }
-
-  return defaultLegoMocTitle;
-};
+}): string =>
+  resolveImageAlt(
+    [input.imageDescription, input.entryTitle, input.imageName],
+    defaultLegoMocTitle,
+  );
 
 type LegoMocsEntryItem = LegoMocsFile["data"]["data"][number];
 

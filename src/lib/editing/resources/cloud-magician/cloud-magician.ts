@@ -4,7 +4,10 @@ import { strapiBaseC, strapiMetaDataC } from "#lib/typing/strapi";
 import { strapiImageDataC } from "#lib/typing/art";
 
 import type { UploadedImageAsset } from "../../core/media.server";
-import { toStrapiImageAttributes as toSharedStrapiImageAttributes } from "../../core/media";
+import {
+  resolveImageAlt,
+  toStrapiImageAttributes as toSharedStrapiImageAttributes,
+} from "../../core/media";
 import type { EditorDefinition } from "../../core/definitions";
 
 export const cloudMagicianKindC = Schema.Union([
@@ -398,27 +401,11 @@ export const cloudMagicianImageAlt = (input: {
   imageAlt?: string | null;
   entryTitle?: string | null;
   imageName?: string | null;
-}): string => {
-  const alt = input.imageAlt?.trim();
-
-  if (alt) {
-    return alt;
-  }
-
-  const title = input.entryTitle?.trim();
-
-  if (title) {
-    return title;
-  }
-
-  const name = input.imageName?.trim();
-
-  if (name) {
-    return name;
-  }
-
-  return defaultCloudMagicianTitle;
-};
+}): string =>
+  resolveImageAlt(
+    [input.imageAlt, input.entryTitle, input.imageName],
+    defaultCloudMagicianTitle,
+  );
 
 export type CloudMagicianEntryErrors = {
   sortOrder: boolean;
