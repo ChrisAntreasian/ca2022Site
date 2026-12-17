@@ -135,7 +135,7 @@ export const cloudMagicianEditorDefinition = {
 
 export type { UploadedImageAsset };
 
-const defaultCloudMagicianTitle = "untitled post";
+export const defaultCloudMagicianTitle = "untitled post";
 
 export const cloudMagicianSlotCount = (kind: CloudMagicianKind): number =>
   kind === "double" ? 2 : 1;

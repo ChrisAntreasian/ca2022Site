@@ -1,15 +1,15 @@
 import type { PageServerLoad } from "./$types";
 import { readPublicCloudMagicianFile } from "#lib/editing/resources/cloud-magician/cloud-magician.server";
-import type {
-  CloudMagicianFile,
-  CloudMagicianKind,
-  CloudMagicianSide,
+import {
+  defaultCloudMagicianTitle,
+  type CloudMagicianFile,
+  type CloudMagicianKind,
+  type CloudMagicianSide,
 } from "#lib/editing/resources/cloud-magician/cloud-magician";
 import { resolveImageAlt } from "#lib/editing/core/media";
 import { isEditorUnlockedForRequest } from "#lib/editing/core/session.server";
 
 const defaultTitle = "The Cloud Magician";
-const untitledPostTitle = "untitled post";
 
 export type CloudMagicianPublicImage = {
   key: string;
@@ -47,7 +47,7 @@ const toPublicPosts = (file: CloudMagicianFile): CloudMagicianPublicPost[] =>
           return {
             key: `${entry.id}-${imageIndex}`,
             url: data?.attributes.url ?? "",
-            alt: resolveImageAlt([title, imageName], untitledPostTitle),
+            alt: resolveImageAlt([title, imageName], defaultCloudMagicianTitle),
           };
         }),
       };
