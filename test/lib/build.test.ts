@@ -2,15 +2,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { isHttpError, type HttpError } from "@sveltejs/kit";
 import { Effect, Result } from "effect";
 
-// The file writer is not what the gate tests exercise, but src/lib/build imports it at
-// module scope; mocking keeps the test off the filesystem.
 vi.mock("#lib/file", () => ({
   writeFsTE: vi.fn(),
 }));
 
-// The gate reads BUILD_WRITE_KEY / BUILD_ENV from $app/env/private at call time
-// (the getS3Config() convention in s3.ts), so the mock's getters hand out whatever the
-// test has set for that call - including unset, which is the fail-closed case.
 let buildWriteKey: string | undefined;
 let buildEnv: string | undefined;
 
@@ -168,8 +163,6 @@ describe("Build Utilities", () => {
     });
 
     it("handles build function errors", async () => {
-      // buildFn is typed to hand back a failing HttpErrTE the way the build routes do;
-      // throwErrIO rethrows the failure, so the runPromise rejects with it verbatim.
       const error = new Error("Build failed") as unknown as HttpError;
       const buildFn = vi.fn((): Effect.Effect<never, HttpError> =>
         Effect.fail(error),
