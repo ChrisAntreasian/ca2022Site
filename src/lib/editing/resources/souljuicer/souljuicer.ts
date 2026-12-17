@@ -3,7 +3,11 @@ import { Schema } from "effect";
 import { strapiBaseC, strapiMetaDataC } from "#lib/typing/strapi";
 import { strapiImageDataC } from "#lib/typing/art";
 
+import { toStrapiImageAttributes } from "../../core/media";
+import type { UploadedImageAsset } from "../../core/media.server";
 import type { EditorDefinition } from "../../core/definitions";
+
+export type { UploadedImageAsset };
 
 export const souljuicerEntryC = Schema.Struct({
   id: Schema.Number,
@@ -99,13 +103,6 @@ export const souljuicerEditorDefinition = {
   createDefault: () => ({ entries: [] }),
 } satisfies EditorDefinition<SouljuicerEditorValue>;
 
-export type UploadedImageAsset = {
-  name: string;
-  mime: string;
-  size: number;
-  url: string;
-};
-
 const defaultSouljuicerTitle = "the SoulJuicer";
 const defaultSouljuicerMedium = "pencil";
 
@@ -196,61 +193,6 @@ export const removeSouljuicerEntry = (
     },
     now,
   );
-};
-
-const sanitizeMediaHash = (name: string) =>
-  name
-    .toLowerCase()
-    .replace(/\.[a-z0-9]+$/i, "")
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "") || "asset";
-
-const readFileExt = (name: string) => {
-  const index = name.lastIndexOf(".");
-
-  return index >= 0 ? name.slice(index).toLowerCase() : "";
-};
-
-const toKilobytes = (sizeInBytes: number) =>
-  Math.round((sizeInBytes / 1024) * 100) / 100;
-
-const toImageBase = (prefix: string, asset: UploadedImageAsset) => {
-  const ext = readFileExt(asset.name) || ".bin";
-  const hash = `${prefix}_${sanitizeMediaHash(asset.name)}`;
-
-  return {
-    name: `${prefix}_${asset.name}`,
-    hash,
-    ext,
-    mime: asset.mime || "application/octet-stream",
-    path: null,
-    width: 0,
-    height: 0,
-    size: toKilobytes(asset.size),
-    url: asset.url,
-  };
-};
-
-const toStrapiImageAttributes = (
-  asset: UploadedImageAsset,
-  timestamp: string,
-) => {
-  const fallbackName = asset.name || "upload";
-
-  return {
-    createdAt: timestamp,
-    updatedAt: timestamp,
-    alternativeText: fallbackName,
-    caption: fallbackName,
-    provider: "local",
-    provider_metadata: null,
-    previewUrl: null,
-    url: asset.url,
-    formats: {
-      small: toImageBase("small", asset),
-      thumbnail: toImageBase("thumbnail", asset),
-    },
-  };
 };
 
 const nextSouljuicerMediaId = (file: SouljuicerFile) =>

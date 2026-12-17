@@ -360,7 +360,7 @@ export const actions: Actions = {
       });
     }
 
-    const saved = await saveLegoMocsEditorValue(candidate, new Date(), file);
+    let saved = await saveLegoMocsEditorValue(candidate, new Date(), file);
 
     // One upload per image group, each landing in the slot its own hidden fields name: an existing image
     // replaces its media, a new group fills the empty slot the save just wrote.
@@ -373,7 +373,7 @@ export const actions: Actions = {
 
       const uploaded = await persistLegoMocUpload(rawFile, new Date());
 
-      await fillLegoMocEntryImageSlot(
+      saved = await fillLegoMocEntryImageSlot(
         saved,
         formValue.id,
         {

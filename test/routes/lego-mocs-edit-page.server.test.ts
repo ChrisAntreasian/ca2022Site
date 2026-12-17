@@ -275,4 +275,87 @@ describe("Lego Mocs edit page server", () => {
       location: "/lego-mocs/edit/7?saved=1",
     });
   });
+
+  it("threads each upload through the file the previous fill returned", async () => {
+    vi.doMock("@sveltejs/kit", async () => {
+      const actual =
+        await vi.importActual<typeof import("@sveltejs/kit")>("@sveltejs/kit");
+
+      return {
+        ...actual,
+        redirect: (status: number, location: string) => {
+          throw { status, location };
+        },
+      };
+    });
+
+    mockSession();
+
+    type MarkerFile = { marker: number };
+    const saveLegoMocsEditorValue = vi.fn(async (): Promise<MarkerFile> => ({
+      marker: 0,
+    }));
+    const fillLegoMocEntryImageSlot: Mock<
+      (
+        file: MarkerFile,
+        entryId: number,
+        slot: { imageId: number | null; url: string | null },
+        image: { name: string; mime: string; size: number; url: string },
+        now: Date,
+      ) => Promise<MarkerFile>
+    > = vi.fn(async (file) => ({ marker: file.marker + 1 }));
+    const persistLegoMocUpload = vi.fn(async (raw: File) => ({
+      name: raw.name,
+      mime: raw.type,
+      size: raw.size,
+      url: `/uploads/${raw.name}`,
+    }));
+
+    mockLegoMocsServer({
+      saveLegoMocsEditorValue,
+      fillLegoMocEntryImageSlot,
+      persistLegoMocUpload,
+    });
+
+    const { actions } =
+      await import("../../src/routes/lego-mocs/edit/[...id]/+page.server");
+    const formData = new FormData();
+
+    formData.set("id", "4");
+    formData.set("title", "The Renamed Build");
+    formData.set("sortOrder", "5");
+    formData.set("images[0].date", "2026-06-02");
+    formData.set(
+      "images[0].imageFile",
+      new File(["one"], "one.png", {
+        type: "image/png",
+      }),
+    );
+    formData.set("images[1].date", "2026-06-03");
+    formData.set(
+      "images[1].imageFile",
+      new File(["two"], "two.png", {
+        type: "image/png",
+      }),
+    );
+    formData.set("draftVersion", String(DRAFT_TIMESTAMP));
+
+    await expect(
+      actions.save({
+        cookies: fakeCookies(),
+        request: { formData: async () => formData },
+        url: new URL("http://localhost/lego-mocs/edit/4"),
+      } as never),
+    ).rejects.toMatchObject({
+      status: 303,
+      location: "/lego-mocs/edit/4?saved=1",
+    });
+
+    expect(persistLegoMocUpload).toHaveBeenCalledTimes(2);
+    expect(fillLegoMocEntryImageSlot).toHaveBeenCalledTimes(2);
+    expect(fillLegoMocEntryImageSlot.mock.calls[0]?.[0]).toEqual({ marker: 0 });
+    expect(fillLegoMocEntryImageSlot.mock.calls[1]?.[0]).toEqual({ marker: 1 });
+    expect(fillLegoMocEntryImageSlot.mock.calls[0]?.[3].name).toBe("one.png");
+    expect(fillLegoMocEntryImageSlot.mock.calls[1]?.[3].name).toBe("two.png");
+  });
 });
