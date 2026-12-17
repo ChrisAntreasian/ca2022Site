@@ -45,6 +45,16 @@ export const variables = defineEnvVars({
       "Signs editor session cookies. If unset, sessions are signed with an ephemeral key and every unlock ends at the next cold start - the editor still works, but must be unlocked again after each deploy or idle shutdown. Read at runtime.",
     schema: (value) => value?.trim() || undefined,
   },
+  BUILD_WRITE_KEY: {
+    description:
+      "The secret the build routes require in the posted build key. Server-only: the value never reaches a browser, and rotating it means changing the deployment's environment, not rebuilding the bundle. Read at runtime.",
+    schema: (value) => value?.trim() || undefined,
+  },
+  BUILD_ENV: {
+    description:
+      'The deployment name the build gate requires. The gate opens only when this equals "develop", so a production deploy stays fail-closed even with the key set. Read at runtime.',
+    schema: (value) => value?.trim() || undefined,
+  },
   AWS_ACCESS_KEY_ID: {
     description: "AWS access key ID for the S3 upload client.",
     schema: (value) => value?.trim() || undefined,

@@ -3,11 +3,10 @@ import type { HttpError } from "@sveltejs/kit";
 
 import { writeFsTE } from "#lib/file";
 import { throwErrIO, type HttpErrTE, e403 } from "./error";
-
-const { VITE_BUILD_KEY, VITE_ENV } = import.meta.env;
+import { BUILD_WRITE_KEY, BUILD_ENV } from "$app/env/private";
 
 const buildGate = (key: string): Effect.Effect<string, HttpError> =>
-  key === VITE_BUILD_KEY && VITE_ENV === "develop"
+  key === BUILD_WRITE_KEY && BUILD_ENV === "develop"
     ? Effect.succeed(key)
     : Effect.fail(e403("Permission denied.") as HttpError);
 
