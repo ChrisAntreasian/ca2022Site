@@ -3,31 +3,17 @@ import { readPublicCloudMagicianFile } from "#lib/editing/resources/cloud-magici
 import {
   defaultCloudMagicianTitle,
   type CloudMagicianFile,
-  type CloudMagicianKind,
-  type CloudMagicianSide,
 } from "#lib/editing/resources/cloud-magician/cloud-magician";
 import { resolveImageAlt } from "#lib/editing/core/media";
 import { isEditorUnlockedForRequest } from "#lib/editing/core/session.server";
+import type { ComicPublicImage, ComicPublicPost } from "#lib/Comic/types";
 
 const defaultTitle = "The Cloud Magician";
 
-export type CloudMagicianPublicImage = {
-  key: string;
-  url: string;
-  alt: string;
-};
+export type CloudMagicianPublicImage = ComicPublicImage;
+export type CloudMagicianPublicPost = ComicPublicPost;
 
-export type CloudMagicianPublicPost = {
-  id: number;
-  pageNumber: number;
-  title: string;
-  kind: CloudMagicianKind;
-  side: CloudMagicianSide;
-  copy: string;
-  images: CloudMagicianPublicImage[];
-};
-
-const toPublicPosts = (file: CloudMagicianFile): CloudMagicianPublicPost[] =>
+const toPublicPosts = (file: CloudMagicianFile): ComicPublicPost[] =>
   [...(file.data.data ?? [])]
     .sort((a, b) => a.attributes.order - b.attributes.order)
     .map((entry, index) => {

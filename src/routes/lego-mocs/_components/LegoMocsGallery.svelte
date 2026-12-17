@@ -1,5 +1,5 @@
 <script lang="ts">
-  import FullScreen from "#lib/Fullscreen/index.svelte";
+  import FullscreenImage from "#lib/Fullscreen/FullscreenImage.svelte";
 
   import type { LegoMocCreation } from "../[...id]/+page.server";
 
@@ -38,17 +38,13 @@
 
         {#each creation.images as image (image.key)}
           <figure class="moc-figure">
-            <div class="image-shell">
-              <img src={image.url} alt={image.alt} />
-              <FullScreen
-                id={image.key}
-                title={creation.title}
-                img={image.url}
-                altText={image.alt}
-                analyticsKey="Lego Mocs"
-                btnOffset={0}
-              />
-            </div>
+            <FullscreenImage
+              id={image.key}
+              title={creation.title}
+              img={image.url}
+              alt={image.alt}
+              analyticsKey="Lego Mocs"
+            />
             <figcaption>
               {#if image.dateLabel}
                 <span class="moc-date">{image.dateLabel}</span>
@@ -123,18 +119,6 @@
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-  }
-
-  .image-shell {
-    position: relative;
-    display: inline-block;
-    max-width: 100%;
-  }
-
-  .image-shell img {
-    display: block;
-    max-width: 100%;
-    height: auto;
   }
 
   figcaption {
