@@ -33,6 +33,21 @@ const toImageBase = (prefix: string, asset: UploadedImageAsset) => {
   };
 };
 
+export const resolveImageAlt = (
+  candidates: (string | null | undefined)[],
+  fallback: string,
+): string => {
+  for (const candidate of candidates) {
+    const trimmed = candidate?.trim();
+
+    if (trimmed) {
+      return trimmed;
+    }
+  }
+
+  return fallback;
+};
+
 export const toStrapiImageAttributes = (
   asset: UploadedImageAsset,
   timestamp: string,
