@@ -224,6 +224,36 @@
                   },
                   "art_categories": { "data": [] }
                 }
+              },
+              {
+                "id": 8,
+                "attributes": {
+                  "title": "Lego Mocs",
+                  "description": "Original brick builds - MOCs, My Own Creations. Some of these took shape over weeks of iterations, so each one carries its own dated photos along the way.",
+                  "createdAt": "2026-12-09T00:00:00.000Z",
+                  "updatedAt": "2026-12-09T00:00:00.000Z",
+                  "publishedAt": "2026-12-09T00:00:00.000Z",
+                  "link": "/lego-mocs",
+                  "image": { "data": null },
+                  "art_piece": { "data": null },
+                  "poems": { "data": [] },
+                  "art_categories": { "data": [] }
+                }
+              },
+              {
+                "id": 9,
+                "attributes": {
+                  "title": "The Cloud Magician",
+                  "description": "A comic book, one page at a time - rough drafts and final art alike, from single sketches to finished two-page spreads.",
+                  "createdAt": "2026-12-09T00:00:00.000Z",
+                  "updatedAt": "2026-12-09T00:00:00.000Z",
+                  "publishedAt": "2026-12-09T00:00:00.000Z",
+                  "link": "/the-cloud-magician",
+                  "image": { "data": null },
+                  "art_piece": { "data": null },
+                  "poems": { "data": [] },
+                  "art_categories": { "data": [] }
+                }
               }
             ]
           }
