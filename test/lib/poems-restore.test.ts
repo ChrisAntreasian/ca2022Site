@@ -249,9 +249,10 @@ describe("restoring one poem out of a saved version", () => {
     ).toThrow(/holds no poem 1 to restore/);
   });
 
-  it("finds a pre-t5 snapshot's poem when its id is stored as a JSON string", () => {
-    // The flat layout held ids as strings and `PoemsFile` lies about that; comparing raw
-    // JSON would call a poem the version holds a miss.
+  it("misses a snapshot poem whose id is stored as a JSON string (tolerance retired by ticket 027)", () => {
+    // The flat layout held ids as strings and `PoemsFile` lies about that. The coercion that
+    // tolerated it is retired: the poems schema admits Schema.Number only, and no snapshot on
+    // disk carries a string id (measured 2026-12-17). A string-id entry is now a plain miss.
     const legacySnapshot: PoemsFile = {
       ...snapshotFile(),
       data: {
@@ -262,18 +263,14 @@ describe("restoring one poem out of a saved version", () => {
       },
     };
 
-    const restored = restorePoemEntryFromSnapshot({
-      snapshotFile: legacySnapshot,
-      currentFile: currentFile(),
-      poemId: 2,
-      now: NOW,
-    });
-
-    expect(find(restored, 2)?.id).toBe(2);
-    expect(find(restored, 2)?.attributes.title).toBe("Poem two as it was");
-    expect(
-      restored.data.data.every((item) => typeof item.id === "number"),
-    ).toBe(true);
+    expect(() =>
+      restorePoemEntryFromSnapshot({
+        snapshotFile: legacySnapshot,
+        currentFile: currentFile(),
+        poemId: 2,
+        now: NOW,
+      }),
+    ).toThrow(/holds no poem 2 to restore/);
   });
   it("carries what the reused upsert computes for the whole file, including the re-counted meta pagination", () => {
     const restored = restorePoemEntryFromSnapshot({
