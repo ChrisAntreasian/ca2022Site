@@ -106,6 +106,14 @@ describe("Header navigation", () => {
     expect(navLink("Poems").getAttribute("href")).toBe("/poems");
   });
 
+  it("keeps the Cloud Magician link active on its sub-pages", () => {
+    setPath("/the-cloud-magician/prelims");
+    renderHeader();
+    expect(navLink("The Cloud Magician").closest("li")?.className).toContain(
+      "active",
+    );
+  });
+
   it("keeps Edit layout out of the nav until the editor is enabled", () => {
     const { unmount } = renderHeader(false);
     expect(
@@ -179,6 +187,15 @@ describe("Footer columns", () => {
     expect(read?.textContent).toContain("Web Experience");
     expect(site?.textContent).toContain("Home");
     expect(site?.textContent).toContain("Terms of Service");
+  });
+
+  it("keeps the Cloud Magician column link active on its sub-pages", () => {
+    setPath("/the-cloud-magician/prelims");
+    renderFooter();
+    const link = within(screen.getByRole("navigation")).getByRole("link", {
+      name: "The Cloud Magician",
+    });
+    expect(link.closest("li")?.className).toContain("active");
   });
 
   it("keeps Souljuicer out and the GitHub link in", () => {

@@ -118,7 +118,10 @@
             Lego Mocs
           </a>
         </li>
-        <li class:active={page.url.pathname === "/the-cloud-magician"}>
+        <li
+          class:active={page.url.pathname === "/the-cloud-magician" ||
+            page.url.pathname.startsWith("/the-cloud-magician/")}
+        >
           <a
             onclick={() => clickNav("The Cloud Magician")}
             href="/the-cloud-magician"
