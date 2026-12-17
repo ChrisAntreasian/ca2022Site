@@ -3,11 +3,13 @@ import type { HttpError } from "@sveltejs/kit";
 
 import { writeFsTE } from "#lib/file";
 import { throwErrIO, type HttpErrTE, e403 } from "./error";
+import { BUILD_WRITE_KEY, BUILD_ENV } from "$app/env/private";
 
-const { VITE_BUILD_KEY, VITE_ENV } = import.meta.env;
-
+// The gate reads the env at call time (the getS3Config() convention in s3.ts), not at import time:
+// a private-env binding resolves when buildGate runs, so rotation without a rebuild is possible
+// and unset vars compare unequal, keeping the gate fail-closed.
 const buildGate = (key: string): Effect.Effect<string, HttpError> =>
-  key === VITE_BUILD_KEY && VITE_ENV === "develop"
+  key === BUILD_WRITE_KEY && BUILD_ENV === "develop"
     ? Effect.succeed(key)
     : Effect.fail(e403("Permission denied.") as HttpError);
 

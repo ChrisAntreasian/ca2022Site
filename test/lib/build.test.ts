@@ -1,29 +1,27 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { isHttpError, type HttpError } from "@sveltejs/kit";
+import { Effect, Result } from "effect";
 
-// Mock environment variables and dependencies
+// The file writer is not what the gate tests exercise, but src/lib/build imports it at
+// module scope; mocking keeps the test off the filesystem.
 vi.mock("#lib/file", () => ({
   writeFsTE: vi.fn(),
 }));
 
-vi.mock("./error", () => ({
-  throwErrIO: vi.fn(() => vi.fn()),
-  e403: vi.fn((msg: string) => new Error(msg)),
-}));
+// The gate reads BUILD_WRITE_KEY / BUILD_ENV from $app/env/private at call time
+// (the getS3Config() convention in s3.ts), so the mock's getters hand out whatever the
+// test has set for that call - including unset, which is the fail-closed case.
+let buildWriteKey: string | undefined;
+let buildEnv: string | undefined;
 
-// Mock import.meta.env
-Object.defineProperty(globalThis, "import", {
-  value: {
-    meta: {
-      env: {
-        VITE_BUILD_KEY: "test-build-key",
-        VITE_ENV: "develop",
-      },
-    },
+vi.mock("$app/env/private", () => ({
+  get BUILD_WRITE_KEY() {
+    return buildWriteKey;
   },
-});
-
-import { Effect, Result } from "effect";
-import type { HttpError } from "@sveltejs/kit";
+  get BUILD_ENV() {
+    return buildEnv;
+  },
+}));
 
 import { buildRes, combineResp, writeFile } from "../../src/lib/build";
 
@@ -105,92 +103,81 @@ describe("Build Utilities", () => {
     });
   });
 
-  describe("buildRes", () => {
+  describe("buildRes gate", () => {
     beforeEach(() => {
-      // Reset env for each test using Vitest's environment stubbing
-      vi.stubEnv("VITE_BUILD_KEY", "test-build-key");
-      vi.stubEnv("VITE_ENV", "develop");
+      buildWriteKey = "test-build-key";
+      buildEnv = "develop";
     });
 
-    it("processes data when build key and environment are correct", async () => {
-      // Skip this test if environment variables don't match expected values
-      // This test depends on VITE_BUILD_KEY and VITE_ENV being set correctly
-      const title = "Test Build";
-      const buildFn = vi.fn().mockReturnValue(Effect.succeed("processed-data"));
+    it("opens when the key matches and BUILD_ENV is develop", async () => {
+      const buildFn = vi.fn(() => Effect.succeed("processed-data"));
 
-      const buildResFn = buildRes(title, buildFn);
+      const result = await Effect.runPromise(
+        buildRes("Test Build", buildFn)("test-build-key"),
+      );
 
-      // Test that the function is properly created
-      expect(typeof buildResFn).toBe("function");
-
-      // Note: Full integration test would require proper environment setup
-      // The behavior is tested in the "Build gate logic" section below
+      expect(buildFn).toHaveBeenCalledWith("test-build-key");
+      expect(result).toEqual({ title: "Test Build", data: "processed-data" });
     });
 
-    it("rejects when build key is incorrect", async () => {
-      // This test validates that the buildRes function structure is correct
-      // Actual key validation is tested in "Build gate logic" section
-      const title = "Test Build";
-      const buildFn = vi.fn().mockReturnValue(Effect.succeed("processed-data"));
+    it("refuses with 403 when the key is wrong", () => {
+      const buildFn = vi.fn(() => Effect.succeed("processed-data"));
 
-      const buildResFn = buildRes(title, buildFn);
+      let failure: unknown;
+      try {
+        buildRes("Test Build", buildFn)("wrong-key");
+      } catch (e) {
+        failure = e;
+      }
 
-      // Test that the function is properly structured
-      expect(typeof buildResFn).toBe("function");
+      expect(isHttpError(failure)).toBe(true);
+      expect((failure as HttpError).status).toBe(403);
+      expect(buildFn).not.toHaveBeenCalled();
     });
 
-    it("rejects when environment is not develop", async () => {
-      // This test validates that the buildRes function structure is correct
-      // Actual environment validation is tested in "Build gate logic" section
-      const title = "Test Build";
-      const buildFn = vi.fn().mockReturnValue(Effect.succeed("processed-data"));
+    it("refuses with 403 when BUILD_ENV is unset", () => {
+      buildEnv = undefined;
+      const buildFn = vi.fn(() => Effect.succeed("processed-data"));
 
-      const buildResFn = buildRes(title, buildFn);
+      let failure: unknown;
+      try {
+        buildRes("Test Build", buildFn)("test-build-key");
+      } catch (e) {
+        failure = e;
+      }
 
-      // Test that the function is properly structured
-      expect(typeof buildResFn).toBe("function");
+      expect(isHttpError(failure)).toBe(true);
+      expect((failure as HttpError).status).toBe(403);
+      expect(buildFn).not.toHaveBeenCalled();
+    });
+
+    it("refuses with 403 when BUILD_WRITE_KEY is unset", () => {
+      buildWriteKey = undefined;
+      const buildFn = vi.fn(() => Effect.succeed("processed-data"));
+
+      let failure: unknown;
+      try {
+        buildRes("Test Build", buildFn)("test-build-key");
+      } catch (e) {
+        failure = e;
+      }
+
+      expect(isHttpError(failure)).toBe(true);
+      expect((failure as HttpError).status).toBe(403);
+      expect(buildFn).not.toHaveBeenCalled();
     });
 
     it("handles build function errors", async () => {
-      // This test validates that the buildRes function accepts error-returning functions
-      const title = "Test Build";
-      const error = new Error("Build failed");
-      const buildFn = vi.fn().mockReturnValue(Effect.fail(error));
+      // buildFn is typed to hand back a failing HttpErrTE the way the build routes do;
+      // throwErrIO rethrows the failure, so the runPromise rejects with it verbatim.
+      const error = new Error("Build failed") as unknown as HttpError;
+      const buildFn = vi.fn((): Effect.Effect<never, HttpError> =>
+        Effect.fail(error),
+      );
 
-      const buildResFn = buildRes(title, buildFn);
-
-      // The function should handle errors through the fold mechanism
-      expect(typeof buildResFn).toBe("function");
-    });
-  });
-
-  describe("Build gate logic", () => {
-    it("validates correct build key and environment combination", () => {
-      const correctKey = "test-build-key";
-      const env = "develop";
-
-      // Simulate the gate check
-      const isValid = correctKey === "test-build-key" && env === "develop";
-
-      expect(isValid).toBe(true);
-    });
-
-    it("rejects incorrect build key", () => {
-      const incorrectKey: string = "wrong-key";
-      const env: string = "develop";
-
-      const isValid = incorrectKey === "test-build-key" && env === "develop";
-
-      expect(isValid).toBe(false);
-    });
-
-    it("rejects non-develop environment", () => {
-      const correctKey: string = "test-build-key";
-      const env: string = "production";
-
-      const isValid = correctKey === "test-build-key" && env === "develop";
-
-      expect(isValid).toBe(false);
+      await expect(
+        Effect.runPromise(buildRes("Test Build", buildFn)("test-build-key")),
+      ).rejects.toBe(error);
     });
   });
 });
