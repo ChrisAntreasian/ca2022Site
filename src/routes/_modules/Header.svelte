@@ -57,9 +57,15 @@
     toggleMenuActive = !toggleMenuActive;
     captureBehavior(`click mobile hamburger ${toggleMenuActive}`);
   };
+
+  const windowKeydown = (event: KeyboardEvent) => {
+    if (event.key === "Escape") {
+      resetMenu();
+    }
+  };
 </script>
 
-<svelte:window bind:innerWidth={windowWidth} />
+<svelte:window bind:innerWidth={windowWidth} onkeydown={windowKeydown} />
 <svelte:body use:noScroll={toggleMenuActive} />
 
 <header bind:clientHeight={headerHeight}>
@@ -107,6 +113,19 @@
             The Quintuplapus
           </a>
         </li>
+        <li class:active={page.url.pathname === "/lego-mocs"}>
+          <a onclick={() => clickNav("Lego Mocs")} href="/lego-mocs">
+            Lego Mocs
+          </a>
+        </li>
+        <li class:active={page.url.pathname === "/the-cloud-magician"}>
+          <a
+            onclick={() => clickNav("The Cloud Magician")}
+            href="/the-cloud-magician"
+          >
+            The Cloud Magician
+          </a>
+        </li>
         <li class:active={page.url.pathname === "/poems"}>
           <a onclick={() => clickNav("Poems")} href="/poems">Poems</a>
         </li>
@@ -125,7 +144,8 @@
     class="hamburger hamburger--spring"
     class:is-active={toggleMenuActive}
     type="button"
-    aria-label="Toggle primary navication"
+    aria-label="Toggle primary navigation"
+    aria-expanded={toggleMenuActive}
   >
     <span class="hamburger-box">
       <span class="hamburger-inner"></span>
@@ -282,7 +302,8 @@
       display: none;
     }
     ul {
-      height: 100%;
+      top: 0;
+      height: calc(100vh - var(--header-height) - 2rem - var(--space-md));
       width: 33.333%;
       margin-right: calc(-33.333% + -3.25rem);
       flex-direction: column;
@@ -290,6 +311,7 @@
       justify-content: flex-start;
       position: fixed;
       right: 0;
+      overflow-y: auto;
       z-index: 110;
       border-left: var(--space-md) solid var(--p-dk);
       padding: calc(var(--header-height) + 2rem + var(--space-md)) 2rem 0 1rem;
