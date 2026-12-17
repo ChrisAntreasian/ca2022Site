@@ -5,9 +5,9 @@ import { writeFsTE } from "#lib/file";
 import { throwErrIO, type HttpErrTE, e403 } from "./error";
 import { BUILD_WRITE_KEY, BUILD_ENV } from "$app/env/private";
 
-// The gate reads the env at call time (the getS3Config() convention in s3.ts), not at import time:
-// a private-env binding resolves when buildGate runs, so rotation without a rebuild is possible
-// and unset vars compare unequal, keeping the gate fail-closed.
+// The gate reads the server environment via $app/env/private (the convention in s3.ts), never
+// import.meta.env: nothing is baked into the bundle, a rotated key lands on the next server
+// start, and unset vars compare unequal, keeping the gate fail-closed.
 const buildGate = (key: string): Effect.Effect<string, HttpError> =>
   key === BUILD_WRITE_KEY && BUILD_ENV === "develop"
     ? Effect.succeed(key)
