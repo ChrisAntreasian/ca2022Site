@@ -8,6 +8,9 @@
   import { captureBehavior } from "#lib/analytics";
   import { noScroll } from "#lib/body";
 
+  import NavLink from "./NavLink.svelte";
+  import { headerNavLinks } from "./navLinks";
+
   // `logo` is `readPublicLayoutFile()`'s `attributes.image` - the Strapi media envelope `safeImageString` takes.
   // Naming the type (instead of `any`) is what lets `@typescript-eslint/no-explicit-any` stay on for this file.
   import type { StrapiImageData } from "#lib/typing/art";
@@ -97,41 +100,13 @@
         ></div>
       {/if}
       <ul class="header-links">
-        <li class:active={page.url.pathname === "/"}>
-          <a onclick={() => clickNav("Home")} href="/">Home</a>
-        </li>
-        <li class:active={page.url.pathname === "/web-experience"}>
-          <a onclick={() => clickNav("Web Experience")} href="/web-experience">
-            Web Experience
-          </a>
-        </li>
-        <li class:active={page.url.pathname === "/the-quintuplapus"}>
-          <a
-            onclick={() => clickNav("The Quintuplapus")}
-            href="/the-quintuplapus"
-          >
-            The Quintuplapus
-          </a>
-        </li>
-        <li class:active={page.url.pathname === "/lego-mocs"}>
-          <a onclick={() => clickNav("Lego Mocs")} href="/lego-mocs">
-            Lego Mocs
-          </a>
-        </li>
-        <li
-          class:active={page.url.pathname === "/the-cloud-magician" ||
-            page.url.pathname.startsWith("/the-cloud-magician/")}
-        >
-          <a
-            onclick={() => clickNav("The Cloud Magician")}
-            href="/the-cloud-magician"
-          >
-            The Cloud Magician
-          </a>
-        </li>
-        <li class:active={page.url.pathname === "/poems"}>
-          <a onclick={() => clickNav("Poems")} href="/poems">Poems</a>
-        </li>
+        {#each headerNavLinks as link (link.href)}
+          <NavLink
+            {link}
+            variant="header"
+            onclick={() => clickNav(link.analytics)}
+          />
+        {/each}
         {#if editorEnabled}
           <li class:active={page.url.pathname.startsWith("/layout/edit")}>
             <a onclick={() => clickNav("Edit layout")} href="/layout/edit">
