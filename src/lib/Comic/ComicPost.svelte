@@ -1,21 +1,29 @@
 <script lang="ts">
-  import type { CloudMagicianPublicPost } from "../[...pid]/+page.server";
   import { cloudMagicianSlotCount } from "#lib/editing/resources/cloud-magician/cloud-magician";
   import { cloudMagicianEditorPath } from "#lib/editing/resources/cloud-magician/cloud-magician-editor";
 
-  import { comicPlacementClass } from "./placement";
+  import FullscreenImage from "#lib/Fullscreen/FullscreenImage.svelte";
+
+  import { comicPlacement, comicPlacementClass } from "./placement";
+  import type { ComicPublicPost } from "./types";
 
   interface Props {
-    post: CloudMagicianPublicPost;
+    post: ComicPublicPost;
     editorEnabled?: boolean;
   }
 
   let { post, editorEnabled = false }: Props = $props();
 
+  const placement = $derived(comicPlacement(post.kind, post.side));
   const placementClass = $derived(comicPlacementClass(post.kind, post.side));
   const slotCount = $derived(cloudMagicianSlotCount(post.kind));
   const editHref = $derived(
     editorEnabled ? cloudMagicianEditorPath(post.id) : null,
+  );
+  const boxClassName = $derived(
+    placement === "double"
+      ? "comic-image-box comic-image-box--paired"
+      : "comic-image-box",
   );
 </script>
 
@@ -34,9 +42,17 @@
     class="comic-post__images comic-post__images--{slotCount}"
     data-placement={placementClass}
   >
-    {#each post.images as image (image.key)}
+    {#each post.images as image, imageIndex (image.key)}
       <div class="comic-post__image-box">
-        <img src={image.url} alt={image.alt} />
+        <FullscreenImage
+          id={post.id * 100 + imageIndex}
+          title={post.title}
+          img={image.url}
+          alt={image.alt}
+          analyticsKey="The Cloud Magician"
+          btnOffset={100}
+          {boxClassName}
+        />
       </div>
     {/each}
   </div>
@@ -88,10 +104,17 @@
     width: 100%;
   }
 
-  .comic-post__image-box img {
+  .comic-post__image-box {
+    min-width: 0;
+  }
+
+  .comic-post :global(.comic-image-box) {
     display: block;
     width: 100%;
-    height: auto;
+  }
+
+  .comic-post :global(.comic-image-box img) {
+    width: 100%;
   }
 
   .comic-post--single-left .comic-post__images,
@@ -120,13 +143,15 @@
 
   .comic-post--double .comic-post__images .comic-post__image-box {
     flex: 1 1 50%;
-    min-width: 0;
     aspect-ratio: 4 / 5;
     overflow: hidden;
   }
 
-  .comic-post--double .comic-post__image-box img {
-    width: 100%;
+  .comic-post :global(.comic-image-box--paired) {
+    height: 100%;
+  }
+
+  .comic-post--double :global(.comic-image-box img) {
     height: 100%;
     object-fit: cover;
   }
