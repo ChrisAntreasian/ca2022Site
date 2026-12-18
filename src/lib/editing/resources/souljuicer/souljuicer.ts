@@ -3,7 +3,7 @@ import { Schema } from "effect";
 import { strapiBaseC, strapiMetaDataC } from "#lib/typing/strapi";
 import { strapiImageDataC } from "#lib/typing/art";
 
-import { toStrapiImageAttributes } from "../../core/media";
+import { strapiEntryId, toStrapiImageAttributes } from "../../core/media";
 import type { UploadedImageAsset } from "../../core/media.server";
 import type { EditorDefinition } from "../../core/definitions";
 
@@ -243,12 +243,8 @@ export const applySouljuicerImagePatch = (
 // fields carry no image beyond a url, no timestamps, and no empty side of the two optional fields.
 type SouljuicerEntryItem = SouljuicerFile["data"]["data"][number];
 
-const souljuicerItemId = (item: SouljuicerEntryItem): number => {
-  const raw: unknown = item.id;
-  const id = typeof raw === "string" && raw.trim() !== "" ? Number(raw) : raw;
-
-  return typeof id === "number" && Number.isInteger(id) && id > 0 ? id : 0;
-};
+const souljuicerItemId = (item: SouljuicerEntryItem): number =>
+  strapiEntryId(item.id);
 
 const souljuicerEntries = (
   file: SouljuicerFile,

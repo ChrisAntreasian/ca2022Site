@@ -33,6 +33,34 @@ const toImageBase = (prefix: string, asset: UploadedImageAsset) => {
   };
 };
 
+export const strapiEntryId = (id: unknown): number =>
+  typeof id === "number" && Number.isInteger(id) && id > 0 ? id : 0;
+
+export const findImagePatchTarget = (
+  slots: ReadonlyArray<{ image: { data: unknown } }>,
+  marker: { imageId: number | null; url: string | null },
+): number => {
+  let target = slots.findIndex((slot) =>
+    marker.imageId !== null && marker.imageId !== undefined
+      ? (slot.image.data as { id?: unknown } | null)?.id === marker.imageId
+      : false,
+  );
+
+  if (target === -1 && marker.url) {
+    target = slots.findIndex(
+      (slot) =>
+        (slot.image.data as { attributes?: { url?: unknown } } | null)
+          ?.attributes?.url === marker.url,
+    );
+  }
+
+  if (target === -1) {
+    target = slots.findIndex((slot) => slot.image.data === null);
+  }
+
+  return target;
+};
+
 export const resolveImageAlt = (
   candidates: (string | null | undefined)[],
   fallback: string,

@@ -5,7 +5,9 @@ import { strapiImageDataC } from "#lib/typing/art";
 
 import type { UploadedImageAsset } from "../../core/media.server";
 import {
+  findImagePatchTarget,
   resolveImageAlt,
+  strapiEntryId,
   toStrapiImageAttributes as toSharedStrapiImageAttributes,
 } from "../../core/media";
 import type { EditorDefinition } from "../../core/definitions";
@@ -314,21 +316,7 @@ export const applyLegoMocImagePatch = (
         }
 
         const images = [...(entry.attributes.images ?? [])];
-        let target = images.findIndex((slot) =>
-          marker.imageId !== null && marker.imageId !== undefined
-            ? slot.image.data?.id === marker.imageId
-            : false,
-        );
-
-        if (target === -1 && marker.url) {
-          target = images.findIndex(
-            (slot) => slot.image.data?.attributes.url === marker.url,
-          );
-        }
-
-        if (target === -1) {
-          target = images.findIndex((slot) => slot.image.data === null);
-        }
+        const target = findImagePatchTarget(images, marker);
 
         const filled = {
           image: {
@@ -400,7 +388,7 @@ export const legoMocImageAlt = (input: {
 type LegoMocsEntryItem = LegoMocsFile["data"]["data"][number];
 
 const legoMocItemId = (item: LegoMocsEntryItem): number =>
-  Number.isInteger(item.id) && item.id > 0 ? item.id : 0;
+  strapiEntryId(item.id);
 
 const legoMocEntries = (file: LegoMocsFile): ReadonlyArray<LegoMocsEntryItem> =>
   file.data?.data ?? [];
