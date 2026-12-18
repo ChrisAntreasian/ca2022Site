@@ -16,53 +16,87 @@
 <footer bind:clientHeight={footerHeight}>
   <div class="footer-wrap">
     <nav>
-      <ul>
-        <li class:active={page.url.pathname === "/"}>
-          <a
-            href="/"
-            onclick={() => navClick("Home")}
-            onkeypress={() => navClick("Home")}
+      <div class="footer-column">
+        <h5>Works</h5>
+        <ul>
+          <li class:active={page.url.pathname === "/the-quintuplapus"}>
+            <a
+              href="/the-quintuplapus"
+              onclick={() => navClick("The Quintuplapus")}
+              onkeypress={() => navClick("The Quintuplapus")}
+            >
+              The Quintuplapus
+            </a>
+          </li>
+          <li class:active={page.url.pathname === "/lego-mocs"}>
+            <a
+              href="/lego-mocs"
+              onclick={() => navClick("Lego Mocs")}
+              onkeypress={() => navClick("Lego Mocs")}
+            >
+              Lego Mocs
+            </a>
+          </li>
+          <li
+            class:active={page.url.pathname === "/the-cloud-magician" ||
+              page.url.pathname.startsWith("/the-cloud-magician/")}
           >
-            Home
-          </a>
-        </li>
-        <li class:active={page.url.pathname === "/the-quintuplapus"}>
-          <a
-            href="/the-quintuplapus"
-            onclick={() => navClick("The Quintuplapus")}
-            onkeypress={() => navClick("The Quintuplapus")}
-          >
-            The Quintuplapus
-          </a>
-        </li>
-        <li class:active={page.url.pathname === "/poems"}>
-          <a
-            href="/poems"
-            onclick={() => navClick("Poems")}
-            onkeypress={() => navClick("Poems")}
-          >
-            Poems
-          </a>
-        </li>
-        <li class:active={page.url.pathname === "/web-experience"}>
-          <a
-            href="/web-experience"
-            onclick={() => navClick("Web Experience")}
-            onkeypress={() => navClick("Web Experience")}
-          >
-            Web Experience
-          </a>
-        </li>
-        <li class:active={page.url.pathname === "/terms-of-service"}>
-          <a
-            href="/terms-of-service"
-            onclick={() => navClick("Terms of Service")}
-            onkeypress={() => navClick("Terms of Service")}
-          >
-            Terms of Service
-          </a>
-        </li>
-      </ul>
+            <a
+              href="/the-cloud-magician"
+              onclick={() => navClick("The Cloud Magician")}
+              onkeypress={() => navClick("The Cloud Magician")}
+            >
+              The Cloud Magician
+            </a>
+          </li>
+        </ul>
+      </div>
+      <div class="footer-column">
+        <h5>Read</h5>
+        <ul>
+          <li class:active={page.url.pathname === "/poems"}>
+            <a
+              href="/poems"
+              onclick={() => navClick("Poems")}
+              onkeypress={() => navClick("Poems")}
+            >
+              Poems
+            </a>
+          </li>
+          <li class:active={page.url.pathname === "/web-experience"}>
+            <a
+              href="/web-experience"
+              onclick={() => navClick("Web Experience")}
+              onkeypress={() => navClick("Web Experience")}
+            >
+              Web Experience
+            </a>
+          </li>
+        </ul>
+      </div>
+      <div class="footer-column">
+        <h5>Site</h5>
+        <ul>
+          <li class:active={page.url.pathname === "/"}>
+            <a
+              href="/"
+              onclick={() => navClick("Home")}
+              onkeypress={() => navClick("Home")}
+            >
+              Home
+            </a>
+          </li>
+          <li class:active={page.url.pathname === "/terms-of-service"}>
+            <a
+              href="/terms-of-service"
+              onclick={() => navClick("Terms of Service")}
+              onkeypress={() => navClick("Terms of Service")}
+            >
+              Terms of Service
+            </a>
+          </li>
+        </ul>
+      </div>
     </nav>
     <div class="details">
       <a href="https://github.com/ChrisAntreasian/ca2022Site" target="_blank">
@@ -81,7 +115,7 @@
     bottom: 0;
     display: flex;
     justify-content: center;
-    height: var(--footer-height);
+    min-height: var(--footer-height);
     background-image: linear-gradient(var(--o-md) 75%, var(--o-dk));
     border-top: 0.5rem solid var(--b-dk);
   }
@@ -91,23 +125,34 @@
     justify-content: space-between;
     width: 100%;
   }
+  nav {
+    display: flex;
+    gap: 3rem;
+    padding: 1rem 1rem 1rem 0;
+  }
+  .footer-column h5 {
+    margin: 0 0 0.5rem 0;
+    font-size: 1rem;
+    font-family: "josefin-bold";
+    letter-spacing: 0.05em;
+    color: var(--b-dk);
+  }
   ul {
     padding: 0;
     margin: 0;
-    height: var(--footer-height);
     display: flex;
-    justify-content: center;
-    align-items: center;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: flex-start;
     list-style: none;
     background: var(--background);
     background-size: contain;
   }
   li {
     display: flex;
-    height: 100%;
     align-items: center;
     position: relative;
-    padding: 0 1em;
+    padding: 0.25rem 0;
   }
   a {
     color: var(--off-bk);
@@ -171,19 +216,24 @@
   }
 
   @media (max-width: 767.98px) {
-    div {
+    .footer-wrap {
       flex-direction: column;
     }
     footer {
       height: auto;
       padding: 1rem 0;
     }
-    ul {
+    nav {
       flex-direction: column;
-      align-items: flex-start;
+      gap: 1rem;
+      padding: 0 1rem;
     }
     h4 {
       line-height: 1.5rem;
+    }
+    .details {
+      align-items: flex-start;
+      padding: 1rem;
     }
     .details a {
       align-items: center;
