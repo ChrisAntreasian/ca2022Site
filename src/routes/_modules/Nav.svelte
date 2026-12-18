@@ -76,6 +76,29 @@
         {/if}
       </div>
     {/if}
+    {#if ni.attributes.title === "Lego Mocs"}
+      <div class="rich-link w">
+        <h2>
+          <a onclick={() => navClick("Lego Mocs")} href={ni.attributes.link}>
+            {ni.attributes.title}
+          </a>
+        </h2>
+        <p>{ni.attributes.description}</p>
+      </div>
+    {/if}
+    {#if ni.attributes.title === "The Cloud Magician"}
+      <div class="rich-link w">
+        <h2>
+          <a
+            onclick={() => navClick("The Cloud Magician")}
+            href={ni.attributes.link}
+          >
+            {ni.attributes.title}
+          </a>
+        </h2>
+        <p>{ni.attributes.description}</p>
+      </div>
+    {/if}
   {/each}
 </nav>
 
