@@ -463,6 +463,7 @@ describe("historyUploadPlan", () => {
 
     it("exports the content keys the app says a public page reads", () => {
       expect(CONTENT_KEY_NAMES).toEqual([
+        "cloud-magician-prelims",
         "landing",
         "layout",
         "lego-mocs",

@@ -87,6 +87,7 @@ export const writeFsTE = <A>(d: [A, string]): HttpErrTE<A> =>
   );
 
 const routeKeys = [
+  "cloud-magician-prelims",
   "landing",
   "layout",
   "lego-mocs",
