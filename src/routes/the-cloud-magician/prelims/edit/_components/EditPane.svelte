@@ -6,7 +6,10 @@
 
   import DraftGuard from "#lib/editing/core/DraftGuard.svelte";
 
-  import type { CloudMagicianPrelimEditorEntry } from "#lib/editing/resources/cloud-magician-prelims/cloud-magician-prelims";
+  import {
+    cloudMagicianPrelimImageAlt,
+    type CloudMagicianPrelimEditorEntry,
+  } from "#lib/editing/resources/cloud-magician-prelims/cloud-magician-prelims";
 
   interface Props {
     entry: CloudMagicianPrelimEditorEntry;
@@ -81,8 +84,9 @@
       singleImage={entry.imageUrl
         ? {
             url: entry.imageUrl,
-            alt:
-              entry.description.trim() || `Cloud magician prelim ${entry.id}`,
+            alt: cloudMagicianPrelimImageAlt({
+              description: entry.description,
+            }),
           }
         : null}
     />

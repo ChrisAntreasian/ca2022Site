@@ -1,16 +1,7 @@
 <script lang="ts">
   import FullscreenImage from "#lib/Fullscreen/FullscreenImage.svelte";
 
-  // The same shape `the-cloud-magician/prelims/+page.server.ts` serves; declared here so this
-  // component never imports across a route's `[...param]` bracket boundary, which svelte-check's
-  // language tools do not resolve the way tsc does.
-  interface CloudMagicianPrelim {
-    id: number;
-    key: number;
-    url: string;
-    alt: string;
-    description: string;
-  }
+  import type { CloudMagicianPrelim } from "../+page.server";
 
   interface Props {
     prelims: CloudMagicianPrelim[];

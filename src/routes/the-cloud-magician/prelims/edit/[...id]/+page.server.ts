@@ -18,6 +18,7 @@ import {
   selectCloudMagicianPrelimsEntry,
 } from "#lib/editing/resources/cloud-magician-prelims/cloud-magician-prelims-editor";
 import {
+  cloudMagicianPrelimsEditorDefinition,
   toCloudMagicianPrelimsEditorValue,
   type CloudMagicianPrelimsFile,
 } from "#lib/editing/resources/cloud-magician-prelims/cloud-magician-prelims";
@@ -248,8 +249,9 @@ const buildRestoreStatus = (url: URL): EditorStatus | null => {
 export const load: PageServerLoad = async ({ cookies, params, url }) => {
   requireEditorAccess(cookies);
 
-  // Before this key's first write there is no draft record at all: the editor opens on the skeleton the
-  // bundled fallback carries, which is an empty entry list and the create control, not a 500.
+  // Before this key's first write there is no draft record at all - on local disk an ENOENT, in the
+  // bucket a NoSuchKey for a key never seeded: the editor opens on the empty skeleton the draft
+  // reader returns, with the create control, not a 500.
   const file = await readCloudMagicianPrelimsDraftFile();
   await ensureCloudMagicianPrelimsBaselineSnapshot(file);
   const value = toCloudMagicianPrelimsEditorValue(file);
@@ -280,12 +282,25 @@ export const load: PageServerLoad = async ({ cookies, params, url }) => {
     savedMessage: status?.message ?? null,
     restore,
     editor: {
-      key: "cloud-magician-prelims",
-      label: "Cloud Magician Prelims",
+      key: cloudMagicianPrelimsEditorDefinition.key,
+      label: cloudMagicianPrelimsEditorDefinition.label,
     },
     entries: value.entries,
     selectedEntry,
   };
+};
+
+// A form-controlled redirect target may only send the editor somewhere on this site: a
+// protocol-relative or absolute value would turn a save into an open redirect.
+const savedDestination = (redirectTo: string, fallback: string) => {
+  const target =
+    redirectTo.startsWith("/") &&
+    !redirectTo.startsWith("//") &&
+    !redirectTo.startsWith("/\\")
+      ? redirectTo
+      : fallback;
+
+  return `${target}${target.includes("?") ? "&" : "?"}saved=1`;
 };
 
 export const actions: Actions = {
@@ -359,10 +374,13 @@ export const actions: Actions = {
       await replaceCloudMagicianPrelimEntryImage(saved, formValue.id, uploaded);
     }
 
-    const destination =
-      redirectTo || cloudMagicianPrelimsEditorPath(formValue.id);
-
-    throw redirect(303, `${destination}?saved=1`);
+    throw redirect(
+      303,
+      savedDestination(
+        redirectTo,
+        cloudMagicianPrelimsEditorPath(formValue.id),
+      ),
+    );
   },
   delete: async ({ cookies, request }) => {
     requireEditorAccess(cookies);

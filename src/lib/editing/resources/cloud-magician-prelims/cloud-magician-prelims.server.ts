@@ -1,4 +1,5 @@
 import { deleteS3File, getS3Client, uploadS3File } from "#lib/s3";
+import { isHttpError } from "@sveltejs/kit";
 
 import {
   addCloudMagicianPrelimEntry,
@@ -28,7 +29,6 @@ import {
 import type { SnapshotScope } from "#lib/dataStore.server";
 
 const prelimsContentKey = "cloud-magician-prelims" satisfies ContentKey;
-const prelimsUploadKeyPrefix = "cloud-magician-prelims";
 const prelimsStore = createJsonEditorStore<CloudMagicianPrelimsFile>({
   store: contentDataStore(),
   schema: cloudMagicianPrelimsFileC,
@@ -61,10 +61,14 @@ export const writeCloudMagicianPrelimsFile = async (
 };
 
 const isMissingDraftError = (err: unknown) => {
-  const status = (err as { status?: unknown } | null)?.status;
+  if (isHttpError(err) && err.status === 404) {
+    return true;
+  }
+
   const code = (err as { code?: string } | null)?.code;
 
-  return status === 404 || code === "ENOENT";
+  // "ENOENT" is the local store's miss; "NoSuchKey" is the S3 store's, for a key never seeded.
+  return code === "ENOENT" || code === "NoSuchKey";
 };
 
 export const readCloudMagicianPrelimsDraftFile = async (
@@ -128,7 +132,7 @@ export const persistCloudMagicianPrelimUpload = async (
 ): Promise<UploadedImageAsset> => {
   return persistUploadedMedia({
     file,
-    prefix: prelimsUploadKeyPrefix,
+    prefix: prelimsContentKey,
     uploadFile: uploadS3File(getS3Client()),
     errorMessage: "Failed to upload Cloud Magician prelims media.",
     now,

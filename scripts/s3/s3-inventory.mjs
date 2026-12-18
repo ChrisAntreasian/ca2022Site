@@ -90,7 +90,7 @@ export const classifyInventoryKey = (key, prefix) => {
       stamp: null,
       stranger: known
         ? null
-        : `pre-tier copy of "${resource}", which is not one of the seven content keys`,
+        : `pre-tier copy of "${resource}", which is not one of the content keys`,
     };
   }
 
@@ -130,7 +130,7 @@ export const classifyInventoryKey = (key, prefix) => {
         tier: "not-in-any-tier",
         resource: "not-in-any-tier",
         stamp: null,
-        stranger: `history/${tier}/ holds "${nameOf(third)}", not one of the seven content keys`,
+        stranger: `history/${tier}/ holds "${nameOf(third)}", not one of the content keys`,
       };
     }
 
