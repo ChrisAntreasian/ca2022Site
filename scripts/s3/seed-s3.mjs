@@ -8,6 +8,7 @@ import {
 } from "@aws-sdk/client-s3";
 
 const CONTENT_KEYS = [
+  "cloud-magician-prelims",
   "landing",
   "layout",
   "lego-mocs",

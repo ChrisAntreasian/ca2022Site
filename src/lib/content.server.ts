@@ -5,6 +5,7 @@ import {
   ENABLE_CONTENT_EDITOR,
 } from "$app/env/private";
 
+import bundledCloudMagicianPrelims from "#data/cloud-magician-prelims.json";
 import bundledLanding from "#data/landing.json";
 import bundledLayout from "#data/layout.json";
 import bundledLegoMocs from "#data/lego-mocs.json";
@@ -28,6 +29,7 @@ export type ContentTier = "bundled" | "live";
 export type ContentScope = DataScope | "bundled";
 
 export type ContentKey =
+  | "cloud-magician-prelims"
   | "landing"
   | "layout"
   | "lego-mocs"
@@ -39,6 +41,7 @@ export type ContentKey =
   | "web-experience";
 
 const BUNDLED: Record<ContentKey, unknown> = {
+  "cloud-magician-prelims": bundledCloudMagicianPrelims,
   landing: bundledLanding,
   layout: bundledLayout,
   "lego-mocs": bundledLegoMocs,
@@ -54,6 +57,7 @@ const bundledJson = (name: ContentKey): string =>
   `${JSON.stringify(BUNDLED[name], null, 2)}\n`;
 
 export const S3_CONTENT_KEYS = [
+  "cloud-magician-prelims",
   "lego-mocs",
   "poems",
   "the-cloud-magician",

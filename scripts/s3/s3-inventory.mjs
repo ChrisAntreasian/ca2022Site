@@ -4,6 +4,7 @@ import process from "node:process";
 import { ListObjectsV2Command, S3Client } from "@aws-sdk/client-s3";
 
 export const CONTENT_KEY_NAMES = [
+  "cloud-magician-prelims",
   "landing",
   "layout",
   "lego-mocs",

@@ -22,6 +22,10 @@
     {#each posts as post (post.id)}
       <ComicPost {post} {editorEnabled} />
     {/each}
+
+    <nav class="prelims-nav" aria-label="Cloud Magician prelims">
+      <a href="/the-cloud-magician/prelims">See the prelim sketches</a>
+    </nav>
   </div>
 </section>
 
@@ -45,5 +49,22 @@
 
   .empty {
     font-family: "josefin-italic";
+  }
+
+  .prelims-nav {
+    margin-top: 2rem;
+    display: flex;
+    justify-content: center;
+  }
+
+  .prelims-nav a {
+    font-family: var(--font-jsf);
+    font-size: 1.15rem;
+    color: var(--bg-dk);
+    text-decoration: none;
+  }
+
+  .prelims-nav a:hover {
+    color: var(--bg-lt);
   }
 </style>
