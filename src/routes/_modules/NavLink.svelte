@@ -49,11 +49,9 @@
     padding: 0.25rem 0;
   }
   .nav-footer-link a {
-    color: var(--off-bk);
     font-size: 1rem;
     letter-spacing: 0.05em;
     text-decoration: none;
-    transition: color 0.2s linear;
     transition: transform 0.1s linear;
     color: var(--b-dk);
     font-family: "josefin-bold";
