@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { page } from "$app/state";
-
   import { captureClickThis } from "#lib/analytics";
   import githubIcon from "./github-mark.svg";
+
+  import NavLink from "./NavLink.svelte";
+  import { footerNavColumns } from "./navLinks";
 
   interface Props {
     footerHeight: number;
@@ -16,87 +17,21 @@
 <footer bind:clientHeight={footerHeight}>
   <div class="footer-wrap">
     <nav>
-      <div class="footer-column">
-        <h5>Works</h5>
-        <ul>
-          <li class:active={page.url.pathname === "/the-quintuplapus"}>
-            <a
-              href="/the-quintuplapus"
-              onclick={() => navClick("The Quintuplapus")}
-              onkeypress={() => navClick("The Quintuplapus")}
-            >
-              The Quintuplapus
-            </a>
-          </li>
-          <li class:active={page.url.pathname === "/lego-mocs"}>
-            <a
-              href="/lego-mocs"
-              onclick={() => navClick("Lego Mocs")}
-              onkeypress={() => navClick("Lego Mocs")}
-            >
-              Lego Mocs
-            </a>
-          </li>
-          <li
-            class:active={page.url.pathname === "/the-cloud-magician" ||
-              page.url.pathname.startsWith("/the-cloud-magician/")}
-          >
-            <a
-              href="/the-cloud-magician"
-              onclick={() => navClick("The Cloud Magician")}
-              onkeypress={() => navClick("The Cloud Magician")}
-            >
-              The Cloud Magician
-            </a>
-          </li>
-        </ul>
-      </div>
-      <div class="footer-column">
-        <h5>Read</h5>
-        <ul>
-          <li class:active={page.url.pathname === "/poems"}>
-            <a
-              href="/poems"
-              onclick={() => navClick("Poems")}
-              onkeypress={() => navClick("Poems")}
-            >
-              Poems
-            </a>
-          </li>
-          <li class:active={page.url.pathname === "/web-experience"}>
-            <a
-              href="/web-experience"
-              onclick={() => navClick("Web Experience")}
-              onkeypress={() => navClick("Web Experience")}
-            >
-              Web Experience
-            </a>
-          </li>
-        </ul>
-      </div>
-      <div class="footer-column">
-        <h5>Site</h5>
-        <ul>
-          <li class:active={page.url.pathname === "/"}>
-            <a
-              href="/"
-              onclick={() => navClick("Home")}
-              onkeypress={() => navClick("Home")}
-            >
-              Home
-            </a>
-          </li>
-          <li class:active={page.url.pathname === "/terms-of-service"}>
-            <a
-              href="/terms-of-service"
-              onclick={() => navClick("Terms of Service")}
-              onkeypress={() => navClick("Terms of Service")}
-            >
-              Terms of Service
-            </a>
-          </li>
-        </ul>
-      </div>
+      {#each footerNavColumns as column (column.title)}
+        <div class="footer-column">
+          <h5>{column.title}</h5>
+          <ul>
+            {#each column.links as link (link.href)}
+              <NavLink
+                {link}
+                variant="footer"
+                onclick={() => navClick(link.analytics)}
+                onkeypress={() => navClick(link.analytics)}
+              />
+            {/each}
+          </ul>
+        </div>
+      {/each}
     </nav>
     <div class="details">
       <a href="https://github.com/ChrisAntreasian/ca2022Site" target="_blank">
@@ -148,12 +83,6 @@
     background: var(--background);
     background-size: contain;
   }
-  li {
-    display: flex;
-    align-items: center;
-    position: relative;
-    padding: 0.25rem 0;
-  }
   a {
     color: var(--off-bk);
     font-size: 1rem;
@@ -163,10 +92,6 @@
     transition: transform 0.1s linear;
     color: var(--b-dk);
     font-family: "josefin-bold";
-  }
-  nav a:hover {
-    transform: scale(1.15);
-    color: var(--b-md);
   }
   .details {
     display: flex;
