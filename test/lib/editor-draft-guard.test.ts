@@ -1455,7 +1455,9 @@ describe("every form these pages write the draft through carries the number", ()
       const span = saveFormSpan(source);
 
       expect(countOf(source, "?/save"), path).toBe(1);
-      expect(countOf(source, "<DraftGuard"), path).toBe(1);
+      expect(countOf(source, "<DraftGuard"), path).toBe(
+        path.includes("poems/edit") ? 2 : 1,
+      );
       expect(source.slice(span.start, span.end), path).toContain("<DraftGuard");
     });
   });
@@ -1475,18 +1477,20 @@ describe("every form these pages write the draft through carries the number", ()
     });
   });
 
-  it("leaves the release form out of it, because releasing is not a draft this page was asked to write over", () => {
+  it("carries the guard into the release form too, so a release compares the draft it publishes", () => {
     const poemsPane = repoFile(
       "src/routes/poems/edit/_components/EditPane.svelte",
     );
     const span = saveFormSpan(poemsPane);
+    const releaseAt = poemsPane.indexOf("?/release");
+    const releaseFormEnd = poemsPane.indexOf("</form>", releaseAt);
 
-    expect(poemsPane.indexOf("?/release")).toBeGreaterThan(-1);
-    // The poems screen opens a second form, for release, and the guard is not inside it: a release copies the
-    // draft into the published tier, which is a different promise from writing over a draft the editor was
-    // never shown, and it has its own rules for who may be asked to do it.
-    expect(poemsPane.slice(span.end)).toContain("?/release");
-    expect(poemsPane.slice(span.end)).not.toContain("<DraftGuard");
+    expect(releaseAt).toBeGreaterThan(-1);
+    expect(releaseAt).toBeGreaterThan(span.end);
+    const releaseForm = poemsPane.slice(releaseAt, releaseFormEnd);
+    expect(releaseForm).toContain("<DraftGuard");
+    expect(releaseForm).toContain("draftVersion");
+    expect(releaseForm).toContain("releaseConflict");
     expect(countOf(poemsPane, "<form")).toBe(2);
   });
 

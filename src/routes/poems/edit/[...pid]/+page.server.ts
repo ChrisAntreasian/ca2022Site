@@ -422,7 +422,7 @@ export const actions: Actions = {
       `${destination}?restored=${timestamp}&entry=${entryId}&scope=${scope}`,
     );
   },
-  release: async ({ cookies }) => {
+  release: async ({ cookies, request }) => {
     requireEditorAccess(cookies);
 
     if (!isReleasable("poems")) {
@@ -432,6 +432,17 @@ export const actions: Actions = {
           "Releases are not available yet: live content is still bundled. Set CONTENT_LIVE_SOURCE=s3 once the data has been seeded.",
       });
     }
+
+    const formData = await request.formData();
+    const current = await readPoemsFile();
+    const conflict = refuseDraftGuard({
+      formData,
+      current: current.timestamp,
+      message: draftConflictMessage("release"),
+      action: "release",
+    });
+
+    if (conflict) return conflict;
 
     const timestamp = await releasePoemsFile();
 
