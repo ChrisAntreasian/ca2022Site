@@ -1,3 +1,4 @@
+import { fail } from "@sveltejs/kit";
 import { getFormDataString } from "#lib/form-data";
 
 const DRAFT_VERSION_RX = /^(0|[1-9][0-9]*)$/;
@@ -63,4 +64,32 @@ export const refuseIfDraftChanged = ({
   if (!draftChangedSince(submitted, current)) return null;
 
   return { status: 409, message };
+};
+
+/** Runs the draft guard over a form post and turns a mismatch into the action's own 409 shape, or null
+ * when the guard passes. `action` is the failing action's name in the failure body. */
+export const refuseDraftGuard = ({
+  formData,
+  current,
+  message,
+  action,
+}: {
+  formData: FormData;
+  current: number | null;
+  message: string;
+  action: string;
+}) => {
+  const refusal = refuseIfDraftChanged({
+    ...readDraftGuard(formData),
+    current,
+    message,
+  });
+
+  return refusal
+    ? fail(refusal.status, {
+        action,
+        message: refusal.message,
+        conflict: true,
+      })
+    : null;
 };

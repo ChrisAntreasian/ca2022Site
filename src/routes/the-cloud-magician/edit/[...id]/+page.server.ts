@@ -8,6 +8,7 @@ import { getFormDataString } from "#lib/form-data";
 import {
   draftConflictMessage,
   readDraftGuard,
+  refuseDraftGuard,
   refuseIfDraftChanged,
 } from "#lib/editing/core/draftGuard.server";
 import {
@@ -403,22 +404,14 @@ export const actions: Actions = {
       throw error(404, "Post not found.");
     }
 
-    // The delete button sits inside the save form, so this post carries the page's draft stamp too:
-    // compare it against the draft the store holds before any delete write, and refuse with the save
-    // action's own 409 shape when they disagree.
-    const refusal = refuseIfDraftChanged({
-      ...readDraftGuard(formData),
+    // The delete button is a formaction on the save form, so its post carries the page's draft stamp.
+    const conflict = refuseDraftGuard({
+      formData,
       current: source.timestamp,
       message: draftConflictMessage("delete"),
+      action: "delete",
     });
-
-    if (refusal) {
-      return fail(refusal.status, {
-        action: "delete",
-        message: refusal.message,
-        conflict: true,
-      });
-    }
+    if (conflict) return conflict;
 
     const updated = await deleteCloudMagicianEntry(entryId, new Date(), source);
     const nextEntry = toCloudMagicianEditorValue(updated).entries[0];
