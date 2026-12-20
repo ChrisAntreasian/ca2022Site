@@ -73,7 +73,7 @@ export default [
   },
 
   // ---- repo-scale rule debts --------------------------------------------------
-  // Rules whose every remaining site needs a source rewrite that deserves its own ticket, switched
+  // Three rules whose every remaining site needs a source rewrite that deserves its own ticket, switched
   // off deliberately.
   {
     rules: {
@@ -82,13 +82,6 @@ export default [
       "svelte/no-navigation-without-resolve": "off",
     },
   },
-  // `svelte/prefer-writable-derived` is off only for the ten sites ticket 037 could not convert
-  // without a behavior change (measured 2026-12-20): the `writable_derived` rune the rule asks for
-  // exists in no Svelte release from 5.25.0 through 5.63.0 (the installed 5.57.3, the lockfile's
-  // 5.60.2 and the newest 5.63.0 all lack it), and the rule's own fix — `$derived` plus effect
-  // removal — cannot take a `bind:` ("Cannot bind to constant"), which all nine editor pages use on
-  // their draft mirror, and would break `EditorShell.svelte`'s saved-notice dismissal across a
-  // dismiss → navigate → save-again cycle. The rule stays on everywhere else.
   {
     files: [
       "src/routes/landing/edit/*/+page.svelte",
