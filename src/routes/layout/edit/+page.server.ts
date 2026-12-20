@@ -8,7 +8,6 @@ import {
 import {
   layoutEditorDefinition,
   toLayoutEditorValue,
-  type LayoutEditorValue,
   type LayoutFile,
 } from "#lib/editing/resources/layout/layout";
 import {
@@ -31,6 +30,10 @@ import {
   readDraftGuard,
   refuseIfDraftChanged,
 } from "#lib/editing/core/draftGuard.server";
+import {
+  buildEditorStatus,
+  type EditorStatusDescriptor,
+} from "#lib/editing/core/editorStatus";
 
 import {
   formatVersionLabel,
@@ -52,7 +55,7 @@ const quotedTitle = (title: string): string =>
   title.trim() === "" ? "no title in this version" : `"${title.trim()}"`;
 
 /** The words a refusal is said in, whichever of the ways it failed. */
-const RESTORE_REFUSAL_MESSAGE =
+const LAYOUT_REFUSAL_MESSAGE =
   "Nothing was restored: that version of the site layout could not be read. Your current site layout draft is unchanged.";
 
 type RestoreVersionItem = {
@@ -91,8 +94,6 @@ type RestorePanel = {
   /** The whole header record step 2 offers a restore of, or `null` while the picker is on step 1. */
   record: RestoreRecordTarget | null;
 };
-
-type EditorStatus = { title: string; message: string };
 
 const attemptLayoutRestore = async (
   params: RestoreLayoutRecordParams,
@@ -218,46 +219,15 @@ const buildRestorePanel = async ({
   }
 };
 
-const buildEditorStatus = (
-  url: URL,
-  layout: LayoutEditorValue,
-): EditorStatus | null => {
-  if (url.searchParams.get("saved") === "1") {
-    return { title: "Layout saved", message: "Site layout saved." };
-  }
-
-  if (url.searchParams.has("restore-failed")) {
-    return {
-      title: "Nothing restored",
-      message: RESTORE_REFUSAL_MESSAGE,
-    };
-  }
-
-  return buildRestoreStatus(url, layout);
-};
-
-const buildRestoreStatus = (
-  url: URL,
-  layout: LayoutEditorValue,
-): EditorStatus | null => {
-  const rawTimestamp = url.searchParams.get("restored");
-
-  if (rawTimestamp === null) return null;
-
-  const timestamp = parsePositiveInteger(rawTimestamp);
-
-  if (timestamp === null) return null;
-
-  const scope = parseRestoreScope(url.searchParams.get("scope"));
-  const tier = scope === null ? "" : ` ${tierLabel(scope)}`;
-  const title = layout.title.trim();
-  const named =
-    title === "" ? "the site layout" : `the site layout ("${title}")`;
-
-  return {
-    title: "Restore complete",
-    message: `Restored ${named} - header title and logo, whole record - from the version saved ${formatVersionLabel(timestamp)}${tier}.`,
-  };
+const LAYOUT_EDITOR_STATUS: EditorStatusDescriptor = {
+  noun: "Layout",
+  deletable: false,
+  saved: { title: "Layout saved", message: "Site layout saved." },
+  refusalMessage: LAYOUT_REFUSAL_MESSAGE,
+  record: {
+    named: "the site layout",
+    note: "header title and logo, whole record",
+  },
 };
 
 export const load: PageServerLoad = async ({ cookies, url }) => {
@@ -267,7 +237,9 @@ export const load: PageServerLoad = async ({ cookies, url }) => {
   await ensureLayoutBaselineSnapshot(file);
   const layout = toLayoutEditorValue(file);
 
-  const status = buildEditorStatus(url, layout);
+  const status = buildEditorStatus(url, LAYOUT_EDITOR_STATUS, {
+    recordTitle: layout.title.trim(),
+  });
   const restore = await buildRestorePanel({
     url,
     currentFile: file,

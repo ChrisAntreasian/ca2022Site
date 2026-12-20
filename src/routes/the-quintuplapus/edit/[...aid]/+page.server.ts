@@ -12,6 +12,10 @@ import {
   refuseIfDraftChanged,
 } from "#lib/editing/core/draftGuard.server";
 import {
+  buildEditorStatus,
+  type EditorStatusDescriptor,
+} from "#lib/editing/core/editorStatus";
+import {
   mergeQuintuplapusEntry,
   parseQuintuplapusEditorParam,
   parseQuintuplapusForm,
@@ -50,7 +54,7 @@ import type { SnapshotScope } from "#lib/dataStore.server";
 import type { Actions, PageServerLoad } from "./$types";
 
 /** The words a refusal is said in, whichever of the ways it failed. */
-const RESTORE_REFUSAL_MESSAGE =
+const QUINTUPALAPUS_REFUSAL_MESSAGE =
   "Nothing was restored: that version could not be read, or no longer holds that entry. Your current draft is unchanged.";
 
 type RestoreVersionItem = {
@@ -87,8 +91,6 @@ type RestorePanel = {
   versions: RestoreVersionItem[];
   target: RestoreTarget | null;
 };
-
-type EditorStatus = { title: string; message: string };
 
 const attemptQuintuplapusRestore = async (
   params: RestoreQuintuplapusEditorEntryParams,
@@ -204,55 +206,13 @@ const buildRestorePanel = async ({
   }
 };
 
-const buildEditorStatus = (
-  url: URL,
-  entries: ReadonlyArray<QuintuplapusEditorEntry>,
-): EditorStatus | null => {
-  if (url.searchParams.get("deleted") === "1") {
-    return {
-      title: "Quintuplapus entry deleted",
-      message: "Quintuplapus entry deleted.",
-    };
-  }
-
-  if (url.searchParams.get("saved") === "1") {
-    return {
-      title: "Quintuplapus entry saved",
-      message: "Quintuplapus entry saved.",
-    };
-  }
-
-  if (url.searchParams.has("restore-failed")) {
-    return { title: "Nothing restored", message: RESTORE_REFUSAL_MESSAGE };
-  }
-
-  return buildRestoreStatus(url, entries);
+const QUINTUPALAPUS_EDITOR_STATUS: EditorStatusDescriptor = {
+  noun: "Quintuplapus entry",
+  deletable: true,
+  entryFallback: "a Quintuplapus entry",
+  refusalMessage: QUINTUPALAPUS_REFUSAL_MESSAGE,
 };
 
-const buildRestoreStatus = (
-  url: URL,
-  entries: ReadonlyArray<QuintuplapusEditorEntry>,
-): EditorStatus | null => {
-  const rawTimestamp = url.searchParams.get("restored");
-
-  if (rawTimestamp === null) return null;
-
-  const timestamp = parsePositiveInteger(rawTimestamp);
-  const entryId = parsePositiveInteger(url.searchParams.get("entry"));
-
-  if (timestamp === null || entryId === null) return null;
-
-  const scope = parseRestoreScope(url.searchParams.get("scope"));
-  const title = entries.find((entry) => entry.id === entryId)?.title?.trim();
-  const tier = scope === null ? "" : ` ${tierLabel(scope)}`;
-
-  return {
-    title: "Restore complete",
-    message: `Restored ${
-      title ? `"${title}"` : "a Quintuplapus entry"
-    } from the version saved ${formatVersionLabel(timestamp)}${tier}.`,
-  };
-};
 export const load: PageServerLoad = async ({ cookies, params, url }) => {
   requireEditorAccess(cookies);
 
@@ -268,7 +228,9 @@ export const load: PageServerLoad = async ({ cookies, params, url }) => {
     throw error(404, "Quintuplapus entry not found.");
   }
 
-  const status = buildEditorStatus(url, value.entries);
+  const status = buildEditorStatus(url, QUINTUPALAPUS_EDITOR_STATUS, {
+    entries: value.entries,
+  });
   const restore = await buildRestorePanel({
     url,
     entries: value.entries,

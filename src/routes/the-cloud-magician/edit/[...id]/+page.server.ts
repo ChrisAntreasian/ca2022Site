@@ -12,6 +12,10 @@ import {
   refuseIfDraftChanged,
 } from "#lib/editing/core/draftGuard.server";
 import {
+  buildEditorStatus,
+  type EditorStatusDescriptor,
+} from "#lib/editing/core/editorStatus";
+import {
   cloudMagicianEditorPath,
   mergeCloudMagicianEntry,
   parseCloudMagicianEditorParam,
@@ -52,7 +56,7 @@ import {
 import type { SnapshotScope } from "#lib/dataStore.server";
 import type { Actions, PageServerLoad } from "./$types";
 
-const RESTORE_REFUSAL_MESSAGE =
+const CLOUD_MAGICIAN_REFUSAL_MESSAGE =
   "Nothing was restored: that version could not be read, or no longer holds that post. Your current draft is unchanged.";
 
 type RestoreVersionItem = {
@@ -88,8 +92,6 @@ type RestorePanel = {
   versions: RestoreVersionItem[];
   target: RestoreTarget | null;
 };
-
-type EditorStatus = { title: string; message: string };
 
 const attemptCloudMagicianRestore = async (
   params: RestoreCloudMagicianEditorEntryParams,
@@ -201,54 +203,11 @@ const buildRestorePanel = async ({
   }
 };
 
-const buildEditorStatus = (
-  url: URL,
-  entries: ReadonlyArray<CloudMagicianEditorEntry>,
-): EditorStatus | null => {
-  if (url.searchParams.get("deleted") === "1") {
-    return {
-      title: "Post deleted",
-      message: "Post deleted.",
-    };
-  }
-
-  if (url.searchParams.get("saved") === "1") {
-    return {
-      title: "Post saved",
-      message: "Post saved.",
-    };
-  }
-
-  if (url.searchParams.has("restore-failed")) {
-    return { title: "Nothing restored", message: RESTORE_REFUSAL_MESSAGE };
-  }
-
-  return buildRestoreStatus(url, entries);
-};
-
-const buildRestoreStatus = (
-  url: URL,
-  entries: ReadonlyArray<CloudMagicianEditorEntry>,
-): EditorStatus | null => {
-  const rawTimestamp = url.searchParams.get("restored");
-
-  if (rawTimestamp === null) return null;
-
-  const timestamp = parsePositiveInteger(rawTimestamp);
-  const entryId = parsePositiveInteger(url.searchParams.get("entry"));
-
-  if (timestamp === null || entryId === null) return null;
-
-  const scope = parseRestoreScope(url.searchParams.get("scope"));
-  const title = entries.find((entry) => entry.id === entryId)?.title?.trim();
-  const tier = scope === null ? "" : ` ${tierLabel(scope)}`;
-
-  return {
-    title: "Restore complete",
-    message: `Restored ${
-      title ? `"${title}"` : "a post"
-    } from the version saved ${formatVersionLabel(timestamp)}${tier}.`,
-  };
+const CLOUD_MAGICIAN_EDITOR_STATUS: EditorStatusDescriptor = {
+  noun: "Post",
+  deletable: true,
+  entryFallback: "a post",
+  refusalMessage: CLOUD_MAGICIAN_REFUSAL_MESSAGE,
 };
 
 export const load: PageServerLoad = async ({ cookies, params, url }) => {
@@ -266,7 +225,9 @@ export const load: PageServerLoad = async ({ cookies, params, url }) => {
     throw error(404, "Post not found.");
   }
 
-  const status = buildEditorStatus(url, value.entries);
+  const status = buildEditorStatus(url, CLOUD_MAGICIAN_EDITOR_STATUS, {
+    entries: value.entries,
+  });
   const restore = await buildRestorePanel({
     url,
     entries: value.entries,

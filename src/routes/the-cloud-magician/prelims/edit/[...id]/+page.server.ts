@@ -12,6 +12,10 @@ import {
   refuseIfDraftChanged,
 } from "#lib/editing/core/draftGuard.server";
 import {
+  buildEditorStatus,
+  type EditorStatusDescriptor,
+} from "#lib/editing/core/editorStatus";
+import {
   cloudMagicianPrelimsEditorPath,
   mergeCloudMagicianPrelimsEntry,
   parseCloudMagicianPrelimsEditorParam,
@@ -51,7 +55,7 @@ import { savedDestination } from "#lib/editing/core/savedRedirect";
 import type { SnapshotScope } from "#lib/dataStore.server";
 import type { Actions, PageServerLoad } from "./$types";
 
-const RESTORE_REFUSAL_MESSAGE =
+const PRELIMS_REFUSAL_MESSAGE =
   "Nothing was restored: that version could not be read, or no longer holds that entry. Your current draft is unchanged.";
 
 type RestoreVersionItem = {
@@ -87,8 +91,6 @@ type RestorePanel = {
   versions: RestoreVersionItem[];
   target: RestoreTarget | null;
 };
-
-type EditorStatus = { title: string; message: string };
 
 const attemptPrelimsRestore = async (
   params: RestoreCloudMagicianPrelimsEditorEntryParams,
@@ -205,47 +207,11 @@ const buildRestorePanel = async ({
   }
 };
 
-const buildEditorStatus = (url: URL): EditorStatus | null => {
-  if (url.searchParams.get("deleted") === "1") {
-    return {
-      title: "Prelim deleted",
-      message: "Prelim deleted.",
-    };
-  }
-
-  if (url.searchParams.get("saved") === "1") {
-    return {
-      title: "Prelim saved",
-      message: "Prelim saved.",
-    };
-  }
-
-  if (url.searchParams.has("restore-failed")) {
-    return { title: "Nothing restored", message: RESTORE_REFUSAL_MESSAGE };
-  }
-
-  return buildRestoreStatus(url);
-};
-
-const buildRestoreStatus = (url: URL): EditorStatus | null => {
-  const rawTimestamp = url.searchParams.get("restored");
-
-  if (rawTimestamp === null) return null;
-
-  const timestamp = parsePositiveInteger(rawTimestamp);
-  const entryId = parsePositiveInteger(url.searchParams.get("entry"));
-
-  if (timestamp === null || entryId === null) return null;
-
-  const scope = parseRestoreScope(url.searchParams.get("scope"));
-  const tier = scope === null ? "" : ` ${tierLabel(scope)}`;
-
-  return {
-    title: "Restore complete",
-    message: `Restored a prelim from the version saved ${formatVersionLabel(
-      timestamp,
-    )}${tier}.`,
-  };
+const PRELIMS_EDITOR_STATUS: EditorStatusDescriptor = {
+  noun: "Prelim",
+  deletable: true,
+  entryFallback: "a prelim",
+  refusalMessage: PRELIMS_REFUSAL_MESSAGE,
 };
 
 export const load: PageServerLoad = async ({ cookies, params, url }) => {
@@ -266,7 +232,7 @@ export const load: PageServerLoad = async ({ cookies, params, url }) => {
     throw error(404, "Prelim not found.");
   }
 
-  const status = buildEditorStatus(url);
+  const status = buildEditorStatus(url, PRELIMS_EDITOR_STATUS);
   const restore = await buildRestorePanel({
     url,
     entries: value.entries,
