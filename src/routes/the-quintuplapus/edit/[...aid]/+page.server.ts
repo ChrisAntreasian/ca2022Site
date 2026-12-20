@@ -44,6 +44,7 @@ import {
   RESTORE_READ_NOTE,
   tierLabel,
 } from "#lib/editing/core/restoreFormat";
+import { savedDestination } from "#lib/editing/core/savedRedirect";
 import type { SnapshotScope } from "#lib/dataStore.server";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -361,10 +362,13 @@ export const actions: Actions = {
       await replaceQuintuplapusEntryImage(saved, formValue.id, uploaded);
     }
 
-    const destination =
-      redirectTo || quintuplapusEditorPath(formValue.id, formValue.title);
-
-    throw redirect(303, `${destination}?saved=1`);
+    throw redirect(
+      303,
+      savedDestination(
+        redirectTo,
+        quintuplapusEditorPath(formValue.id, formValue.title),
+      ),
+    );
   },
   delete: async ({ cookies, request }) => {
     requireEditorAccess(cookies);
