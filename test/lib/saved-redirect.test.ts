@@ -40,8 +40,6 @@ describe("savedDestination", () => {
   });
 
   it("never sends an off-site fallback through the guard by accident", () => {
-    // The fallback itself is caller-built (an editor path), so the helper appends
-    // ?saved=1 to whatever fallback it is given.
     expect(savedDestination("//evil.example", "/safe/edit/1")).toBe(
       "/safe/edit/1?saved=1",
     );
