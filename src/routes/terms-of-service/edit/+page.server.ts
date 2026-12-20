@@ -31,6 +31,10 @@ import {
   readDraftGuard,
   refuseIfDraftChanged,
 } from "#lib/editing/core/draftGuard.server";
+import {
+  buildEditorStatus,
+  type EditorStatusDescriptor,
+} from "#lib/editing/core/editorStatus";
 
 import {
   formatVersionLabel,
@@ -48,7 +52,7 @@ const quotedTitle = (title: string): string =>
   title.trim() === "" ? "no title in this version" : `"${title.trim()}"`;
 
 /** The words a refusal is said in, whichever of the ways it failed. */
-const RESTORE_REFUSAL_MESSAGE =
+const TERMS_REFUSAL_MESSAGE =
   "Nothing was restored: that version of the terms of service could not be read. Your current terms of service draft is unchanged.";
 
 type RestoreVersionItem = {
@@ -87,8 +91,6 @@ type RestorePanel = {
   /** The whole terms page step 2 offers a restore of, or `null` while the picker is on step 1. */
   record: RestoreRecordTarget | null;
 };
-
-type EditorStatus = { title: string; message: string };
 
 const attemptTermsOfServiceRestore = async (
   params: RestoreTermsOfServiceRecordParams,
@@ -218,49 +220,14 @@ const buildRestorePanel = async ({
   }
 };
 
-const buildEditorStatus = (
-  url: URL,
-  terms: TermsOfServiceEditorValue,
-): EditorStatus | null => {
-  if (url.searchParams.get("saved") === "1") {
-    return {
-      title: "Terms of service saved",
-      message: "Terms of service saved.",
-    };
-  }
-
-  if (url.searchParams.has("restore-failed")) {
-    return {
-      title: "Nothing restored",
-      message: RESTORE_REFUSAL_MESSAGE,
-    };
-  }
-
-  return buildRestoreStatus(url, terms);
-};
-
-const buildRestoreStatus = (
-  url: URL,
-  terms: TermsOfServiceEditorValue,
-): EditorStatus | null => {
-  const rawTimestamp = url.searchParams.get("restored");
-
-  if (rawTimestamp === null) return null;
-
-  const timestamp = parsePositiveInteger(rawTimestamp);
-
-  if (timestamp === null) return null;
-
-  const scope = parseRestoreScope(url.searchParams.get("scope"));
-  const tier = scope === null ? "" : ` ${tierLabel(scope)}`;
-  const title = terms.title.trim();
-  const named =
-    title === "" ? "the terms of service" : `the terms of service ("${title}")`;
-
-  return {
-    title: "Restore complete",
-    message: `Restored ${named} - title and body, whole record - from the version saved ${formatVersionLabel(timestamp)}${tier}.`,
-  };
+const TERMS_EDITOR_STATUS: EditorStatusDescriptor = {
+  noun: "Terms of service",
+  deletable: false,
+  refusalMessage: TERMS_REFUSAL_MESSAGE,
+  record: {
+    named: "the terms of service",
+    note: "title and body, whole record",
+  },
 };
 
 export const load: PageServerLoad = async ({ cookies, url }) => {
@@ -270,7 +237,9 @@ export const load: PageServerLoad = async ({ cookies, url }) => {
   await ensureTermsOfServiceBaselineSnapshot(file);
   const terms = toTermsOfServiceEditorValue(file);
 
-  const status = buildEditorStatus(url, terms);
+  const status = buildEditorStatus(url, TERMS_EDITOR_STATUS, {
+    recordTitle: terms.title.trim(),
+  });
   const restore = await buildRestorePanel({
     url,
     current: terms,

@@ -11,6 +11,10 @@ import {
   refuseIfDraftChanged,
 } from "#lib/editing/core/draftGuard.server";
 import {
+  buildEditorStatus,
+  type EditorStatusDescriptor,
+} from "#lib/editing/core/editorStatus";
+import {
   legoMocsEditorPath,
   mergeLegoMocEntry,
   parseLegoMocsEditorParam,
@@ -49,7 +53,7 @@ import {
 import type { SnapshotScope } from "#lib/dataStore.server";
 import type { Actions, PageServerLoad } from "./$types";
 
-const RESTORE_REFUSAL_MESSAGE =
+const LEGOMOC_REFUSAL_MESSAGE =
   "Nothing was restored: that version could not be read, or no longer holds that entry. Your current draft is unchanged.";
 
 type RestoreVersionItem = {
@@ -85,8 +89,6 @@ type RestorePanel = {
   versions: RestoreVersionItem[];
   target: RestoreTarget | null;
 };
-
-type EditorStatus = { title: string; message: string };
 
 const isRealDate = (value: string) => {
   const exact = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
@@ -209,54 +211,11 @@ const buildRestorePanel = async ({
   }
 };
 
-const buildEditorStatus = (
-  url: URL,
-  entries: ReadonlyArray<LegoMocsEditorEntry>,
-): EditorStatus | null => {
-  if (url.searchParams.get("deleted") === "1") {
-    return {
-      title: "Lego moc deleted",
-      message: "Lego moc deleted.",
-    };
-  }
-
-  if (url.searchParams.get("saved") === "1") {
-    return {
-      title: "Lego moc saved",
-      message: "Lego moc saved.",
-    };
-  }
-
-  if (url.searchParams.has("restore-failed")) {
-    return { title: "Nothing restored", message: RESTORE_REFUSAL_MESSAGE };
-  }
-
-  return buildRestoreStatus(url, entries);
-};
-
-const buildRestoreStatus = (
-  url: URL,
-  entries: ReadonlyArray<LegoMocsEditorEntry>,
-): EditorStatus | null => {
-  const rawTimestamp = url.searchParams.get("restored");
-
-  if (rawTimestamp === null) return null;
-
-  const timestamp = parsePositiveInteger(rawTimestamp);
-  const entryId = parsePositiveInteger(url.searchParams.get("entry"));
-
-  if (timestamp === null || entryId === null) return null;
-
-  const scope = parseRestoreScope(url.searchParams.get("scope"));
-  const title = entries.find((entry) => entry.id === entryId)?.title?.trim();
-  const tier = scope === null ? "" : ` ${tierLabel(scope)}`;
-
-  return {
-    title: "Restore complete",
-    message: `Restored ${
-      title ? `"${title}"` : "a Lego moc"
-    } from the version saved ${formatVersionLabel(timestamp)}${tier}.`,
-  };
+const LEGOMOC_EDITOR_STATUS: EditorStatusDescriptor = {
+  noun: "Lego moc",
+  deletable: true,
+  entryFallback: "a Lego moc",
+  refusalMessage: LEGOMOC_REFUSAL_MESSAGE,
 };
 
 export const load: PageServerLoad = async ({ cookies, params, url }) => {
@@ -276,7 +235,9 @@ export const load: PageServerLoad = async ({ cookies, params, url }) => {
     throw error(404, "Lego moc not found.");
   }
 
-  const status = buildEditorStatus(url, value.entries);
+  const status = buildEditorStatus(url, LEGOMOC_EDITOR_STATUS, {
+    entries: value.entries,
+  });
   const restore = await buildRestorePanel({
     url,
     entries: value.entries,

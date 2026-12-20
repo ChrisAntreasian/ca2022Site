@@ -36,6 +36,10 @@ import {
   readDraftGuard,
   refuseIfDraftChanged,
 } from "#lib/editing/core/draftGuard.server";
+import {
+  buildEditorStatus,
+  type EditorStatusDescriptor,
+} from "#lib/editing/core/editorStatus";
 
 import {
   formatVersionLabel,
@@ -52,7 +56,7 @@ import type { Actions, PageServerLoad } from "./$types";
 const sectionsIn = (file: LandingFile) => toLandingEditorValue(file).sections;
 
 /** The words a refusal is said in, whichever of the ways it failed. */
-const RESTORE_REFUSAL_MESSAGE =
+const LANDING_REFUSAL_MESSAGE =
   "Nothing was restored: that version of the home page could not be read. Your current home page draft is unchanged.";
 
 type RestoreVersionItem = {
@@ -92,8 +96,6 @@ type RestorePanel = {
   /** The whole home page record step 2 offers a restore of, or `null` while the picker is on step 1. */
   record: RestoreRecordTarget | null;
 };
-
-type EditorStatus = { title: string; message: string };
 
 const attemptLandingRestore = async (
   params: RestoreLandingRecordParams,
@@ -221,47 +223,12 @@ const landingRecordTitle = (file: LandingFile): string => {
   return title === undefined || title === "" ? "" : title;
 };
 
-const buildEditorStatus = (
-  url: URL,
-  file: LandingFile,
-): EditorStatus | null => {
-  if (url.searchParams.get("saved") === "1") {
-    return { title: "Section saved", message: "Home page section saved." };
-  }
-
-  if (url.searchParams.has("restore-failed")) {
-    return {
-      title: "Nothing restored",
-      message: RESTORE_REFUSAL_MESSAGE,
-    };
-  }
-
-  return buildRestoreStatus(url, file);
-};
-
-const buildRestoreStatus = (
-  url: URL,
-  file: LandingFile,
-): EditorStatus | null => {
-  const rawTimestamp = url.searchParams.get("restored");
-
-  if (rawTimestamp === null) return null;
-
-  const timestamp = parsePositiveInteger(rawTimestamp);
-
-  if (timestamp === null) return null;
-
-  const scope = parseRestoreScope(url.searchParams.get("scope"));
-  const tier = scope === null ? "" : ` ${tierLabel(scope)}`;
-  const title = landingRecordTitle(file);
-  const named = title === "" ? "the home page" : `the home page ("${title}")`;
-
-  return {
-    title: "Restore complete",
-    message: `Restored ${named} - whole record, every section - from the version saved ${formatVersionLabel(
-      timestamp,
-    )}${tier}.`,
-  };
+const LANDING_EDITOR_STATUS: EditorStatusDescriptor = {
+  noun: "Section",
+  deletable: false,
+  saved: { title: "Section saved", message: "Home page section saved." },
+  refusalMessage: LANDING_REFUSAL_MESSAGE,
+  record: { named: "the home page", note: "whole record, every section" },
 };
 
 export const load: PageServerLoad = async ({ cookies, params, url }) => {
@@ -286,7 +253,9 @@ export const load: PageServerLoad = async ({ cookies, params, url }) => {
     throw error(404, "Home page section not found.");
   }
 
-  const status = buildEditorStatus(url, file);
+  const status = buildEditorStatus(url, LANDING_EDITOR_STATUS, {
+    recordTitle: landingRecordTitle(file),
+  });
   const restore = await buildRestorePanel({
     url,
     landing,

@@ -33,6 +33,10 @@ import {
   readDraftGuard,
   refuseIfDraftChanged,
 } from "#lib/editing/core/draftGuard.server";
+import {
+  buildEditorStatus,
+  type EditorStatusDescriptor,
+} from "#lib/editing/core/editorStatus";
 import { getFormDataString } from "#lib/form-data";
 import { isReleasable } from "#lib/content.server";
 
@@ -49,7 +53,7 @@ import type { SnapshotScope } from "#lib/dataStore.server";
 import type { Actions, PageServerLoad } from "./$types";
 
 /** The words a refusal is said in, whichever of the four ways it failed. */
-const RESTORE_REFUSAL_MESSAGE =
+const POEMS_REFUSAL_MESSAGE =
   "Nothing was restored: that version could not be read, or no longer holds that poem. Your current draft is unchanged.";
 
 type RestoreVersionItem = {
@@ -86,8 +90,6 @@ type RestorePanel = {
   versions: RestoreVersionItem[];
   target: RestoreTarget | null;
 };
-
-type EditorStatus = { title: string; message: string };
 
 const attemptPoemRestore = async (
   params: RestorePoemEditorEntryParams,
@@ -194,57 +196,16 @@ const buildRestorePanel = async ({
   }
 };
 
-const buildEditorStatus = (
-  url: URL,
-  poems: ReadonlyArray<PoemEditorValue>,
-): EditorStatus | null => {
-  if (url.searchParams.get("deleted") === "1") {
-    return { title: "Poem deleted", message: "Poem deleted." };
-  }
-
-  if (url.searchParams.get("saved") === "1") {
-    return { title: "Poem saved", message: "Poem saved." };
-  }
-
-  const released = url.searchParams.get("released");
-
-  if (released) {
-    return {
-      title: "Poems released",
-      message: `The working draft was published to live (version ${released}).`,
-    };
-  }
-
-  if (url.searchParams.has("restore-failed")) {
-    return { title: "Nothing restored", message: RESTORE_REFUSAL_MESSAGE };
-  }
-
-  return buildRestoreStatus(url, poems);
-};
-
-const buildRestoreStatus = (
-  url: URL,
-  poems: ReadonlyArray<PoemEditorValue>,
-): EditorStatus | null => {
-  const rawTimestamp = url.searchParams.get("restored");
-
-  if (rawTimestamp === null) return null;
-
-  const timestamp = parsePositiveInteger(rawTimestamp);
-  const entryId = parsePositiveInteger(url.searchParams.get("entry"));
-
-  if (timestamp === null || entryId === null) return null;
-
-  const scope = parseRestoreScope(url.searchParams.get("scope"));
-  const title = poems.find((poem) => poem.id === entryId)?.title?.trim();
-  const tier = scope === null ? "" : ` ${tierLabel(scope)}`;
-
-  return {
-    title: "Restore complete",
-    message: `Restored ${
-      title ? `"${title}"` : "a poem"
-    } from the version saved ${formatVersionLabel(timestamp)}${tier}.`,
-  };
+const POEMS_EDITOR_STATUS: EditorStatusDescriptor = {
+  noun: "Poem",
+  deletable: true,
+  entryFallback: "a poem",
+  refusalMessage: POEMS_REFUSAL_MESSAGE,
+  released: {
+    title: "Poems released",
+    message: (version) =>
+      `The working draft was published to live (version ${version}).`,
+  },
 };
 
 export const load: PageServerLoad = async ({ cookies, params, url }) => {
@@ -271,7 +232,9 @@ export const load: PageServerLoad = async ({ cookies, params, url }) => {
     throw error(404, "Poem not found.");
   }
 
-  const status = buildEditorStatus(url, poems);
+  const status = buildEditorStatus(url, POEMS_EDITOR_STATUS, {
+    entries: poems,
+  });
   const restore = await buildRestorePanel({
     url,
     poems,

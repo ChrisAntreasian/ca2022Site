@@ -38,6 +38,10 @@ import {
   readDraftGuard,
   refuseIfDraftChanged,
 } from "#lib/editing/core/draftGuard.server";
+import {
+  buildEditorStatus,
+  type EditorStatusDescriptor,
+} from "#lib/editing/core/editorStatus";
 
 import {
   formatVersionLabel,
@@ -60,7 +64,7 @@ const resolveSavedEntry = (
     : ([...entries].sort((left, right) => right.id - left.id)[0] ?? null);
 
 /** The words a refusal is said in, whichever of the ways it failed. */
-const RESTORE_REFUSAL_MESSAGE =
+const WEB_EXPERIENCE_REFUSAL_MESSAGE =
   "Nothing was restored: that version could not be read, or no longer holds that entry. Your current draft is unchanged.";
 
 type RestoreVersionItem = {
@@ -97,8 +101,6 @@ type RestorePanel = {
   versions: RestoreVersionItem[];
   target: RestoreTarget | null;
 };
-
-type EditorStatus = { title: string; message: string };
 
 const attemptWebExperienceRestore = async (
   params: RestoreWebExperienceEditorEntryParams,
@@ -214,55 +216,13 @@ const buildRestorePanel = async ({
   }
 };
 
-const buildEditorStatus = (
-  url: URL,
-  entries: ReadonlyArray<WebExperienceEntry>,
-): EditorStatus | null => {
-  if (url.searchParams.get("deleted") === "1") {
-    return {
-      title: "Web experience entry deleted",
-      message: "Web experience entry deleted.",
-    };
-  }
-
-  if (url.searchParams.get("saved") === "1") {
-    return {
-      title: "Web experience entry saved",
-      message: "Web experience entry saved.",
-    };
-  }
-
-  if (url.searchParams.has("restore-failed")) {
-    return { title: "Nothing restored", message: RESTORE_REFUSAL_MESSAGE };
-  }
-
-  return buildRestoreStatus(url, entries);
+const WEB_EXPERIENCE_EDITOR_STATUS: EditorStatusDescriptor = {
+  noun: "Web experience entry",
+  deletable: true,
+  entryFallback: "a web experience entry",
+  refusalMessage: WEB_EXPERIENCE_REFUSAL_MESSAGE,
 };
 
-const buildRestoreStatus = (
-  url: URL,
-  entries: ReadonlyArray<WebExperienceEntry>,
-): EditorStatus | null => {
-  const rawTimestamp = url.searchParams.get("restored");
-
-  if (rawTimestamp === null) return null;
-
-  const timestamp = parsePositiveInteger(rawTimestamp);
-  const entryId = parsePositiveInteger(url.searchParams.get("entry"));
-
-  if (timestamp === null || entryId === null) return null;
-
-  const scope = parseRestoreScope(url.searchParams.get("scope"));
-  const title = entries.find((entry) => entry.id === entryId)?.title?.trim();
-  const tier = scope === null ? "" : ` ${tierLabel(scope)}`;
-
-  return {
-    title: "Restore complete",
-    message: `Restored ${
-      title ? `"${title}"` : "a web experience entry"
-    } from the version saved ${formatVersionLabel(timestamp)}${tier}.`,
-  };
-};
 export const load: PageServerLoad = async ({ cookies, params, url }) => {
   requireEditorAccess(cookies);
 
@@ -288,7 +248,9 @@ export const load: PageServerLoad = async ({ cookies, params, url }) => {
     throw error(404, "Web experience target not found.");
   }
 
-  const status = buildEditorStatus(url, editorValue.entries);
+  const status = buildEditorStatus(url, WEB_EXPERIENCE_EDITOR_STATUS, {
+    entries: editorValue.entries,
+  });
   const restore = await buildRestorePanel({
     url,
     entries: editorValue.entries,
