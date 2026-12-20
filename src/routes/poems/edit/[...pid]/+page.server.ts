@@ -31,6 +31,7 @@ import {
 import {
   draftConflictMessage,
   readDraftGuard,
+  refuseDraftGuard,
   refuseIfDraftChanged,
 } from "#lib/editing/core/draftGuard.server";
 import { getFormDataString } from "#lib/form-data";
@@ -371,6 +372,14 @@ export const actions: Actions = {
     if (!poems.some((poem) => poem.id === poemId)) {
       throw error(404, "Poem not found.");
     }
+
+    const conflict = refuseDraftGuard({
+      formData,
+      current: source.timestamp,
+      message: draftConflictMessage("delete"),
+      action: "delete",
+    });
+    if (conflict) return conflict;
 
     const updated = await deletePoemEditorValue(poemId, new Date(), source);
     const remaining = toPoemEditorValues(updated);

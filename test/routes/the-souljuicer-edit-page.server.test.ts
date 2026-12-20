@@ -199,6 +199,7 @@ describe("SoulJuicer edit page server", () => {
       await import("../../src/routes/the-souljuicer/edit/[...aid]/+page.server");
     const formData = new FormData();
     formData.set("id", "4");
+    formData.set("draftVersion", "1");
 
     await expect(
       actions.delete({

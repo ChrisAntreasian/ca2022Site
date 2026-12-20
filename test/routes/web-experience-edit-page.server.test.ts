@@ -89,7 +89,10 @@ describe("web experience edit page server delete action", () => {
         deleteWebExperienceMedia: vi.fn(),
         ensureWebExperienceBaselineSnapshot: vi.fn(),
         persistWebExperienceUpload: vi.fn(),
-        readWebExperienceFile: vi.fn(async () => ({ name: "web-experience" })),
+        readWebExperienceFile: vi.fn(async () => ({
+          name: "web-experience",
+          timestamp: 1,
+        })),
         saveWebExperienceEditorValue: vi.fn(),
         writeWebExperienceFile: vi.fn(),
       }),
@@ -116,6 +119,7 @@ describe("web experience edit page server delete action", () => {
     const formData = new FormData();
     formData.set("kind", "entry");
     formData.set("id", "7");
+    formData.set("draftVersion", "1");
 
     await expect(
       actions.delete({
@@ -130,6 +134,7 @@ describe("web experience edit page server delete action", () => {
     expect(deleteWebExperienceEntry).toHaveBeenCalledTimes(1);
     expect(deleteWebExperienceEntry).toHaveBeenCalledWith(7, expect.any(Date), {
       name: "web-experience",
+      timestamp: 1,
     });
   });
 

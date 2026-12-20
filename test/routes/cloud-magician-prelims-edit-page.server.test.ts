@@ -359,6 +359,7 @@ describe("Cloud Magician prelims edit page server", () => {
     const formData = new FormData();
 
     formData.set("id", "1");
+    formData.set("draftVersion", String(DRAFT_TIMESTAMP));
 
     await expect(
       actions.delete({

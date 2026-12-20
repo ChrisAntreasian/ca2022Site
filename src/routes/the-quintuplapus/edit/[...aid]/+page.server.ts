@@ -8,6 +8,7 @@ import { getFormDataString } from "#lib/form-data";
 import {
   draftConflictMessage,
   readDraftGuard,
+  refuseDraftGuard,
   refuseIfDraftChanged,
 } from "#lib/editing/core/draftGuard.server";
 import {
@@ -391,6 +392,14 @@ export const actions: Actions = {
         message: "The final Quintuplapus entry cannot be deleted.",
       });
     }
+
+    const conflict = refuseDraftGuard({
+      formData,
+      current: source.timestamp,
+      message: draftConflictMessage("delete"),
+      action: "delete",
+    });
+    if (conflict) return conflict;
 
     const updated = await deleteQuintuplapusEntry(entryId, new Date(), source);
     const nextEntry = toQuintuplapusEditorValue(updated).entries[0];

@@ -36,6 +36,7 @@ import { getFormDataString } from "#lib/form-data";
 import {
   draftConflictMessage,
   readDraftGuard,
+  refuseDraftGuard,
   refuseIfDraftChanged,
 } from "#lib/editing/core/draftGuard.server";
 
@@ -509,6 +510,14 @@ export const actions: Actions = {
     if (!current.entries.some((entry) => entry.id === parsedForm.id)) {
       throw error(404, "Web experience entry not found.");
     }
+
+    const conflict = refuseDraftGuard({
+      formData,
+      current: source.timestamp,
+      message: draftConflictMessage("delete"),
+      action: "delete",
+    });
+    if (conflict) return conflict;
 
     const updated = await deleteWebExperienceEntry(
       parsedForm.id,

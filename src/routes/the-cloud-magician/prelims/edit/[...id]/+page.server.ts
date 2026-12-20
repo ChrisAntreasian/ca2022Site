@@ -8,6 +8,7 @@ import { getFormDataString } from "#lib/form-data";
 import {
   draftConflictMessage,
   readDraftGuard,
+  refuseDraftGuard,
   refuseIfDraftChanged,
 } from "#lib/editing/core/draftGuard.server";
 import {
@@ -396,6 +397,14 @@ export const actions: Actions = {
     if (!current.entries.some((entry) => entry.id === entryId)) {
       throw error(404, "Prelim not found.");
     }
+
+    const conflict = refuseDraftGuard({
+      formData,
+      current: source.timestamp,
+      message: draftConflictMessage("delete"),
+      action: "delete",
+    });
+    if (conflict) return conflict;
 
     const updated = await deleteCloudMagicianPrelimEntry(
       entryId,

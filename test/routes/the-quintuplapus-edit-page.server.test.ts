@@ -88,6 +88,7 @@ describe("Quintuplapus edit page server delete", () => {
       await import("../../src/routes/the-quintuplapus/edit/[...aid]/+page.server");
     const formData = new FormData();
     formData.set("id", "5");
+    formData.set("draftVersion", "1");
 
     await expect(
       actions.delete({

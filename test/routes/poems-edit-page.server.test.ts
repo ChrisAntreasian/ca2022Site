@@ -294,6 +294,7 @@ describe("poems edit page server", () => {
       await import("../../src/routes/poems/edit/[...pid]/+page.server");
     const formData = new FormData();
     formData.set("id", "2");
+    formData.set("draftVersion", "1");
 
     await expect(
       actions.delete({
