@@ -5,7 +5,6 @@ const DRAFT_VERSION_RX = /^(0|[1-9][0-9]*)$/;
 
 export const OVERWRITE_FIELD = "overwrite";
 
-/** The words a refusal is said in, in the shapes an editor can be refused in. */
 const DRAFT_CONFLICT_MESSAGES: Record<"save" | "restore" | "delete", string> = {
   save: "The draft this form was built from is no longer the draft the store holds: something else saved while this page was open. Nothing was saved, and the text you typed is still in this form. Reload this page, copy your work out of this form into the newer draft and save it there, or tick the box this page shows and save, which writes your copy over the newer draft on purpose.",
   restore:
@@ -66,8 +65,6 @@ export const refuseIfDraftChanged = ({
   return { status: 409, message };
 };
 
-/** Runs the draft guard over a form post and turns a mismatch into the action's own 409 shape, or null
- * when the guard passes. `action` is the failing action's name in the failure body. */
 export const refuseDraftGuard = ({
   formData,
   current,

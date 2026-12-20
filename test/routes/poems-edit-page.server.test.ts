@@ -294,7 +294,6 @@ describe("poems edit page server", () => {
       await import("../../src/routes/poems/edit/[...pid]/+page.server");
     const formData = new FormData();
     formData.set("id", "2");
-    // The delete button is a formaction on the save form, so a real delete post carries the page's draft stamp.
     formData.set("draftVersion", "1");
 
     await expect(

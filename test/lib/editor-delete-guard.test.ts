@@ -6,7 +6,6 @@ import { fakeCookies } from "../routes/fakeCookies";
 
 import type { Mock } from "vitest";
 
-/** The draft the store holds in these tests, and the draft a stale page was built from. */
 const STORE_TIMESTAMP = 1_794_524_536_985;
 const STALE_DRAFT_VERSION = "1794524536000";
 const CURRENT_DRAFT_VERSION = String(STORE_TIMESTAMP);
@@ -53,17 +52,13 @@ const mockSession = () =>
     isEditorUnlockedForRequest: vi.fn(() => true),
   }));
 
-/** Everything the delete guard was allowed to ask the store, by role. */
 const askedOfStore = (spies: SpyBag) =>
   Object.entries(spies)
     .filter(([, spy]) => spy.mock.calls.length > 0)
     .map(([role]) => role);
 
-// ------------------------------------------------------------------ poems: the entry-list case in full
-
 const POEMS_EDITOR_PATH = "/poems/edit/4/the-carpal-tunnel";
 
-/** A poems draft the store holds, stamped at `STORE_TIMESTAMP`, holding poems 2 and 4. */
 const poemsFileWith = (...ids: number[]) => ({
   name: "poems",
   timestamp: STORE_TIMESTAMP,
@@ -218,8 +213,6 @@ describe("the poems editor's ?/delete runs the draft guard before it writes", ()
   });
 });
 
-// ------------------------------------------------------------------ lego-mocs: the guard on a second key
-
 const LEGO_EDITOR_PATH = "/lego-mocs/edit/4";
 
 const LEGO_FILE = {
@@ -331,8 +324,6 @@ describe("the lego-mocs editor's ?/delete runs the draft guard too", () => {
     expect(spies.deleteValue).toHaveBeenCalledTimes(1);
   });
 });
-
-// ------------------------------------------------- the whole-record keys, measured from the sources
 
 const WHOLE_RECORD_SOURCES = [
   "src/routes/landing/edit/[...sid]/+page.server.ts",

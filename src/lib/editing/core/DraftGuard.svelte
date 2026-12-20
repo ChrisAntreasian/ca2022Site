@@ -1,15 +1,6 @@
 <script lang="ts">
-  /**
-   * The two pieces of markup every draft-writing form needs: a hidden `draftVersion` field the guard
-   * compares, and an `overwrite=true` checkbox that only renders after the action was refused for a moved draft.
-   */
   interface Props {
-    /** The draft version this page was built from: the same number the restore picker is given. */
     draftVersion: number;
-    /**
-     * Whether the last action this form posted was refused because the draft had moved. The opt-in only
-     * ever appears after such a refusal.
-     */
     draftConflict?: boolean;
   }
 

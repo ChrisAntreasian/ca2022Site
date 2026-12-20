@@ -511,7 +511,6 @@ export const actions: Actions = {
       throw error(404, "Web experience entry not found.");
     }
 
-    // The delete button is a formaction on the save form, so its post carries the page's draft stamp.
     const conflict = refuseDraftGuard({
       formData,
       current: source.timestamp,
