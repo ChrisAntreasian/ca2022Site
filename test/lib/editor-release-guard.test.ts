@@ -95,6 +95,7 @@ const loadPage = async ({ releasable = true } = {}) => {
   const page =
     (await import("../../src/routes/poems/edit/[...pid]/+page.server")) as unknown as {
       actions: Record<string, (input: never) => Promise<unknown>>;
+      load: (input: never) => Promise<Record<string, unknown>>;
     };
 
   return { spies, page };
@@ -161,7 +162,9 @@ describe("the poems editor's ?/release runs the draft guard before it writes", (
     );
 
     expect(redirect.status).toBe(303);
-    expect(redirect.location).toContain(`?released=${STORE_TIMESTAMP}`);
+    expect(redirect.location).toBe(
+      `${POEMS_EDITOR_PATH}?released=${STORE_TIMESTAMP}`,
+    );
     expect(spies.releaseFile).toHaveBeenCalledTimes(1);
   });
 
@@ -223,5 +226,94 @@ describe("poems is the only editor with a ?/release action", () => {
         expect(repoFile(path), path).not.toContain("release:");
       },
     );
+  });
+});
+
+describe("a successful release lands back on the editor it was released from", () => {
+  it("redirects to the editor page the release form was posted from", async () => {
+    const { spies, page } = await loadPage();
+    spies.releaseFile.mockResolvedValue(STORE_TIMESTAMP);
+
+    const redirect = asRedirect(
+      await runRelease(page, { draftVersion: CURRENT_DRAFT_VERSION }),
+    );
+
+    expect(redirect.status).toBe(303);
+    expect(redirect.location).toBe(
+      `${POEMS_EDITOR_PATH}?released=${STORE_TIMESTAMP}`,
+    );
+    expect(redirect.location.startsWith("/poems?")).toBe(false);
+  });
+
+  it("renders the released confirmation when the editor loads that URL", async () => {
+    const { page } = await loadPage();
+
+    const data = await page.load({
+      cookies: fakeCookies(),
+      params: { pid: "4" },
+      url: new URL(
+        `http://localhost${POEMS_EDITOR_PATH}?released=${STORE_TIMESTAMP}`,
+      ),
+    } as never);
+
+    expect(data.savedTitle).toBe("Poems released");
+    expect(data.savedMessage).toBe(
+      `The working draft was published to live (version ${STORE_TIMESTAMP}).`,
+    );
+    expect(data.releaseAvailable).toBe(true);
+  });
+
+  it("renders no status at all for the URL without the param", async () => {
+    const { page } = await loadPage();
+
+    const data = await page.load({
+      cookies: fakeCookies(),
+      params: { pid: "4" },
+      url: new URL(`http://localhost${POEMS_EDITOR_PATH}`),
+    } as never);
+
+    expect(data.savedTitle).toBeNull();
+    expect(data.savedMessage).toBeNull();
+  });
+});
+
+const POEMS_PAGE_SOURCE = "src/routes/poems/edit/[...pid]/+page.svelte";
+const POEMS_PANE_SOURCE = "src/routes/poems/edit/_components/EditPane.svelte";
+
+describe("each form shows the conflict affordance only for the refusal its own action caused", () => {
+  it("derives a save conflict that excludes the release refusal, and a release conflict that keeps it", () => {
+    const source = repoFile(POEMS_PAGE_SOURCE);
+
+    expect(source).toContain(
+      'const saveConflict = $derived(draftConflict && form?.action !== "release");',
+    );
+    expect(source).toContain(
+      'const releaseConflict = $derived(draftConflict && form?.action === "release");',
+    );
+    expect(source).toContain("{saveConflict}");
+    expect(source).toContain("{releaseConflict}");
+    expect(source).not.toMatch(/\n\s*\{draftConflict\}/);
+  });
+
+  it("keys the save form's guard off the save conflict and the release form's off the release conflict", () => {
+    const source = repoFile(POEMS_PANE_SOURCE);
+    const saveAt = source.indexOf("?/save");
+    const nextFormAt = source.indexOf("<form", saveAt + 1);
+    const saveForm = source.slice(
+      saveAt,
+      nextFormAt === -1 ? source.length : nextFormAt,
+    );
+    const releaseAt = source.indexOf("?/release");
+    const releaseForm = source.slice(
+      releaseAt,
+      source.indexOf("</form>", releaseAt),
+    );
+
+    expect(saveForm).toContain(
+      "<DraftGuard {draftVersion} draftConflict={saveConflict} />",
+    );
+    expect(saveForm).not.toContain("releaseConflict");
+    expect(releaseForm).toContain("draftConflict={releaseConflict}");
+    expect(releaseForm).not.toContain("{saveConflict}");
   });
 });

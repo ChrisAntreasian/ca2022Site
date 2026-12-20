@@ -21,7 +21,7 @@
     /** The draft version this page was built from, posted back by this form for the save to compare. */
     draftVersion: number;
     /** Whether the save this page was last told about was refused because that draft had moved. */
-    draftConflict?: boolean;
+    saveConflict?: boolean;
     releaseConflict?: boolean;
   }
 
@@ -35,7 +35,7 @@
     submitFailed = false,
     showReleaseButton = false,
     draftVersion,
-    draftConflict = false,
+    saveConflict = false,
     releaseConflict = false,
   }: Props = $props();
 
@@ -104,7 +104,7 @@
     </button>
   </div>
 
-  <DraftGuard {draftVersion} {draftConflict} />
+  <DraftGuard {draftVersion} draftConflict={saveConflict} />
 </form>
 
 {#if showReleaseButton}
