@@ -1413,6 +1413,9 @@ const EDITOR_PAGE_SOURCES = [
   "src/routes/landing/edit/[...sid]/+page.svelte",
   "src/routes/layout/edit/+page.svelte",
   "src/routes/terms-of-service/edit/+page.svelte",
+  "src/routes/lego-mocs/edit/[...id]/+page.svelte",
+  "src/routes/the-cloud-magician/edit/[...id]/+page.svelte",
+  "src/routes/the-cloud-magician/prelims/edit/[...id]/+page.svelte",
 ];
 
 const EDITOR_PANE_SOURCES = [
@@ -1423,6 +1426,9 @@ const EDITOR_PANE_SOURCES = [
   "src/routes/landing/edit/_components/EditPane.svelte",
   "src/routes/layout/edit/_components/EditPane.svelte",
   "src/routes/terms-of-service/edit/_components/EditPane.svelte",
+  "src/routes/lego-mocs/edit/_components/EditPane.svelte",
+  "src/routes/the-cloud-magician/edit/_components/EditPane.svelte",
+  "src/routes/the-cloud-magician/prelims/edit/_components/EditPane.svelte",
 ];
 
 /** Sources are read as they are on disk: a card about wiring is answered by the wiring, not by a summary of it. */

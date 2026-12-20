@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Result, Schema } from "effect";
 
+import bundledCloudMagicianPrelims from "#data/cloud-magician-prelims.json";
 import bundledLanding from "#data/landing.json";
 import bundledLayout from "#data/layout.json";
 import bundledLegoMocs from "#data/lego-mocs.json";
@@ -14,6 +15,7 @@ import bundledWebExperience from "#data/web-experience.json";
 import type { ContentKey } from "#lib/content.server";
 
 import { landingFileC } from "#lib/editing/resources/landing/landing";
+import { cloudMagicianPrelimsFileC } from "#lib/editing/resources/cloud-magician-prelims/cloud-magician-prelims";
 import { layoutFileC } from "#lib/editing/resources/layout/layout";
 import { legoMocsFileC } from "#lib/editing/resources/lego-mocs/lego-mocs";
 import { poemsFileC } from "#lib/editing/resources/poems/poems";
@@ -24,6 +26,7 @@ import { cloudMagicianFileC } from "#lib/editing/resources/cloud-magician/cloud-
 import { webExperienceFileC } from "#lib/editing/resources/web-experience/web-experience";
 
 const BUNDLED_PAYLOADS: Record<ContentKey, unknown> = {
+  "cloud-magician-prelims": bundledCloudMagicianPrelims,
   landing: bundledLanding,
   layout: bundledLayout,
   "lego-mocs": bundledLegoMocs,
@@ -53,6 +56,11 @@ const decodeFailure = <T>(
 
 const bundledFailures = (): string[] =>
   [
+    decodeFailure(
+      "cloud-magician-prelims",
+      cloudMagicianPrelimsFileC,
+      bundledCloudMagicianPrelims,
+    ),
     decodeFailure("landing", landingFileC, bundledLanding),
     decodeFailure("layout", layoutFileC, bundledLayout),
     decodeFailure("lego-mocs", legoMocsFileC, bundledLegoMocs),

@@ -8,6 +8,7 @@ import {
 
 const CONTENT_KEYS = [
   "about",
+  "cloud-magician-prelims",
   "contact",
   "landing",
   "layout",
