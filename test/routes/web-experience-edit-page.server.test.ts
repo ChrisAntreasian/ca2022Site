@@ -89,7 +89,12 @@ describe("web experience edit page server delete action", () => {
         deleteWebExperienceMedia: vi.fn(),
         ensureWebExperienceBaselineSnapshot: vi.fn(),
         persistWebExperienceUpload: vi.fn(),
-        readWebExperienceFile: vi.fn(async () => ({ name: "web-experience" })),
+        // Every draft record carries a stamp: the guard the delete action now runs compares the page's
+        // `draftVersion` against it (ticket 032).
+        readWebExperienceFile: vi.fn(async () => ({
+          name: "web-experience",
+          timestamp: 1,
+        })),
         saveWebExperienceEditorValue: vi.fn(),
         writeWebExperienceFile: vi.fn(),
       }),
@@ -116,6 +121,8 @@ describe("web experience edit page server delete action", () => {
     const formData = new FormData();
     formData.set("kind", "entry");
     formData.set("id", "7");
+    // The delete post carries the page's draft stamp, and the guard compares it (ticket 032).
+    formData.set("draftVersion", "1");
 
     await expect(
       actions.delete({
@@ -130,6 +137,7 @@ describe("web experience edit page server delete action", () => {
     expect(deleteWebExperienceEntry).toHaveBeenCalledTimes(1);
     expect(deleteWebExperienceEntry).toHaveBeenCalledWith(7, expect.any(Date), {
       name: "web-experience",
+      timestamp: 1,
     });
   });
 

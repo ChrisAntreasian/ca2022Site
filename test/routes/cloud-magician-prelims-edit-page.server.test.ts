@@ -359,6 +359,8 @@ describe("Cloud Magician prelims edit page server", () => {
     const formData = new FormData();
 
     formData.set("id", "1");
+    // The delete post carries the page's draft stamp, and the guard compares it (ticket 032).
+    formData.set("draftVersion", String(DRAFT_TIMESTAMP));
 
     await expect(
       actions.delete({
