@@ -80,13 +80,22 @@ export default [
       // Every site is a site-absolute path or a `goto()` on one; converting to `resolve()`-relative
       // navigation is a repo-wide routing change, not a lint fix.
       "svelte/no-navigation-without-resolve": "off",
-      // Most sites are editor entry lists; a keyed `{#each}` changes which component state survives a
-      // reorder, and those lists hold ids a snapshot restore can hand twice (a duplicate key is a render error).
-      "svelte/require-each-key": "off",
-      // The rule wants `$state` + `$effect` replaced by writable `$derived`, which is a rewrite of the
-      // `isDirty` / `requestNavigation` seam in `EditorShell.svelte`. Off by decision, not by omission.
-      "svelte/prefer-writable-derived": "off",
     },
+  },
+  {
+    files: [
+      "src/routes/landing/edit/*/+page.svelte",
+      "src/routes/layout/edit/+page.svelte",
+      "src/routes/poems/edit/*/+page.svelte",
+      "src/routes/terms-of-service/edit/+page.svelte",
+      "src/routes/web-experience/edit/*/+page.svelte",
+      "src/routes/lego-mocs/edit/*/+page.svelte",
+      "src/routes/the-cloud-magician/edit/*/+page.svelte",
+      "src/routes/the-cloud-magician/prelims/edit/*/+page.svelte",
+      "src/routes/the-souljuicer/edit/*/+page.svelte",
+      "src/lib/editing/core/EditorShell.svelte",
+    ],
+    rules: { "svelte/prefer-writable-derived": "off" },
   },
   // `svelte-check` reads the generated proxy copies in `.svelte-kit/types/`; run
   // `npx svelte-kit sync` after touching a load signature.

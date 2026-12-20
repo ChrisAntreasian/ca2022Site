@@ -14,7 +14,7 @@
 </script>
 
 <nav class="subnav-list">
-  {#each links as ni}
+  {#each links as ni (ni.id)}
     {#if ni.attributes.title === "Web Experience"}
       <div class="rich-link w">
         <h2>
@@ -41,7 +41,7 @@
         <div>
           <h4>My Favorites</h4>
           <ul>
-            {#each ni.attributes.poems && "data" in ni.attributes.poems ? ni.attributes.poems.data : [] as p}
+            {#each ni.attributes.poems && "data" in ni.attributes.poems ? ni.attributes.poems.data : [] as p (p.id)}
               <li>
                 <a
                   onclick={() => navClick(`poem ${p.attributes.title}`)}

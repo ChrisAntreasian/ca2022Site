@@ -80,7 +80,7 @@
       </a>
     </li>
 
-    {#each data.landing.sections as section}
+    {#each data.landing.sections as section (section.id)}
       <li
         class:active={section.id === currentSection.id}
         class="section-list-item"

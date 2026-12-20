@@ -28,7 +28,7 @@
     class="home"
     style={`--min-height: ${(windowHeight - getHeaderHeight() - getFooterHeight()) / rem}rem`}
   >
-    {#each data.intro as sec}
+    {#each data.intro as sec (sec.id)}
       <div class="intro-segment">
         <div class="home-wrap">
           {#if editHref}

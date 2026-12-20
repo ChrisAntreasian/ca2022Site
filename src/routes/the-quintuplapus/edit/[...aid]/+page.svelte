@@ -136,7 +136,7 @@
       </a>
     </li>
 
-    {#each data.entries as entry}
+    {#each data.entries as entry (entry.id)}
       <li class:active={entry.id === currentEntry.id} class="entry-list-item">
         <a
           class="sidebar-link"
