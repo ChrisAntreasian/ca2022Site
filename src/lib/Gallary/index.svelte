@@ -190,7 +190,7 @@
 <svelte:window bind:innerWidth={windowWidth} bind:innerHeight={windowHeight} />
 
 <svelte:head>
-  {#each preloadImages as image}
+  {#each preloadImages as image, imageIndex (imageIndex)}
     <link rel="preload" as="image" href={image} />
   {/each}
 </svelte:head>

@@ -132,7 +132,7 @@
       </a>
     </li>
 
-    {#each data.poems as poem}
+    {#each data.poems as poem (poem.id)}
       <li class:active={poem.id === currentPoem.id} class="poem-list-item">
         <a
           class="sidebar-link"

@@ -73,20 +73,36 @@ export default [
   },
 
   // ---- repo-scale rule debts --------------------------------------------------
-  // Three rules whose every remaining site needs a source rewrite that deserves its own ticket, switched
+  // Rules whose every remaining site needs a source rewrite that deserves its own ticket, switched
   // off deliberately.
   {
     rules: {
       // Every site is a site-absolute path or a `goto()` on one; converting to `resolve()`-relative
       // navigation is a repo-wide routing change, not a lint fix.
       "svelte/no-navigation-without-resolve": "off",
-      // Most sites are editor entry lists; a keyed `{#each}` changes which component state survives a
-      // reorder, and those lists hold ids a snapshot restore can hand twice (a duplicate key is a render error).
-      "svelte/require-each-key": "off",
-      // The rule wants `$state` + `$effect` replaced by writable `$derived`, which is a rewrite of the
-      // `isDirty` / `requestNavigation` seam in `EditorShell.svelte`. Off by decision, not by omission.
-      "svelte/prefer-writable-derived": "off",
     },
+  },
+  // `svelte/prefer-writable-derived` is off only for the ten sites ticket 037 could not convert
+  // without a behavior change (measured 2026-12-20): the `writable_derived` rune the rule asks for
+  // exists in no Svelte release from 5.25.0 through 5.63.0 (the installed 5.57.3, the lockfile's
+  // 5.60.2 and the newest 5.63.0 all lack it), and the rule's own fix — `$derived` plus effect
+  // removal — cannot take a `bind:` ("Cannot bind to constant"), which all nine editor pages use on
+  // their draft mirror, and would break `EditorShell.svelte`'s saved-notice dismissal across a
+  // dismiss → navigate → save-again cycle. The rule stays on everywhere else.
+  {
+    files: [
+      "src/routes/landing/edit/*/+page.svelte",
+      "src/routes/layout/edit/+page.svelte",
+      "src/routes/poems/edit/*/+page.svelte",
+      "src/routes/terms-of-service/edit/+page.svelte",
+      "src/routes/web-experience/edit/*/+page.svelte",
+      "src/routes/lego-mocs/edit/*/+page.svelte",
+      "src/routes/the-cloud-magician/edit/*/+page.svelte",
+      "src/routes/the-cloud-magician/prelims/edit/*/+page.svelte",
+      "src/routes/the-souljuicer/edit/*/+page.svelte",
+      "src/lib/editing/core/EditorShell.svelte",
+    ],
+    rules: { "svelte/prefer-writable-derived": "off" },
   },
   // `svelte-check` reads the generated proxy copies in `.svelte-kit/types/`; run
   // `npx svelte-kit sync` after touching a load signature.

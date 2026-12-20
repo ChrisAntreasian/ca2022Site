@@ -206,7 +206,7 @@
           --nav-offset: ${toRem(activeItemIndex * thubmnailWidth) * -1}rem;
         `}
       >
-        {#each artPieces as p}
+        {#each artPieces as p (p.id)}
           <li class:active={p.id === artPiece.id}>
             <a
               onclick={() => handleNavArtPieceClick(p.id)}

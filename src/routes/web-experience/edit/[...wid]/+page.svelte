@@ -151,7 +151,7 @@
       </a>
     </li>
 
-    {#each data.entries as entry}
+    {#each data.entries as entry (entry.id)}
       <li
         class:active={currentTarget.kind === "entry" &&
           currentTarget.id === entry.id}
