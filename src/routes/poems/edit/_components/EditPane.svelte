@@ -22,6 +22,7 @@
     draftVersion: number;
     /** Whether the save this page was last told about was refused because that draft had moved. */
     draftConflict?: boolean;
+    releaseConflict?: boolean;
   }
 
   let {
@@ -35,6 +36,7 @@
     showReleaseButton = false,
     draftVersion,
     draftConflict = false,
+    releaseConflict = false,
   }: Props = $props();
 
   const titleError = $derived(
@@ -117,6 +119,7 @@
       visitors were seeing is kept in history so this release can be undone.
     </p>
     <Button type="submit" variant="action">Release poems to live</Button>
+    <DraftGuard {draftVersion} draftConflict={releaseConflict} />
   </form>
 {/if}
 
