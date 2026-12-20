@@ -1,6 +1,7 @@
 import { fail, redirect } from "@sveltejs/kit";
 
 import { isEditorEnabled } from "#lib/editing/core/auth.server";
+import { isSafeRedirectTarget } from "#lib/editing/core/redirectTarget";
 import {
   createEditorSession,
   editorSessionCookieName,
@@ -47,21 +48,4 @@ export const actions: Actions = {
 
     throw redirect(303, target);
   },
-};
-
-const isSafeRedirectTarget = (value: unknown): value is string => {
-  if (typeof value !== "string" || !value.startsWith("/")) {
-    return false;
-  }
-  if (value.startsWith("//") || value.startsWith("/\\")) {
-    return false;
-  }
-  if (value.includes("//")) {
-    return false;
-  }
-  // Control characters and whitespace would break the Location header or split a response.
-  if (/[^!-~]/.test(value)) {
-    return false;
-  }
-  return true;
 };

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { isSafeRedirectTarget } from "#lib/editing/core/redirectTarget";
 import { savedDestination } from "#lib/editing/core/savedRedirect";
 
 const FALLBACK = "/the-souljuicer/edit/7";
@@ -79,5 +80,63 @@ describe("savedDestination", () => {
     expect(savedDestination("//evil.example", "/safe/edit/1")).toBe(
       "/safe/edit/1?saved=1",
     );
+  });
+});
+
+const ACCEPTED = [
+  "/",
+  "/poems",
+  "/the-souljuicer/edit/3",
+  "/poems/edit/4/new-poem?tab=images",
+  "/poems/edit/4/new-poem?next=%2Fpoems",
+];
+
+const REFUSED = [
+  "",
+  "poems/edit/3",
+  "https://evil.example/the-souljuicer",
+  "//evil.example/the-souljuicer",
+  "/\\evil.example/the-souljuicer",
+  "/the-souljuicer/\\edit/3",
+  "/the-souljuicer//edit/3",
+  "/the-souljuicer/edit/3?next=//x",
+  "/the souljuicer/edit/3",
+  "/the-souljuicer/edit/3\t",
+  "/the-souljuicer/edit/3\u0000",
+  "/the\nsouljuicer/edit/3",
+  "/caf\u00e9",
+];
+
+describe("isSafeRedirectTarget, the one predicate both redirect guards call", () => {
+  it("accepts printable slash-rooted paths without double slashes or backslashes", () => {
+    ACCEPTED.forEach((target) => {
+      expect(isSafeRedirectTarget(target), target).toBe(true);
+    });
+  });
+
+  it("refuses every protocol-relative, backslash, control, whitespace or non-ASCII shape", () => {
+    REFUSED.forEach((target) => {
+      expect(isSafeRedirectTarget(target), JSON.stringify(target)).toBe(false);
+    });
+  });
+
+  it("refuses values that are not strings at all", () => {
+    expect(isSafeRedirectTarget(null)).toBe(false);
+    expect(isSafeRedirectTarget(undefined)).toBe(false);
+    expect(isSafeRedirectTarget(42)).toBe(false);
+  });
+
+  it("keeps savedDestination's accept/refuse in step with the shared predicate", () => {
+    ACCEPTED.forEach((target) => {
+      const destination = savedDestination(target, FALLBACK);
+
+      expect(destination.startsWith(target), target).toBe(true);
+    });
+
+    REFUSED.forEach((target) => {
+      expect(savedDestination(target, FALLBACK), target).toBe(
+        `${FALLBACK}?saved=1`,
+      );
+    });
   });
 });

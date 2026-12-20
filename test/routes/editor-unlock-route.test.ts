@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeCookies } from "./fakeCookies";
 
+import { isSafeRedirectTarget } from "../../src/lib/editing/core/redirectTarget";
+
 const KEY = "the-owner-key";
 
 const env: Record<string, string | undefined> = {};
@@ -204,5 +206,31 @@ describe("editor unlock route", () => {
     const { outcome } = await runUnlockWithRedirect("/");
 
     expect(outcome.location).toBe("/");
+  });
+
+  it("accepts and refuses exactly the strings the shared predicate accepts and refuses", async () => {
+    const corpus = [
+      "/",
+      "/poems",
+      "/poems/edit/4/new-poem",
+      "/poems/edit/4/new-poem?tab=images",
+      "",
+      "poems/edit/3",
+      "https://evil.example/steal",
+      "//evil.example/steal",
+      "/\\evil.example/steal",
+      "/poems\\edit",
+      "/poems//edit",
+      "/poems edit",
+      "/poems\u0000",
+      "/caf\u00e9",
+    ];
+
+    for (const target of corpus) {
+      const { outcome } = await runUnlockWithRedirect(target);
+      const safe = isSafeRedirectTarget(target);
+
+      expect(outcome.location, target).toBe(safe ? target : "/poems");
+    }
   });
 });

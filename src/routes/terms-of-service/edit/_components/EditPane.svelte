@@ -38,8 +38,6 @@
 </script>
 
 <form bind:this={formElement} class="terms-form" method="POST" action="?/save">
-  <input name="redirectTo" type="hidden" value="" />
-
   <TextInput
     id="title"
     name="title"

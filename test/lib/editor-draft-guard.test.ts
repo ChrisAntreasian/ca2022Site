@@ -304,16 +304,17 @@ describe("the hidden version and the opt-in a draft-writing form carries", () =>
     expect(container.textContent).not.toContain("newer draft");
   });
 
-  it("shows the notice and the opt-in only after a save was refused for a draft that had moved", () => {
+  it("shows the opt-in after a refusal for a draft that had moved, and renders no notice of its own", () => {
     const { container } = render(DraftGuard, {
       draftVersion: 1000,
       draftConflict: true,
     });
 
     expect(container.textContent).toContain("newer draft");
+    expect(container.querySelectorAll("p")).toHaveLength(0);
+    expect(container.querySelector('[role="status"]')).toBeNull();
     expect(optIn(container)?.getAttribute("type")).toBe("checkbox");
     expect(optIn(container)?.value).toBe("true");
-    // Unticked on every render: naming the overwrite is something the editor does, never what a save does.
     expect(optIn(container)?.checked).toBe(false);
   });
 
