@@ -47,6 +47,7 @@ import {
   RESTORE_READ_NOTE,
   tierLabel,
 } from "#lib/editing/core/restoreFormat";
+import { savedDestination } from "#lib/editing/core/savedRedirect";
 import type { SnapshotScope } from "#lib/dataStore.server";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -287,19 +288,6 @@ export const load: PageServerLoad = async ({ cookies, params, url }) => {
     entries: value.entries,
     selectedEntry,
   };
-};
-
-// A form-controlled redirect target may only send the editor somewhere on this site: a
-// protocol-relative or absolute value would turn a save into an open redirect.
-const savedDestination = (redirectTo: string, fallback: string) => {
-  const target =
-    redirectTo.startsWith("/") &&
-    !redirectTo.startsWith("//") &&
-    !redirectTo.startsWith("/\\")
-      ? redirectTo
-      : fallback;
-
-  return `${target}${target.includes("?") ? "&" : "?"}saved=1`;
 };
 
 export const actions: Actions = {

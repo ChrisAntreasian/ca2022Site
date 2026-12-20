@@ -311,7 +311,7 @@ export const addCloudMagicianEntry = (
         ...file.data.meta,
         pagination: {
           ...file.data.meta.pagination,
-          pageCount: entries.length + 1 > 0 ? 1 : 0,
+          pageCount: 1,
           total: entries.length + 1,
         },
       },
