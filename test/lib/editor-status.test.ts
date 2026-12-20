@@ -6,10 +6,6 @@ import {
 } from "#lib/editing/core/editorStatus";
 import { formatVersionLabel } from "#lib/editing/core/restoreFormat";
 
-// The strings below are the ones the ten editor pages rendered before the shared builder
-// replaced their local copies - the editor route tests pin the same sentences through the real
-// route loads, so if this file and those disagree, the pin is right and this is wrong.
-
 const REFUSAL = "Nothing was restored: that version could not be read.";
 
 const entryDescriptor: EditorStatusDescriptor = {
