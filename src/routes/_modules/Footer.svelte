@@ -25,8 +25,8 @@
               <NavLink
                 {link}
                 variant="footer"
-                onclick={() => navClick(link.analytics)}
-                onkeypress={() => navClick(link.analytics)}
+                onclick={() => navClick(link.label)}
+                onkeypress={() => navClick(link.label)}
               />
             {/each}
           </ul>
