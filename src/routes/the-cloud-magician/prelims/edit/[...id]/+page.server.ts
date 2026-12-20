@@ -274,8 +274,6 @@ export const load: PageServerLoad = async ({ cookies, params, url }) => {
   });
 
   return {
-    // The copy this whole page was built from, named once here and carried by every form the page offers - the
-    // save form, the delete control inside it, and both restore forms in the picker.
     draftVersion: file.timestamp,
     editorEnabled: isEditorUnlockedForRequest(cookies),
     savedTitle: status?.title ?? null,
@@ -324,8 +322,6 @@ export const actions: Actions = {
     const formValue = parseCloudMagicianPrelimsForm(formData);
     const redirectTo = getFormDataString(formData, "redirectTo").trim();
     const candidate = mergeCloudMagicianPrelimsEntry(current, formValue);
-    // The editor's own text, named once so every failure this action can return hands it back - the draft
-    // conflict below included.
     const submittedValues = selectCloudMagicianPrelimsEntry(
       candidate.entries,
       formValue.id,

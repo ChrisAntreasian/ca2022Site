@@ -13,8 +13,6 @@ import type { EditorDefinition } from "../../core/definitions";
 
 export type { UploadedImageAsset };
 
-// The prelims are the least-metadata key in the repo: one image, an optional description and a
-// position - the souljuicer entry schema minus title, created date and medium.
 export const cloudMagicianPrelimEntryC = Schema.Struct({
   id: Schema.Number,
   attributes: Schema.Struct({
@@ -127,9 +125,7 @@ export const upsertCloudMagicianPrelimsEditorValue = (
     file.data.data.map((entry) => [entry.id, entry]),
   );
 
-  // A save never carries the image itself - only its url, which the editor read out of the file - so the
-  // upsert spreads the existing attributes and lets the image envelope stand, exactly as a souljuicer
-  // save does. The image changes through `applyCloudMagicianPrelimImagePatch`, after the save.
+  // A save never carries the image; it is applied after the save, via applyCloudMagicianPrelimImagePatch.
   const nextData = [...value.entries]
     .sort((left, right) => left.sortOrder - right.sortOrder)
     .map((entry) => {
@@ -280,8 +276,7 @@ export const cloudMagicianPrelimImageAlt = (input: {
     defaultCloudMagicianPrelimAlt,
   );
 
-// Restoring one saved prelim into the current draft: the upsert decides ids, ordering, stamps and
-// pagination, but a restore is a merge of two files - the gaps below say what it misses.
+// A restore merges two files; ids, ordering, stamps and pagination stay the upsert's decision.
 
 type CloudMagicianPrelimEntryItem =
   CloudMagicianPrelimsFile["data"]["data"][number];
