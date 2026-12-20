@@ -1,6 +1,6 @@
 {
   "name": "chris-a-sveltekit",
-  "version": "2.5.7",
+  "version": "2.5.8",
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
