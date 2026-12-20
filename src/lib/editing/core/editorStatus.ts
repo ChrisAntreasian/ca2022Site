@@ -44,12 +44,14 @@ export const buildEditorStatus = (
   }
 
   if (descriptor.released) {
-    const released = url.searchParams.get("released");
+    const rawReleased = url.searchParams.get("released");
+    const released =
+      rawReleased === null ? null : parsePositiveInteger(rawReleased);
 
-    if (released) {
+    if (released !== null) {
       return {
         title: descriptor.released.title,
-        message: descriptor.released.message(released),
+        message: descriptor.released.message(String(released)),
       };
     }
   }

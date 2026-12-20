@@ -33,14 +33,14 @@ export const parseDraftVersion = (raw: string | null): number | null => {
 
 export const readDraftGuard = (
   formData: FormData,
-): { submitted: number | null; overwrite: boolean } => ({
-  submitted: parseDraftVersion(
-    getFormDataString(formData, "draftVersion").trim() === ""
-      ? null
-      : getFormDataString(formData, "draftVersion").trim(),
-  ),
-  overwrite: getFormDataString(formData, OVERWRITE_FIELD) === "true",
-});
+): { submitted: number | null; overwrite: boolean } => {
+  const rawVersion = getFormDataString(formData, "draftVersion").trim();
+
+  return {
+    submitted: rawVersion === "" ? null : parseDraftVersion(rawVersion),
+    overwrite: getFormDataString(formData, OVERWRITE_FIELD) === "true",
+  };
+};
 
 export const draftChangedSince = (
   submittedVersion: number | null,
@@ -50,7 +50,7 @@ export const draftChangedSince = (
   currentVersion === null ||
   submittedVersion !== currentVersion;
 
-export type DraftGuardRefusal = { status: number; message: string };
+export type DraftGuardRefusal = { status: 409; message: string };
 
 export const refuseIfDraftChanged = ({
   submitted,

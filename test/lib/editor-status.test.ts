@@ -78,6 +78,22 @@ describe("buildEditorStatus - the action branches", () => {
     ).toBe(null);
   });
 
+  it("ignores a released=<version> that is not a whole number, like its sibling params", () => {
+    const descriptor: EditorStatusDescriptor = {
+      ...entryDescriptor,
+      released: {
+        title: "Poems released",
+        message: (version) =>
+          `The working draft was published to live (version ${version}).`,
+      },
+    };
+
+    expect(buildEditorStatus(urlFor("released=not-a-number"), descriptor)).toBe(
+      null,
+    );
+    expect(buildEditorStatus(urlFor("released="), descriptor)).toBe(null);
+  });
+
   it("answers restore-failed with the page's own refusal wording", () => {
     expect(
       buildEditorStatus(urlFor("restore-failed=1"), entryDescriptor),

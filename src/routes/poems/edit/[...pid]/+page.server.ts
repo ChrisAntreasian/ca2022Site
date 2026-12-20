@@ -388,19 +388,14 @@ export const actions: Actions = {
       throw redirect(303, `${url.pathname}?restore-failed=1`);
     }
 
-    const refusal = refuseIfDraftChanged({
-      ...readDraftGuard(formData),
+    const conflict = refuseDraftGuard({
+      formData,
       current,
       message: draftConflictMessage("restore"),
+      action: "restore",
     });
 
-    if (refusal) {
-      return fail(refusal.status, {
-        action: "restore",
-        message: refusal.message,
-        conflict: true,
-      });
-    }
+    if (conflict) return conflict;
 
     const restored = await attemptPoemRestore({
       scope,

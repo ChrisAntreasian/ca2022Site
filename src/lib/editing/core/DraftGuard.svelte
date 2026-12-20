@@ -9,13 +9,6 @@
 
 {#if draftConflict}
   <div class="draft-conflict">
-    <p class="draft-conflict-notice" role="status">
-      The draft this form was built from was saved over by somebody else while
-      this page was open. Nothing from this form was written, and the text you
-      typed is still here. Reload this page, copy your work into the newer
-      draft, and submit it there - or tick the box below and submit again, which
-      writes this form over that draft on purpose.
-    </p>
     <label class="draft-conflict-optin">
       <input
         class="draft-conflict-optin__field"
@@ -38,13 +31,6 @@
     padding: 1rem;
     border: 0.15rem solid var(--o-dk);
     border-radius: 0.5rem;
-  }
-
-  .draft-conflict-notice {
-    margin: 0;
-    font-family: "arial-serif";
-    font-size: 0.95rem;
-    line-height: 1.5;
   }
 
   .draft-conflict-optin {
