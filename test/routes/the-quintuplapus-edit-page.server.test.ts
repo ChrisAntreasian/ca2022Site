@@ -88,7 +88,7 @@ describe("Quintuplapus edit page server delete", () => {
       await import("../../src/routes/the-quintuplapus/edit/[...aid]/+page.server");
     const formData = new FormData();
     formData.set("id", "5");
-    // The delete post carries the page's draft stamp, and the guard compares it (ticket 032).
+    // The delete post carries the page's draft stamp, and the guard compares it.
     formData.set("draftVersion", "1");
 
     await expect(

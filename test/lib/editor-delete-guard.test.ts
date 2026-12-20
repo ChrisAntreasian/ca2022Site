@@ -6,18 +6,6 @@ import { fakeCookies } from "../routes/fakeCookies";
 
 import type { Mock } from "vitest";
 
-/**
- * Ticket 032: `?/delete` never compared the page's `draftVersion` against the draft the store holds. The
- * delete button is a `formaction` on the save form, so it posts the stamp - the action just never read it.
- * These tests pin the fix: every `?/delete` action runs the same guard the save and restore actions on the
- * page already run, refuses a stale delete with the save action's 409 shape, and honours `overwrite=true`.
- *
- * The whole-record keys (landing, layout, terms-of-service) have no `?/delete` action at all on this branch -
- * measured by reading their actions objects and their EditPanes - so the delete guard only exists where a
- * delete exists. The last describe block pins that measured fact from the sources, so the day a whole-record
- * delete is added, this file turns red and forces the guard onto it.
- */
-
 /** The draft the store holds in these tests, and the draft a stale page was built from. */
 const STORE_TIMESTAMP = 1_794_524_536_985;
 const STALE_DRAFT_VERSION = "1794524536000";

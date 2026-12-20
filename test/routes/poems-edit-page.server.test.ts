@@ -295,7 +295,7 @@ describe("poems edit page server", () => {
     const formData = new FormData();
     formData.set("id", "2");
     // The delete button is a formaction on the save form, so a real delete post carries the page's draft
-    // stamp and the guard compares it (ticket 032): the stamp the mocked draft holds is 1.
+    // stamp and the guard compares it: the stamp the mocked draft holds is 1.
     formData.set("draftVersion", "1");
 
     await expect(

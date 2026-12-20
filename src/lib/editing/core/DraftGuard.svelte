@@ -1,13 +1,13 @@
 <script lang="ts">
   /**
    * The two pieces of markup every draft-writing form needs: a hidden `draftVersion` field the guard
-   * compares, and an `overwrite=true` checkbox that only renders after a save was refused for a moved draft.
+   * compares, and an `overwrite=true` checkbox that only renders after the action was refused for a moved draft.
    */
   interface Props {
     /** The draft version this page was built from: the same number the restore picker is given. */
     draftVersion: number;
     /**
-     * Whether the save this form was last told about was refused because the draft had moved. The opt-in only
+     * Whether the last action this form posted was refused because the draft had moved. The opt-in only
      * ever appears after such a refusal.
      */
     draftConflict?: boolean;
@@ -22,8 +22,8 @@
       The draft this form was built from was saved over by somebody else while
       this page was open. Nothing from this form was written, and the text you
       typed is still here. Reload this page, copy your work into the newer
-      draft, and save it there - or tick the box below and save, which writes
-      this form over that draft on purpose.
+      draft, and submit it there - or tick the box below and submit again, which
+      writes this form over that draft on purpose.
     </p>
     <label class="draft-conflict-optin">
       <input
@@ -32,7 +32,7 @@
         name="overwrite"
         value="true"
       />
-      <span>Save over the newer draft, on purpose</span>
+      <span>Overwrite the newer draft, on purpose</span>
     </label>
   </div>
 {/if}

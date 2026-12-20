@@ -199,7 +199,7 @@ describe("SoulJuicer edit page server", () => {
       await import("../../src/routes/the-souljuicer/edit/[...aid]/+page.server");
     const formData = new FormData();
     formData.set("id", "4");
-    // The delete post carries the page's draft stamp, and the guard compares it (ticket 032).
+    // The delete post carries the page's draft stamp, and the guard compares it.
     formData.set("draftVersion", "1");
 
     await expect(
