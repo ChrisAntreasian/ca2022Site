@@ -51,6 +51,7 @@ import {
   RESTORE_READ_NOTE,
   tierLabel,
 } from "#lib/editing/core/restoreFormat";
+import { savedDestination } from "#lib/editing/core/savedRedirect";
 import type { SnapshotScope } from "#lib/dataStore.server";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -346,9 +347,10 @@ export const actions: Actions = {
       );
     }
 
-    const destination = redirectTo || legoMocsEditorPath(formValue.id);
-
-    throw redirect(303, `${destination}?saved=1`);
+    throw redirect(
+      303,
+      savedDestination(redirectTo, legoMocsEditorPath(formValue.id)),
+    );
   },
   delete: async ({ cookies, request }) => {
     requireEditorAccess(cookies);

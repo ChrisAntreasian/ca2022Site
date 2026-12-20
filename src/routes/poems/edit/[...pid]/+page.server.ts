@@ -50,6 +50,7 @@ import {
   RESTORE_READ_NOTE,
   tierLabel,
 } from "#lib/editing/core/restoreFormat";
+import { savedDestination } from "#lib/editing/core/savedRedirect";
 import type { SnapshotScope } from "#lib/dataStore.server";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -310,11 +311,13 @@ export const actions: Actions = {
     const savedId =
       poem.id > 0 ? poem.id : Math.max(...savedItems.map((item) => item.id));
     const savedItem = savedItems.find((item) => item.id === savedId);
-    const destination =
-      redirectTo ||
-      poemEditorPath(savedId, savedItem?.attributes.title ?? poem.title);
-
-    throw redirect(303, `${destination}?saved=1`);
+    throw redirect(
+      303,
+      savedDestination(
+        redirectTo,
+        poemEditorPath(savedId, savedItem?.attributes.title ?? poem.title),
+      ),
+    );
   },
   delete: async ({ cookies, request }) => {
     requireEditorAccess(cookies);

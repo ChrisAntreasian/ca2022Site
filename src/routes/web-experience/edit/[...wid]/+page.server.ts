@@ -53,6 +53,7 @@ import {
   RESTORE_READ_NOTE,
   tierLabel,
 } from "#lib/editing/core/restoreFormat";
+import { savedDestination } from "#lib/editing/core/savedRedirect";
 import type { SnapshotScope } from "#lib/dataStore.server";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -428,9 +429,9 @@ export const actions: Actions = {
       }
     }
 
-    const targetPath = redirectTo
-      ? redirectTo
-      : parsedForm.kind === "intro"
+    const targetPath = savedDestination(
+      redirectTo,
+      parsedForm.kind === "intro"
         ? webExperienceEditorPath({ kind: "intro" })
         : (() => {
             const selected = selectedEntry;
@@ -443,9 +444,10 @@ export const actions: Actions = {
               { kind: "entry", id: selected.id },
               selected.title,
             );
-          })();
+          })(),
+    );
 
-    throw redirect(303, `${targetPath}?saved=1`);
+    throw redirect(303, targetPath);
   },
   delete: async ({ cookies, request }) => {
     requireEditorAccess(cookies);

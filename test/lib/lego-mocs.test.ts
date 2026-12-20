@@ -224,6 +224,7 @@ describe("addLegoMocEntry", () => {
     expect(newest?.id).toBe(3);
     expect(newest?.attributes.order).toBe(3);
     expect(newest?.attributes.images).toEqual([]);
+    expect(updated.data.meta.pagination.pageCount).toBe(1);
     expect(updated.data.meta.pagination.total).toBe(3);
   });
 
