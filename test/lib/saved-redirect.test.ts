@@ -35,6 +35,42 @@ describe("savedDestination", () => {
     ).toBe(`${FALLBACK}?saved=1`);
   });
 
+  it("refuses an embedded double slash anywhere and falls back", () => {
+    expect(savedDestination("/the-souljuicer//edit/3", FALLBACK)).toBe(
+      `${FALLBACK}?saved=1`,
+    );
+    expect(savedDestination("/the-souljuicer/edit/3?next=//x", FALLBACK)).toBe(
+      `${FALLBACK}?saved=1`,
+    );
+  });
+
+  it("refuses an embedded backslash anywhere and falls back", () => {
+    expect(savedDestination("/the-souljuicer/\\edit/3", FALLBACK)).toBe(
+      `${FALLBACK}?saved=1`,
+    );
+  });
+
+  it("refuses a control character anywhere and falls back", () => {
+    expect(savedDestination("/the-souljuicer/edit/3\u0000", FALLBACK)).toBe(
+      `${FALLBACK}?saved=1`,
+    );
+    expect(savedDestination("/the\nsouljuicer/edit/3", FALLBACK)).toBe(
+      `${FALLBACK}?saved=1`,
+    );
+    expect(
+      savedDestination("/the-souljuicer/edit/3\u001b]0;x\u0007", FALLBACK),
+    ).toBe(`${FALLBACK}?saved=1`);
+  });
+
+  it("refuses whitespace anywhere and falls back", () => {
+    expect(savedDestination("/the souljuicer/edit/3", FALLBACK)).toBe(
+      `${FALLBACK}?saved=1`,
+    );
+    expect(savedDestination("/the-souljuicer/edit/3\t", FALLBACK)).toBe(
+      `${FALLBACK}?saved=1`,
+    );
+  });
+
   it("falls back on an empty or bare target", () => {
     expect(savedDestination("", FALLBACK)).toBe(`${FALLBACK}?saved=1`);
   });

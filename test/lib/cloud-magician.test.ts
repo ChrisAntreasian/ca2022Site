@@ -344,6 +344,7 @@ describe("addCloudMagicianEntry", () => {
     expect(newest?.attributes.kind).toBe("single");
     expect(newest?.attributes.side).toBe("right");
     expect(newest?.attributes.images).toEqual([]);
+    expect(updated.data.meta.pagination.pageCount).toBe(1);
     expect(updated.data.meta.pagination.total).toBe(4);
   });
 
