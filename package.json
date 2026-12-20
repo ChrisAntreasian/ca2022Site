@@ -12,6 +12,7 @@
     "pull:s3": "node --env-file=.env.local scripts/s3/pull-content.mjs",
     "promote:s3": "node --env-file=.env.local scripts/s3/promote-content.mjs",
     "inventory:s3": "node scripts/s3/s3-inventory.mjs",
+    "audit:content": "node scripts/content/audit-local.mjs",
     "test": "vitest run",
     "test:unit": "vitest run",
     "test:unit:watch": "vitest",
