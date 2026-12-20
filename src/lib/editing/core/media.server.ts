@@ -24,8 +24,6 @@ export type PersistUploadedMediaOptions = {
   now?: Date;
 };
 
-/** Upload extension allowlist: lowercased extension to the MIME it implies. Anything else is
- * refused before an S3 key is built; every editor upload input defaults to `accept="image/*"`. */
 const ALLOWED_MEDIA_TYPES: Readonly<Record<string, string>> = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
@@ -57,8 +55,6 @@ export const persistUploadedMedia = async ({
   }
 
   const fileType = (file.type || "").toLowerCase();
-  // A browser-reported type disagreeing with the validated extension is refused, not guessed:
-  // only a file dialog filter bypassed with a non-image file reaches this branch.
   if (fileType && fileType !== allowedMime) {
     throw e400(errorMessage);
   }
