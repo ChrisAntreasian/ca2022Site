@@ -104,7 +104,7 @@
           <NavLink
             {link}
             variant="header"
-            onclick={() => clickNav(link.analytics)}
+            onclick={() => clickNav(link.label)}
           />
         {/each}
         {#if editorEnabled}
