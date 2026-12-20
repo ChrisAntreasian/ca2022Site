@@ -1,7 +1,7 @@
 import { randomUUID } from "crypto";
 import * as path from "path";
 
-import { e500 } from "#lib/error";
+import { e400, e500 } from "#lib/error";
 
 export type UploadedImageAsset = {
   name: string;
@@ -24,6 +24,15 @@ export type PersistUploadedMediaOptions = {
   now?: Date;
 };
 
+const ALLOWED_MEDIA_TYPES: Readonly<Record<string, string>> = {
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".gif": "image/gif",
+  ".webp": "image/webp",
+  ".avif": "image/avif",
+};
+
 const sanitizeFileStem = (name: string) =>
   name
     .toLowerCase()
@@ -38,7 +47,18 @@ export const persistUploadedMedia = async ({
   errorMessage,
   now = new Date(),
 }: PersistUploadedMediaOptions): Promise<UploadedImageAsset> => {
-  const ext = path.extname(file.name || "") || ".bin";
+  const ext = path.extname(file.name || "").toLowerCase();
+  const allowedMime = ALLOWED_MEDIA_TYPES[ext];
+
+  if (!allowedMime) {
+    throw e400(errorMessage);
+  }
+
+  const fileType = (file.type || "").toLowerCase();
+  if (fileType && fileType !== allowedMime) {
+    throw e400(errorMessage);
+  }
+
   const fileName = `${now.getTime()}-${randomUUID()}-${sanitizeFileStem(file.name)}${ext}`;
   const key = `${prefix}/${fileName}`;
   const bytes = Buffer.from(await file.arrayBuffer());
@@ -50,8 +70,8 @@ export const persistUploadedMedia = async ({
   }
 
   return {
-    name: file.name || fileName,
-    mime: file.type || "application/octet-stream",
+    name: file.name,
+    mime: allowedMime,
     size: file.size,
     url: uploaded.Location,
   };
