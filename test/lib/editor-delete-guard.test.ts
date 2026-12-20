@@ -151,8 +151,6 @@ describe("the poems editor's ?/delete runs the draft guard before it writes", ()
       "no longer the draft the store holds",
     );
     expect(failure.data.message).toContain("Nothing was deleted");
-    // A refusal is the whole of what it costs: the draft was read for the comparison, and nothing else was
-    // asked - no baseline was filed, nothing was written, the delete seam was never called.
     expect(spies.deleteValue).not.toHaveBeenCalled();
     expect(spies.ensureBaseline).not.toHaveBeenCalled();
     expect(spies.saveValue).not.toHaveBeenCalled();
