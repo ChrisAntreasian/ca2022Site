@@ -68,6 +68,7 @@
     !!form && "conflict" in form && form.conflict === true,
   );
 
+  const saveConflict = $derived(draftConflict && form?.action !== "release");
   const releaseConflict = $derived(draftConflict && form?.action === "release");
 </script>
 
@@ -99,7 +100,7 @@
       onRequestDelete={openDeleteConfirm}
       submitFailed={form?.action === "save" && !!form?.message}
       draftVersion={data.draftVersion}
-      {draftConflict}
+      {saveConflict}
       {releaseConflict}
       showReleaseButton={data.releaseAvailable}
     />

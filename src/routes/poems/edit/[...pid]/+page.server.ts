@@ -420,7 +420,7 @@ export const actions: Actions = {
       `${destination}?restored=${timestamp}&entry=${entryId}&scope=${scope}`,
     );
   },
-  release: async ({ cookies, request }) => {
+  release: async ({ cookies, request, url }) => {
     requireEditorAccess(cookies);
 
     if (!isReleasable("poems")) {
@@ -444,6 +444,6 @@ export const actions: Actions = {
 
     const timestamp = await releasePoemsFile();
 
-    throw redirect(303, `/poems?released=${timestamp}`);
+    throw redirect(303, `${url.pathname}?released=${timestamp}`);
   },
 };
