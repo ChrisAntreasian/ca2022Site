@@ -1,7 +1,7 @@
 import { randomUUID } from "crypto";
 import * as path from "path";
 
-import { e500 } from "#lib/error";
+import { e400, e500 } from "#lib/error";
 
 export type UploadedImageAsset = {
   name: string;
@@ -24,14 +24,8 @@ export type PersistUploadedMediaOptions = {
   now?: Date;
 };
 
-/**
- * The upload extension allowlist, keyed by the lowercased extension and
- * valued with the MIME type the validated extension implies. Every editor
- * upload input is `ImageUploadSection.svelte` with its `accept="image/*"`
- * default, so these six cover what the editors actually upload. Anything
- * else — multi-dot suffixes, odd case that normalizes away, no extension,
- * a suffix outside this map — is refused before it reaches an S3 key.
- */
+/** Upload extension allowlist: lowercased extension to the MIME it implies. Anything else is
+ * refused before an S3 key is built; every editor upload input defaults to `accept="image/*"`. */
 const ALLOWED_MEDIA_TYPES: Readonly<Record<string, string>> = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
@@ -59,16 +53,14 @@ export const persistUploadedMedia = async ({
   const allowedMime = ALLOWED_MEDIA_TYPES[ext];
 
   if (!allowedMime) {
-    throw e500(errorMessage);
+    throw e400(errorMessage);
   }
 
   const fileType = (file.type || "").toLowerCase();
-  // A browser-reported type that disagrees with the validated extension is
-  // refused, not guessed at: every existing upload input carries
-  // `accept="image/*"`, so no real caller hits this — it only fires when the
-  // file dialog's filter is bypassed with a non-image file.
+  // A browser-reported type disagreeing with the validated extension is refused, not guessed:
+  // only a file dialog filter bypassed with a non-image file reaches this branch.
   if (fileType && fileType !== allowedMime) {
-    throw e500(errorMessage);
+    throw e400(errorMessage);
   }
 
   const fileName = `${now.getTime()}-${randomUUID()}-${sanitizeFileStem(file.name)}${ext}`;
@@ -82,7 +74,7 @@ export const persistUploadedMedia = async ({
   }
 
   return {
-    name: file.name || fileName,
+    name: file.name,
     mime: allowedMime,
     size: file.size,
     url: uploaded.Location,

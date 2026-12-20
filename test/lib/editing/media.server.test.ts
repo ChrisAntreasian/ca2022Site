@@ -59,7 +59,7 @@ describe("persistUploadedMedia extension allowlist", () => {
     }).catch((error: unknown) => error);
 
     expect(isHttpError(failure)).toBe(true);
-    expect((failure as { status: number }).status).toBe(500);
+    expect((failure as { status: number }).status).toBe(400);
     expect(uploadFile).not.toHaveBeenCalled();
   };
 
