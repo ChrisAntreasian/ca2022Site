@@ -43,6 +43,9 @@
     transform: scale(1.15);
     color: var(--b-md);
   }
+  .nav-header-link.active a {
+    color: var(--b-md);
+  }
   .nav-footer-link {
     display: flex;
     align-items: center;

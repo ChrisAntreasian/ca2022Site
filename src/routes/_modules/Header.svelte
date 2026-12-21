@@ -9,7 +9,8 @@
   import { noScroll } from "#lib/body";
 
   import NavLink from "./NavLink.svelte";
-  import { headerNavLinks } from "./navLinks";
+  import NavMenu from "./NavMenu.svelte";
+  import { headerNavLinks, type NavLinkData } from "./navLinks";
 
   // `logo` is `readPublicLayoutFile()`'s `attributes.image` - the Strapi media envelope `safeImageString` takes.
   // Naming the type (instead of `any`) is what lets `@typescript-eslint/no-explicit-any` stay on for this file.
@@ -33,13 +34,27 @@
 
   let toggleMenuActive = $state(false);
 
+  let windowWidth: number | undefined = $state(undefined);
+
+  let hamburgerButton = $state<HTMLButtonElement | undefined>(undefined);
+
+  const dropdownMode = $derived((windowWidth ?? 1024) > 767.98);
+
+  const editLayoutLink: NavLinkData = {
+    label: "Edit layout",
+    href: "/layout/edit",
+    activePrefixes: ["/layout/edit"],
+  };
+
+  const dropdownItems = $derived<NavLinkData[]>(
+    editorEnabled ? [...headerNavLinks, editLayoutLink] : headerNavLinks,
+  );
+
   let headlineBit = $derived(headlineForPathname(page.url.pathname));
 
   const resetMenu = () => {
     toggleMenuActive = false;
   };
-
-  let windowWidth: number | undefined = $state(undefined);
 
   const headlineClick = () => {
     resetMenu();
@@ -54,6 +69,7 @@
   const clickNav = (elem: string) => {
     resetMenu();
     captureBehavior(`click header nav ${elem}`);
+    if (dropdownMode) hamburgerButton?.focus();
   };
 
   const hamburgerClick = () => {
@@ -64,6 +80,7 @@
   const windowKeydown = (event: KeyboardEvent) => {
     if (event.key === "Escape") {
       resetMenu();
+      if (dropdownMode) hamburgerButton?.focus();
     }
   };
 </script>
@@ -117,18 +134,29 @@
       </ul>
     </nav>
   </div>
-  <button
-    onclick={hamburgerClick}
-    class="hamburger hamburger--spring"
-    class:is-active={toggleMenuActive}
-    type="button"
-    aria-label="Toggle primary navigation"
-    aria-expanded={toggleMenuActive}
-  >
-    <span class="hamburger-box">
-      <span class="hamburger-inner"></span>
-    </span>
-  </button>
+  <div class="hamburger-wrap">
+    <button
+      bind:this={hamburgerButton}
+      onclick={hamburgerClick}
+      class="hamburger hamburger--spring"
+      class:is-active={toggleMenuActive}
+      type="button"
+      aria-label="Toggle primary navigation"
+      aria-expanded={toggleMenuActive}
+      aria-controls={toggleMenuActive ? "header-nav-menu" : undefined}
+    >
+      <span class="hamburger-box">
+        <span class="hamburger-inner"></span>
+      </span>
+    </button>
+    {#if toggleMenuActive}
+      <NavMenu
+        bind:open={toggleMenuActive}
+        items={dropdownItems}
+        onSelect={clickNav}
+      />
+    {/if}
+  </div>
 </header>
 
 <style>
@@ -189,7 +217,7 @@
   }
   ul {
     height: var(--header-height);
-    display: flex;
+    display: none;
     justify-content: center;
     align-items: center;
     padding: 0;
@@ -197,6 +225,14 @@
     list-style: none;
     background: var(--background);
     background-size: contain;
+  }
+
+  .bg-overlay {
+    display: none;
+  }
+
+  .hamburger-wrap {
+    position: relative;
   }
 
   li {
@@ -235,7 +271,6 @@
   }
   .hamburger {
     padding: 0.333rem 1rem 0 0;
-    display: none;
   }
   .hamburger-inner {
     transition: none;
@@ -251,6 +286,12 @@
     background-color: var(--b-md);
   }
 
+  @media (min-width: 768px) {
+    .hamburger-wrap {
+      flex-shrink: 0;
+    }
+  }
+
   @media (max-width: 767.98px) {
     header {
       z-index: 55;
@@ -258,6 +299,9 @@
     .hamburger {
       display: block;
       z-index: 120;
+    }
+    .bg-overlay {
+      display: block;
     }
     .hamburger:hover,
     .hamburger.is-active {
@@ -281,6 +325,7 @@
     }
     ul {
       top: 0;
+      display: flex;
       height: calc(100vh - var(--header-height) - 2rem - var(--space-md));
       width: 33.333%;
       margin-right: calc(-33.333% + -3.25rem);
