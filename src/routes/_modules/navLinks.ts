@@ -52,17 +52,17 @@ export const termsOfServiceLink: NavLinkData = {
 
 export const headerNavLinks: NavLinkData[] = [
   homeLink,
-  webExperienceLink,
   quintuplapusLink,
-  legoMocsLink,
   cloudMagicianLink,
   poemsLink,
+  legoMocsLink,
+  webExperienceLink,
 ];
 
 export const footerNavColumns: NavColumn[] = [
-  { links: [quintuplapusLink, legoMocsLink, cloudMagicianLink] },
-  { links: [poemsLink, webExperienceLink] },
-  { links: [homeLink, termsOfServiceLink] },
+  { links: [homeLink, quintuplapusLink, cloudMagicianLink] },
+  { links: [poemsLink, legoMocsLink] },
+  { links: [webExperienceLink, termsOfServiceLink] },
 ];
 
 export const navLinkActive = (link: NavLinkData, pathname: string): boolean =>
