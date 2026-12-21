@@ -2,6 +2,8 @@
   import EditorShell from "#lib/editing/core/EditorShell.svelte";
   import HistoryDialog from "#lib/editing/HistoryDialog.svelte";
   import UnsavedChangesDialog from "#lib/form/UnsavedChangesDialog.svelte";
+  import RecordSession from "#lib/editing/core/RecordSession.svelte";
+  import { recordDirty } from "#lib/editing/core/recordDirty";
   import { cleanUrlSlug } from "#lib/history";
   import { quintuplapusEditorPath } from "#lib/editing/resources/quintuplapus/quintuplapus-editor";
 
@@ -35,20 +37,15 @@
   let currentCategoryTitle = $state((() => data.categoryTitle)());
   let currentEntry = $state((() => data.selectedEntry)());
 
-  $effect(() => {
-    currentCategoryTitle = incomingCategoryTitle;
-    currentEntry = incomingEntry;
-  });
-
   const baseline = $derived({
     categoryTitle: data.categoryTitle,
     entry: data.selectedEntry,
   });
   const dirty = $derived(
-    JSON.stringify({
-      categoryTitle: currentCategoryTitle,
-      entry: currentEntry,
-    }) !== JSON.stringify(baseline),
+    recordDirty(
+      { categoryTitle: currentCategoryTitle, entry: currentEntry },
+      baseline,
+    ),
   );
 
   let saveAndContinueForm: HTMLFormElement | null = $state(null);
@@ -108,18 +105,25 @@
   bind:formElement={saveAndContinueForm}
 >
   {#snippet editorPane()}
-    <EditPane
-      bind:categoryTitle={currentCategoryTitle}
-      bind:entry={currentEntry}
-      bind:formElement={saveAndContinueForm}
-      bind:deleteSubmitElement
-      saveLabel="Save entry"
-      showDeleteButton={canDelete}
-      onRequestDelete={openDeleteConfirm}
-      submitFailed={form?.action === "save" && !!form?.message}
-      draftVersion={data.draftVersion}
-      {draftConflict}
-    />
+    <RecordSession
+      bind:value={currentCategoryTitle}
+      incoming={incomingCategoryTitle}
+    >
+      <RecordSession bind:value={currentEntry} incoming={incomingEntry}>
+        <EditPane
+          bind:categoryTitle={currentCategoryTitle}
+          bind:entry={currentEntry}
+          bind:formElement={saveAndContinueForm}
+          bind:deleteSubmitElement
+          saveLabel="Save entry"
+          showDeleteButton={canDelete}
+          onRequestDelete={openDeleteConfirm}
+          submitFailed={form?.action === "save" && !!form?.message}
+          draftVersion={data.draftVersion}
+          {draftConflict}
+        />
+      </RecordSession>
+    </RecordSession>
   {/snippet}
 
   {#snippet navigationPane(requestNavigation)}
