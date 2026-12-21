@@ -2,6 +2,8 @@
   import EditorShell from "#lib/editing/core/EditorShell.svelte";
   import HistoryDialog from "#lib/editing/HistoryDialog.svelte";
   import UnsavedChangesDialog from "#lib/form/UnsavedChangesDialog.svelte";
+  import RecordSession from "#lib/editing/core/RecordSession.svelte";
+  import { recordDirty } from "#lib/editing/core/recordDirty";
   import Button from "#lib/form/Button.svelte";
   import { cloudMagicianPrelimsEditorPath } from "#lib/editing/resources/cloud-magician-prelims/cloud-magician-prelims-editor";
 
@@ -27,14 +29,8 @@
     (() => incomingEntry)(),
   );
 
-  $effect(() => {
-    currentEntry = incomingEntry;
-  });
-
   const baselineEntry = $derived(data.selectedEntry);
-  const dirty = $derived(
-    JSON.stringify(currentEntry) !== JSON.stringify(baselineEntry),
-  );
+  const dirty = $derived(recordDirty(currentEntry, baselineEntry));
 
   let saveAndContinueForm: HTMLFormElement | null = $state(null);
   let deleteSubmitElement: HTMLButtonElement | null = $state(null);
@@ -88,27 +84,29 @@
   bind:formElement={saveAndContinueForm}
 >
   {#snippet editorPane()}
-    {#if currentEntry}
-      <EditPane
-        bind:entry={currentEntry}
-        bind:formElement={saveAndContinueForm}
-        bind:deleteSubmitElement
-        saveLabel="Save entry"
-        showDeleteButton={canDelete}
-        onRequestDelete={openDeleteConfirm}
-        submitFailed={form?.action === "save" && !!form?.message}
-        draftVersion={data.draftVersion}
-        {draftConflict}
-      />
-    {:else}
-      <form class="create-form" method="POST" action="?/create">
-        <p class="empty-hint">
-          No prelims yet. File the first sketch, then add its image and
-          description.
-        </p>
-        <Button type="submit">Create first prelim</Button>
-      </form>
-    {/if}
+    <RecordSession bind:value={currentEntry} incoming={incomingEntry}>
+      {#if currentEntry}
+        <EditPane
+          bind:entry={currentEntry}
+          bind:formElement={saveAndContinueForm}
+          bind:deleteSubmitElement
+          saveLabel="Save entry"
+          showDeleteButton={canDelete}
+          onRequestDelete={openDeleteConfirm}
+          submitFailed={form?.action === "save" && !!form?.message}
+          draftVersion={data.draftVersion}
+          {draftConflict}
+        />
+      {:else}
+        <form class="create-form" method="POST" action="?/create">
+          <p class="empty-hint">
+            No prelims yet. File the first sketch, then add its image and
+            description.
+          </p>
+          <Button type="submit">Create first prelim</Button>
+        </form>
+      {/if}
+    </RecordSession>
   {/snippet}
 
   {#snippet navigationPane(requestNavigation)}
