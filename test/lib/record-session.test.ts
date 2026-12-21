@@ -21,13 +21,15 @@ const EDITOR_PAGE_FILES = [
 
 describe("recordDirty", () => {
   it("reports a record equal to its baseline as clean", () => {
-    expect(recordDirty({ title: "a", body: "b" }, { title: "a", body: "b" }))
-      .toBe(false);
+    expect(
+      recordDirty({ title: "a", body: "b" }, { title: "a", body: "b" }),
+    ).toBe(false);
   });
 
   it("reports any changed field as dirty", () => {
-    expect(recordDirty({ title: "a", body: "b" }, { title: "a", body: "c" }))
-      .toBe(true);
+    expect(
+      recordDirty({ title: "a", body: "b" }, { title: "a", body: "c" }),
+    ).toBe(true);
     expect(recordDirty({ title: "a" }, { title: "a", body: "b" })).toBe(true);
   });
 });

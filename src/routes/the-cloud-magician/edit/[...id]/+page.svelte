@@ -96,8 +96,8 @@
       {:else}
         <form class="create-form" method="POST" action="?/create">
           <p class="empty-hint">
-            No posts yet. File the first post of the comic, then choose its
-            kind and add its images.
+            No posts yet. File the first post of the comic, then choose its kind
+            and add its images.
           </p>
           <Button type="submit">Create first post</Button>
         </form>

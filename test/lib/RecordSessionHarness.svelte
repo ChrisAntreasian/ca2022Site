@@ -10,6 +10,6 @@
   let value = $state("initial");
 </script>
 
-<RecordSession bind:value={value} {incoming}>
+<RecordSession bind:value {incoming}>
   <span data-testid="current">{value}</span>
 </RecordSession>
