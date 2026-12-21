@@ -43,8 +43,12 @@
   let pendingPath: string | null = $state(null);
   let confirmedPath: string | null = $state(null);
   let showUnsavedWarning = $state(false);
-  let showSavedNotice = $state(false);
+  let dismissedSavedMessage: string | null = $state(null);
   let suppressBeforeUnload = $state(false);
+
+  const showSavedNotice = $derived(
+    !!savedMessage && dismissedSavedMessage !== savedMessage,
+  );
   let suppressTimer: ReturnType<typeof setTimeout> | null = null;
 
   const clearSuppressTimer = () => {
@@ -62,10 +66,6 @@
       suppressTimer = null;
     }, 2000);
   };
-
-  $effect(() => {
-    showSavedNotice = Boolean(savedMessage);
-  });
 
   const requestNavigation = (path: string) => {
     if (path === page.url.pathname) return;
@@ -177,7 +177,7 @@
   });
 
   const closeSavedNotice = () => {
-    showSavedNotice = false;
+    dismissedSavedMessage = savedMessage ?? null;
   };
 </script>
 
