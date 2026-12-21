@@ -17,7 +17,7 @@
 <footer bind:clientHeight={footerHeight}>
   <div class="footer-wrap">
     <nav>
-      {#each footerNavColumns as column (column.title)}
+      {#each footerNavColumns as column}
         <div class="footer-column">
           <ul>
             {#each column.links as link (link.href)}

@@ -23,12 +23,7 @@ describe("navLinks data", () => {
     ]);
   });
 
-  it("groups the footer into Works, Read and Site with the pinned memberships", () => {
-    expect(footerNavColumns.map((column) => column.title)).toEqual([
-      "Works",
-      "Read",
-      "Site",
-    ]);
+  it("groups the footer into three columns with the pinned memberships", () => {
     expect(
       footerNavColumns.map((column) => column.links.map((link) => link.href)),
     ).toEqual([
