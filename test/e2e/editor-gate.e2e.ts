@@ -94,7 +94,19 @@ test("unlocked: the key the server accepts mints the session, and the Edit link 
   ).toBe(false);
 
   await page.goto("/terms-of-service");
-  await expect(page.locator('a[href="/layout/edit"]')).toBeVisible();
+  const navToggle = page.locator(
+    'button[aria-label="Toggle primary navigation"]',
+  );
+  for (let attempt = 0; attempt < 10; attempt++) {
+    await navToggle.click();
+    if ((await navToggle.getAttribute("aria-expanded")) === "true") {
+      break;
+    }
+    await page.waitForTimeout(100);
+  }
+  await expect(
+    page.locator('#header-nav-menu a[href="/layout/edit"]'),
+  ).toBeVisible();
   await expect(page.locator("a.post-action-link")).toHaveAttribute(
     "href",
     "/terms-of-service/edit",

@@ -56,6 +56,10 @@ const headerNav = () => within(screen.getByRole("navigation"));
 const navLink = (name: string) => headerNav().getByRole("link", { name });
 const hamburger = () =>
   screen.getByRole("button", { name: "Toggle primary navigation" });
+const dropdown = () => screen.getByRole("list", { name: "Site sections" });
+const dropdownLink = (name: string) =>
+  within(dropdown()).getByRole("link", { name });
+const scrim = () => document.querySelector(".nav-menu-scrim");
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 300));
 
@@ -126,9 +130,11 @@ describe("Header navigation", () => {
 
   it("tracks a new-page nav click through the header capture pattern", async () => {
     renderHeader();
-    await fireEvent.click(navLink("Lego Mocs"));
+    await fireEvent.click(hamburger());
+    await fireEvent.click(dropdownLink("Lego Mocs"));
     expect(captureBehavior).toHaveBeenCalledWith("click header nav Lego Mocs");
-    await fireEvent.click(navLink("The Cloud Magician"));
+    await fireEvent.click(hamburger());
+    await fireEvent.click(dropdownLink("The Cloud Magician"));
     expect(captureBehavior).toHaveBeenCalledWith(
       "click header nav The Cloud Magician",
     );
@@ -153,12 +159,40 @@ describe("Header navigation", () => {
     await settle();
   });
 
-  it("closes the menu when a nav link is clicked", async () => {
+  it("closes the dropdown when a nav item is clicked", async () => {
     renderHeader();
     await fireEvent.click(hamburger());
     expect(hamburger()).toHaveAttribute("aria-expanded", "true");
-    await fireEvent.click(navLink("Poems"));
+    await fireEvent.click(dropdownLink("Poems"));
     expect(hamburger()).toHaveAttribute("aria-expanded", "false");
+    await settle();
+  });
+
+  it("closes the dropdown on an outside click", async () => {
+    renderHeader();
+    await fireEvent.click(hamburger());
+    expect(hamburger()).toHaveAttribute("aria-expanded", "true");
+    await fireEvent.click(scrim() as Element);
+    expect(hamburger()).toHaveAttribute("aria-expanded", "false");
+    await settle();
+  });
+
+  it("marks the current page's dropdown item active", async () => {
+    setPath("/the-cloud-magician/prelims");
+    renderHeader();
+    await fireEvent.click(hamburger());
+    expect(
+      dropdownLink("The Cloud Magician").closest("li")?.className,
+    ).toContain("active");
+    await settle();
+  });
+
+  it("returns focus to the hamburger when the dropdown closes on Escape", async () => {
+    renderHeader();
+    await fireEvent.click(hamburger());
+    await fireEvent.keyDown(window, { key: "Escape" });
+    expect(hamburger()).toHaveAttribute("aria-expanded", "false");
+    expect(document.activeElement).toBe(hamburger());
     await settle();
   });
 });
