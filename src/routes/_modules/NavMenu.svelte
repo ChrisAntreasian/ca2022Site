@@ -54,13 +54,13 @@
   }
   .nav-menu-caret {
     position: absolute;
-    top: -0.5rem;
+    top: -0.75rem;
     right: 1rem;
     width: 0;
     height: 0;
-    border-left: 0.5rem solid transparent;
-    border-right: 0.5rem solid transparent;
-    border-bottom: 0.5rem solid var(--y-md);
+    border-left: 0.75rem solid transparent;
+    border-right: 0.75rem solid transparent;
+    border-bottom: 0.75rem solid var(--y-md);
   }
   .nav-menu ul {
     margin: 0;
@@ -74,18 +74,10 @@
     display: flex;
     align-items: center;
     padding: 0.5rem 1.5rem 0.5rem 1rem;
-    letter-spacing: 0.1em;
-    text-decoration: none;
-    font-family: var(--font-th);
-    font-size: 1.33rem;
-    color: var(--b-dk);
     white-space: nowrap;
   }
-  .nav-menu a:hover {
-    color: var(--b-md);
-  }
   .nav-menu li.active a {
-    color: var(--b-md);
+    color: var(--bg-lt);
   }
   @media (max-width: 767.98px) {
     .nav-menu-scrim,
