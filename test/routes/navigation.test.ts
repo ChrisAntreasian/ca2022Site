@@ -166,16 +166,13 @@ describe("Header navigation", () => {
 describe("Footer columns", () => {
   const renderFooter = () => render(Footer, { footerHeight: 96 });
 
-  it("groups the links into Works, Read and Site columns, three links max per column", () => {
+  it("groups the links into three columns with no sub-headers, three links max per column", () => {
     renderFooter();
-    const columns = screen
-      .getAllByRole("heading", { level: 5 })
-      .map((h) => h.textContent?.trim());
-    expect(columns).toEqual(["Works", "Read", "Site"]);
+    const columns = [...document.querySelectorAll(".footer-column")];
+    expect(columns).toHaveLength(3);
+    expect(document.querySelectorAll("h5")).toHaveLength(0);
 
-    const works = screen.getByText("Works").parentElement;
-    const read = screen.getByText("Read").parentElement;
-    const site = screen.getByText("Site").parentElement;
+    const [works, read, site] = columns;
     expect(works?.querySelectorAll("a")).toHaveLength(3);
     expect(read?.querySelectorAll("a")).toHaveLength(2);
     expect(site?.querySelectorAll("a")).toHaveLength(2);

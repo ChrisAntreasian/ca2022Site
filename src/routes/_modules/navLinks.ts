@@ -5,7 +5,6 @@ export interface NavLinkData {
 }
 
 export interface NavColumn {
-  title: string;
   links: NavLinkData[];
 }
 
@@ -61,12 +60,9 @@ export const headerNavLinks: NavLinkData[] = [
 ];
 
 export const footerNavColumns: NavColumn[] = [
-  {
-    title: "Works",
-    links: [quintuplapusLink, legoMocsLink, cloudMagicianLink],
-  },
-  { title: "Read", links: [poemsLink, webExperienceLink] },
-  { title: "Site", links: [homeLink, termsOfServiceLink] },
+  { links: [quintuplapusLink, legoMocsLink, cloudMagicianLink] },
+  { links: [poemsLink, webExperienceLink] },
+  { links: [homeLink, termsOfServiceLink] },
 ];
 
 export const navLinkActive = (link: NavLinkData, pathname: string): boolean =>

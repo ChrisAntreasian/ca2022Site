@@ -17,9 +17,8 @@
 <footer bind:clientHeight={footerHeight}>
   <div class="footer-wrap">
     <nav>
-      {#each footerNavColumns as column (column.title)}
+      {#each footerNavColumns as column (column.links[0].href)}
         <div class="footer-column">
-          <h5>{column.title}</h5>
           <ul>
             {#each column.links as link (link.href)}
               <NavLink
@@ -64,13 +63,6 @@
     display: flex;
     gap: 3rem;
     padding: 1rem 1rem 1rem 0;
-  }
-  .footer-column h5 {
-    margin: 0 0 0.5rem 0;
-    font-size: 1rem;
-    font-family: "josefin-bold";
-    letter-spacing: 0.05em;
-    color: var(--b-dk);
   }
   ul {
     padding: 0;
