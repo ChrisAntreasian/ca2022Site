@@ -46,7 +46,7 @@
   .nav-menu {
     position: absolute;
     top: calc(100% + 0.5rem);
-    right: 0;
+    right: 0.5rem;
     z-index: 60;
     background: var(--w-xl);
     border: var(--space-md) solid var(--y-md);
@@ -55,7 +55,7 @@
   .nav-menu-caret {
     position: absolute;
     top: -0.75rem;
-    right: 1rem;
+    right: 0.5rem;
     width: 0;
     height: 0;
     border-left: 0.75rem solid transparent;
