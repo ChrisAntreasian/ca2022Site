@@ -15,11 +15,11 @@ describe("navLinks data", () => {
   it("lists the six public header links in the pinned order", () => {
     expect(headerNavLinks.map((link) => link.href)).toEqual([
       "/",
-      "/web-experience",
       "/the-quintuplapus",
-      "/lego-mocs",
       "/the-cloud-magician",
       "/poems",
+      "/lego-mocs",
+      "/web-experience",
     ]);
   });
 
@@ -27,9 +27,9 @@ describe("navLinks data", () => {
     expect(
       footerNavColumns.map((column) => column.links.map((link) => link.href)),
     ).toEqual([
-      ["/the-quintuplapus", "/lego-mocs", "/the-cloud-magician"],
-      ["/poems", "/web-experience"],
-      ["/", "/terms-of-service"],
+      ["/", "/the-quintuplapus", "/the-cloud-magician"],
+      ["/poems", "/lego-mocs"],
+      ["/web-experience", "/terms-of-service"],
     ]);
   });
 

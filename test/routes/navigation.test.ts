@@ -206,18 +206,18 @@ describe("Footer columns", () => {
     expect(columns).toHaveLength(3);
     expect(document.querySelectorAll("h5")).toHaveLength(0);
 
-    const [works, read, site] = columns;
-    expect(works?.querySelectorAll("a")).toHaveLength(3);
-    expect(read?.querySelectorAll("a")).toHaveLength(2);
-    expect(site?.querySelectorAll("a")).toHaveLength(2);
+    const [first, second, third] = columns;
+    expect(first?.querySelectorAll("a")).toHaveLength(3);
+    expect(second?.querySelectorAll("a")).toHaveLength(2);
+    expect(third?.querySelectorAll("a")).toHaveLength(2);
 
-    expect(works?.textContent).toContain("The Quintuplapus");
-    expect(works?.textContent).toContain("Lego Mocs");
-    expect(works?.textContent).toContain("The Cloud Magician");
-    expect(read?.textContent).toContain("Poems");
-    expect(read?.textContent).toContain("Web Experience");
-    expect(site?.textContent).toContain("Home");
-    expect(site?.textContent).toContain("Terms of Service");
+    expect(first?.textContent).toContain("Home");
+    expect(first?.textContent).toContain("The Quintuplapus");
+    expect(first?.textContent).toContain("The Cloud Magician");
+    expect(second?.textContent).toContain("Poems");
+    expect(second?.textContent).toContain("Lego Mocs");
+    expect(third?.textContent).toContain("Web Experience");
+    expect(third?.textContent).toContain("Terms of Service");
   });
 
   it("keeps the Cloud Magician column link active on its sub-pages", () => {
