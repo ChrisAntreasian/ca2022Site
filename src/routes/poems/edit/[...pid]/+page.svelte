@@ -2,6 +2,8 @@
   import EditorShell from "#lib/editing/core/EditorShell.svelte";
   import HistoryDialog from "#lib/editing/HistoryDialog.svelte";
   import UnsavedChangesDialog from "#lib/form/UnsavedChangesDialog.svelte";
+  import RecordSession from "#lib/editing/core/RecordSession.svelte";
+  import { recordDirty } from "#lib/editing/core/recordDirty";
   import { cleanUrlSlug } from "#lib/history";
   import EditPane from "../_components/EditPane.svelte";
   import { poemEditorPath } from "#lib/editing/resources/poems/poems-editor";
@@ -22,14 +24,8 @@
   );
   let currentPoem = $state((() => data.selectedPoem)());
 
-  $effect(() => {
-    currentPoem = incomingPoem;
-  });
-
   const baselinePoem = $derived(data.selectedPoem);
-  const dirty = $derived(
-    JSON.stringify(currentPoem) !== JSON.stringify(baselinePoem),
-  );
+  const dirty = $derived(recordDirty(currentPoem, baselinePoem));
 
   let saveAndContinueForm: HTMLFormElement | null = $state(null);
   let deleteSubmitElement: HTMLButtonElement | null = $state(null);
@@ -91,19 +87,21 @@
   bind:formElement={saveAndContinueForm}
 >
   {#snippet editorPane()}
-    <EditPane
-      bind:poem={currentPoem}
-      bind:formElement={saveAndContinueForm}
-      bind:deleteSubmitElement
-      saveLabel={currentPoem.id > 0 ? "Save poem" : "Create poem"}
-      showDeleteButton={canDelete}
-      onRequestDelete={openDeleteConfirm}
-      submitFailed={form?.action === "save" && !!form?.message}
-      draftVersion={data.draftVersion}
-      {saveConflict}
-      {releaseConflict}
-      showReleaseButton={data.releaseAvailable}
-    />
+    <RecordSession bind:value={currentPoem} incoming={incomingPoem}>
+      <EditPane
+        bind:poem={currentPoem}
+        bind:formElement={saveAndContinueForm}
+        bind:deleteSubmitElement
+        saveLabel={currentPoem.id > 0 ? "Save poem" : "Create poem"}
+        showDeleteButton={canDelete}
+        onRequestDelete={openDeleteConfirm}
+        submitFailed={form?.action === "save" && !!form?.message}
+        draftVersion={data.draftVersion}
+        {saveConflict}
+        {releaseConflict}
+        showReleaseButton={data.releaseAvailable}
+      />
+    </RecordSession>
   {/snippet}
 
   {#snippet navigationPane(requestNavigation)}

@@ -3,6 +3,8 @@
   import HistoryDialog from "#lib/editing/HistoryDialog.svelte";
   import EditPane from "../_components/EditPane.svelte";
   import UnsavedChangesDialog from "#lib/form/UnsavedChangesDialog.svelte";
+  import RecordSession from "#lib/editing/core/RecordSession.svelte";
+  import { recordDirty } from "#lib/editing/core/recordDirty";
   import { cleanUrlSlug } from "#lib/history";
   import { webExperienceEditorPath } from "#lib/editing/resources/web-experience/web-experience-editor";
   import type { WebExperienceTarget } from "#lib/editing/resources/web-experience/web-experience";
@@ -23,14 +25,8 @@
   );
   let currentTarget: WebExperienceTarget = $state((() => data.target)());
 
-  $effect(() => {
-    currentTarget = incomingTarget;
-  });
-
   const baselineTarget = $derived(data.target);
-  const dirty = $derived(
-    JSON.stringify(currentTarget) !== JSON.stringify(baselineTarget),
-  );
+  const dirty = $derived(recordDirty(currentTarget, baselineTarget));
 
   let saveAndContinueForm: HTMLFormElement | null = $state(null);
   let deleteSubmitElement: HTMLButtonElement | null = $state(null);
@@ -96,19 +92,21 @@
   bind:formElement={saveAndContinueForm}
 >
   {#snippet editorPane()}
-    <EditPane
-      bind:target={currentTarget}
-      bind:formElement={saveAndContinueForm}
-      bind:deleteSubmitElement
-      saveLabel={currentTarget.kind === "entry" && currentTarget.id > 0
-        ? "Save entry"
-        : "Create entry"}
-      showDeleteButton={canDelete}
-      onRequestDelete={openDeleteConfirm}
-      submitFailed={form?.action === "save" && !!form?.message}
-      draftVersion={data.draftVersion}
-      {draftConflict}
-    />
+    <RecordSession bind:value={currentTarget} incoming={incomingTarget}>
+      <EditPane
+        bind:target={currentTarget}
+        bind:formElement={saveAndContinueForm}
+        bind:deleteSubmitElement
+        saveLabel={currentTarget.kind === "entry" && currentTarget.id > 0
+          ? "Save entry"
+          : "Create entry"}
+        showDeleteButton={canDelete}
+        onRequestDelete={openDeleteConfirm}
+        submitFailed={form?.action === "save" && !!form?.message}
+        draftVersion={data.draftVersion}
+        {draftConflict}
+      />
+    </RecordSession>
   {/snippet}
 
   {#snippet navigationPane(requestNavigation)}

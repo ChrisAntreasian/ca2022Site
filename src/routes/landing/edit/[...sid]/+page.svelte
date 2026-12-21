@@ -1,6 +1,8 @@
 <script lang="ts">
   import EditorShell from "#lib/editing/core/EditorShell.svelte";
   import HistoryDialog from "#lib/editing/HistoryDialog.svelte";
+  import RecordSession from "#lib/editing/core/RecordSession.svelte";
+  import { recordDirty } from "#lib/editing/core/recordDirty";
   import EditPane from "../_components/EditPane.svelte";
   import { landingEditorPath } from "#lib/editing/resources/landing/landing-editor";
 
@@ -20,14 +22,8 @@
   );
   let currentSection = $state((() => data.selectedSection)());
 
-  $effect(() => {
-    currentSection = incomingSection;
-  });
-
   const baselineSection = $derived(data.selectedSection);
-  const dirty = $derived(
-    JSON.stringify(currentSection) !== JSON.stringify(baselineSection),
-  );
+  const dirty = $derived(recordDirty(currentSection, baselineSection));
 
   let saveAndContinueForm: HTMLFormElement | null = $state(null);
 
@@ -56,14 +52,16 @@
   bind:formElement={saveAndContinueForm}
 >
   {#snippet editorPane()}
-    <EditPane
-      bind:section={currentSection}
-      bind:formElement={saveAndContinueForm}
-      saveLabel="Save section"
-      submitFailed={form?.action === "save" && !!form?.message}
-      draftVersion={data.draftVersion}
-      {draftConflict}
-    />
+    <RecordSession bind:value={currentSection} incoming={incomingSection}>
+      <EditPane
+        bind:section={currentSection}
+        bind:formElement={saveAndContinueForm}
+        saveLabel="Save section"
+        submitFailed={form?.action === "save" && !!form?.message}
+        draftVersion={data.draftVersion}
+        {draftConflict}
+      />
+    </RecordSession>
   {/snippet}
 
   {#snippet navigationPane(requestNavigation)}

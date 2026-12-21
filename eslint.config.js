@@ -73,29 +73,12 @@ export default [
   },
 
   // ---- repo-scale rule debts --------------------------------------------------
-  // Three rules whose every remaining site needs a source rewrite that deserves its own ticket, switched
-  // off deliberately.
   {
     rules: {
       // Every site is a site-absolute path or a `goto()` on one; converting to `resolve()`-relative
       // navigation is a repo-wide routing change, not a lint fix.
       "svelte/no-navigation-without-resolve": "off",
     },
-  },
-  {
-    files: [
-      "src/routes/landing/edit/*/+page.svelte",
-      "src/routes/layout/edit/+page.svelte",
-      "src/routes/poems/edit/*/+page.svelte",
-      "src/routes/terms-of-service/edit/+page.svelte",
-      "src/routes/web-experience/edit/*/+page.svelte",
-      "src/routes/lego-mocs/edit/*/+page.svelte",
-      "src/routes/the-cloud-magician/edit/*/+page.svelte",
-      "src/routes/the-cloud-magician/prelims/edit/*/+page.svelte",
-      "src/routes/the-souljuicer/edit/*/+page.svelte",
-      "src/lib/editing/core/EditorShell.svelte",
-    ],
-    rules: { "svelte/prefer-writable-derived": "off" },
   },
   // `svelte-check` reads the generated proxy copies in `.svelte-kit/types/`; run
   // `npx svelte-kit sync` after touching a load signature.
