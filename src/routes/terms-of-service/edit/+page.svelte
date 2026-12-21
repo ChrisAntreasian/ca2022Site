@@ -1,6 +1,8 @@
 <script lang="ts">
   import EditorShell from "#lib/editing/core/EditorShell.svelte";
   import HistoryDialog from "#lib/editing/HistoryDialog.svelte";
+  import RecordSession from "#lib/editing/core/RecordSession.svelte";
+  import { recordDirty } from "#lib/editing/core/recordDirty";
   import EditPane from "./_components/EditPane.svelte";
 
   import type { ActionData, PageData } from "./$types";
@@ -12,20 +14,15 @@
 
   let { data, form }: Props = $props();
 
+  const incomingTerms = $derived(
+    form && form.action === "save" && "values" in form && form.values
+      ? form.values
+      : data.terms,
+  );
   let currentTerms = $state({ title: "", bodyMarkdown: "" });
 
-  $effect(() => {
-    currentTerms = {
-      ...(form && form.action === "save" && "values" in form && form.values
-        ? form.values
-        : data.terms),
-    };
-  });
-
   const baselineTerms = $derived(data.terms);
-  const dirty = $derived(
-    JSON.stringify(currentTerms) !== JSON.stringify(baselineTerms),
-  );
+  const dirty = $derived(recordDirty(currentTerms, baselineTerms));
 
   let saveAndContinueForm: HTMLFormElement | null = $state(null);
 
@@ -54,14 +51,16 @@
   bind:formElement={saveAndContinueForm}
 >
   {#snippet editorPane()}
-    <EditPane
-      bind:terms={currentTerms}
-      bind:formElement={saveAndContinueForm}
-      saveLabel="Save terms"
-      submitFailed={form?.action === "save" && !!form?.message}
-      draftVersion={data.draftVersion}
-      {draftConflict}
-    />
+    <RecordSession bind:value={currentTerms} incoming={incomingTerms}>
+      <EditPane
+        bind:terms={currentTerms}
+        bind:formElement={saveAndContinueForm}
+        saveLabel="Save terms"
+        submitFailed={form?.action === "save" && !!form?.message}
+        draftVersion={data.draftVersion}
+        {draftConflict}
+      />
+    </RecordSession>
   {/snippet}
 
   {#snippet navigationPane(requestNavigation)}
