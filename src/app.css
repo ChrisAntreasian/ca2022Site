@@ -83,6 +83,7 @@ body {
   background: var(--bg-lt);
   position: relative;
   overflow-x: hidden;
+  scrollbar-gutter: stable;
 }
 
 body:before {

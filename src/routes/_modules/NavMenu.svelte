@@ -48,7 +48,9 @@
     top: calc(100% + 0.5rem);
     right: 0;
     z-index: 60;
-    background-image: linear-gradient(var(--o-md), var(--o-dk));
+    background: var(--w-xl);
+    border: var(--space-md) solid var(--y-md);
+    border-radius: 0.666rem;
   }
   .nav-menu-caret {
     position: absolute;
@@ -58,7 +60,7 @@
     height: 0;
     border-left: 0.5rem solid transparent;
     border-right: 0.5rem solid transparent;
-    border-bottom: 0.5rem solid var(--o-md);
+    border-bottom: 0.5rem solid var(--y-md);
   }
   .nav-menu ul {
     margin: 0;

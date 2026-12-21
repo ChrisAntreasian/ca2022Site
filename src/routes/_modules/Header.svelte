@@ -233,6 +233,8 @@
 
   .hamburger-wrap {
     position: relative;
+    display: flex;
+    align-items: center;
   }
 
   li {
