@@ -39,6 +39,7 @@ const stubStorage = () => {
 
   vi.doMock("#lib/content.server", () => ({
     readPublicFile: async () => reachedStorage(),
+    isReleasable: () => false,
   }));
 
   vi.doMock("#lib/editing/core/store.server", () => ({

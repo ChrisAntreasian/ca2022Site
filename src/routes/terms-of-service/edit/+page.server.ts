@@ -20,15 +20,18 @@ import {
   listTermsOfServiceEditorHistoryVersions,
   readTermsOfServiceEditorSnapshotRecord,
   readTermsOfServiceFile,
+  releaseTermsOfServiceFile,
   restoreTermsOfServiceRecordFromSnapshot,
   saveTermsOfServiceEditorValue,
   type RestoreTermsOfServiceRecordParams,
 } from "#lib/editing/resources/terms-of-service/terms-of-service.server";
 
 import { getFormDataString } from "#lib/form-data";
+import { isReleasable } from "#lib/content.server";
 import {
   draftConflictMessage,
   readDraftGuard,
+  refuseDraftGuard,
   refuseIfDraftChanged,
 } from "#lib/editing/core/draftGuard.server";
 import {
@@ -228,6 +231,11 @@ const TERMS_EDITOR_STATUS: EditorStatusDescriptor = {
     named: "the terms of service",
     note: "title and body, whole record",
   },
+  released: {
+    title: "Terms of service released",
+    message: (version) =>
+      `The working draft was published to live (version ${version}).`,
+  },
 };
 
 export const load: PageServerLoad = async ({ cookies, url }) => {
@@ -253,6 +261,7 @@ export const load: PageServerLoad = async ({ cookies, url }) => {
     editorEnabled: isEditorUnlockedForRequest(cookies),
     savedTitle: status?.title ?? null,
     savedMessage: status?.message ?? null,
+    releaseAvailable: isReleasable("terms-of-service"),
     restore,
     editor: {
       key: termsOfServiceEditorDefinition.key,
@@ -360,5 +369,31 @@ export const actions: Actions = {
       303,
       `${termsOfServiceEditorPath()}?restored=${timestamp}&scope=${scope}`,
     );
+  },
+  release: async ({ cookies, request, url }) => {
+    requireEditorAccess(cookies);
+
+    if (!isReleasable("terms-of-service")) {
+      return fail(400, {
+        action: "release",
+        message:
+          "Releases are not available yet: live content is still bundled. Set CONTENT_LIVE_SOURCE=s3 once the data has been seeded.",
+      });
+    }
+
+    const formData = await request.formData();
+    const current = await readTermsOfServiceFile();
+    const conflict = refuseDraftGuard({
+      formData,
+      current: current.timestamp,
+      message: draftConflictMessage("release"),
+      action: "release",
+    });
+
+    if (conflict) return conflict;
+
+    const timestamp = await releaseTermsOfServiceFile();
+
+    throw redirect(303, `${url.pathname}?released=${timestamp}`);
   },
 };

@@ -25,15 +25,18 @@ import {
   listLandingEditorHistoryVersions,
   readLandingEditorSnapshotRecord,
   readLandingFile,
+  releaseLandingFile,
   restoreLandingRecordFromSnapshot,
   saveLandingSectionEditorValue,
   type RestoreLandingRecordParams,
 } from "#lib/editing/resources/landing/landing.server";
 
 import { getFormDataString } from "#lib/form-data";
+import { isReleasable } from "#lib/content.server";
 import {
   draftConflictMessage,
   readDraftGuard,
+  refuseDraftGuard,
   refuseIfDraftChanged,
 } from "#lib/editing/core/draftGuard.server";
 import {
@@ -229,6 +232,11 @@ const LANDING_EDITOR_STATUS: EditorStatusDescriptor = {
   saved: { title: "Section saved", message: "Home page section saved." },
   refusalMessage: LANDING_REFUSAL_MESSAGE,
   record: { named: "the home page", note: "whole record, every section" },
+  released: {
+    title: "Home page released",
+    message: (version) =>
+      `The working draft was published to live (version ${version}).`,
+  },
 };
 
 export const load: PageServerLoad = async ({ cookies, params, url }) => {
@@ -269,6 +277,7 @@ export const load: PageServerLoad = async ({ cookies, params, url }) => {
     editorEnabled: isEditorUnlockedForRequest(cookies),
     savedTitle: status?.title ?? null,
     savedMessage: status?.message ?? null,
+    releaseAvailable: isReleasable("landing"),
     restore,
     editor: {
       key: landingEditorDefinition.key,
@@ -394,5 +403,31 @@ export const actions: Actions = {
       303,
       `${landingEditorPath(landing.sections[0]?.id ?? 0)}?restored=${timestamp}&scope=${scope}`,
     );
+  },
+  release: async ({ cookies, request, url }) => {
+    requireEditorAccess(cookies);
+
+    if (!isReleasable("landing")) {
+      return fail(400, {
+        action: "release",
+        message:
+          "Releases are not available yet: live content is still bundled. Set CONTENT_LIVE_SOURCE=s3 once the data has been seeded.",
+      });
+    }
+
+    const formData = await request.formData();
+    const current = await readLandingFile();
+    const conflict = refuseDraftGuard({
+      formData,
+      current: current.timestamp,
+      message: draftConflictMessage("release"),
+      action: "release",
+    });
+
+    if (conflict) return conflict;
+
+    const timestamp = await releaseLandingFile();
+
+    throw redirect(303, `${url.pathname}?released=${timestamp}`);
   },
 };

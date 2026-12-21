@@ -1456,9 +1456,7 @@ describe("every form these pages write the draft through carries the number", ()
       const span = saveFormSpan(source);
 
       expect(countOf(source, "?/save"), path).toBe(1);
-      expect(countOf(source, "<DraftGuard"), path).toBe(
-        path.includes("poems/edit") ? 2 : 1,
-      );
+      expect(countOf(source, "<DraftGuard"), path).toBe(2);
       expect(source.slice(span.start, span.end), path).toContain("<DraftGuard");
     });
   });
@@ -1479,20 +1477,20 @@ describe("every form these pages write the draft through carries the number", ()
   });
 
   it("carries the guard into the release form too, so a release compares the draft it publishes", () => {
-    const poemsPane = repoFile(
-      "src/routes/poems/edit/_components/EditPane.svelte",
-    );
-    const span = saveFormSpan(poemsPane);
-    const releaseAt = poemsPane.indexOf("?/release");
-    const releaseFormEnd = poemsPane.indexOf("</form>", releaseAt);
+    EDITOR_PANE_SOURCES.forEach((path) => {
+      const pane = repoFile(path);
+      const span = saveFormSpan(pane);
+      const releaseAt = pane.indexOf("?/release");
+      const releaseFormEnd = pane.indexOf("</form>", releaseAt);
 
-    expect(releaseAt).toBeGreaterThan(-1);
-    expect(releaseAt).toBeGreaterThan(span.end);
-    const releaseForm = poemsPane.slice(releaseAt, releaseFormEnd);
-    expect(releaseForm).toContain("<DraftGuard");
-    expect(releaseForm).toContain("draftVersion");
-    expect(releaseForm).toContain("releaseConflict");
-    expect(countOf(poemsPane, "<form")).toBe(2);
+      expect(releaseAt, path).toBeGreaterThan(-1);
+      expect(releaseAt, path).toBeGreaterThan(span.end);
+      const releaseForm = pane.slice(releaseAt, releaseFormEnd);
+      expect(releaseForm, path).toContain("<DraftGuard");
+      expect(releaseForm, path).toContain("draftVersion");
+      expect(releaseForm, path).toContain("releaseConflict");
+      expect(countOf(pane, "<form"), path).toBe(2);
+    });
   });
 
   it("binds one form element to both the shell and the form, so a save-then-navigate is this save", () => {

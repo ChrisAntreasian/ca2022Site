@@ -34,6 +34,7 @@ import {
   persistSouljuicerUpload,
   readSouljuicerEditorSnapshotEntries,
   readSouljuicerFile,
+  releaseSouljuicerFile,
   replaceSouljuicerEntryImage,
   restoreSouljuicerEditorEntryFromSnapshot,
   saveSouljuicerEditorValue,
@@ -50,6 +51,7 @@ import {
   tierLabel,
 } from "#lib/editing/core/restoreFormat";
 import { savedDestination } from "#lib/editing/core/savedRedirect";
+import { isReleasable } from "#lib/content.server";
 import type { SnapshotScope } from "#lib/dataStore.server";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -205,6 +207,11 @@ const SOULJUICER_EDITOR_STATUS: EditorStatusDescriptor = {
   deletable: true,
   entryFallback: "a Souljuicer entry",
   refusalMessage: SOULJUICER_REFUSAL_MESSAGE,
+  released: {
+    title: "Souljuicer released",
+    message: (version) =>
+      `The working draft was published to live (version ${version}).`,
+  },
 };
 
 export const load: PageServerLoad = async ({ cookies, params, url }) => {
@@ -240,6 +247,7 @@ export const load: PageServerLoad = async ({ cookies, params, url }) => {
     editorEnabled: isEditorUnlockedForRequest(cookies),
     savedTitle: status?.title ?? null,
     savedMessage: status?.message ?? null,
+    releaseAvailable: isReleasable("the-souljuicer"),
     restore,
     editor: {
       key: "the-souljuicer",
@@ -428,5 +436,31 @@ export const actions: Actions = {
       303,
       `${souljuicerEditorPath(heldEntry.id)}?restored=${timestamp}&entry=${entryId}&scope=${scope}`,
     );
+  },
+  release: async ({ cookies, request, url }) => {
+    requireEditorAccess(cookies);
+
+    if (!isReleasable("the-souljuicer")) {
+      return fail(400, {
+        action: "release",
+        message:
+          "Releases are not available yet: live content is still bundled. Set CONTENT_LIVE_SOURCE=s3 once the data has been seeded.",
+      });
+    }
+
+    const formData = await request.formData();
+    const current = await readSouljuicerFile();
+    const conflict = refuseDraftGuard({
+      formData,
+      current: current.timestamp,
+      message: draftConflictMessage("release"),
+      action: "release",
+    });
+
+    if (conflict) return conflict;
+
+    const timestamp = await releaseSouljuicerFile();
+
+    throw redirect(303, `${url.pathname}?released=${timestamp}`);
   },
 };

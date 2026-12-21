@@ -19,15 +19,18 @@ import {
   listLayoutEditorHistoryVersions,
   readLayoutEditorSnapshotRecord,
   readLayoutFile,
+  releaseLayoutFile,
   restoreLayoutRecordFromSnapshot,
   saveLayoutEditorValue,
   type RestoreLayoutRecordParams,
 } from "#lib/editing/resources/layout/layout.server";
 
 import { getFormDataString } from "#lib/form-data";
+import { isReleasable } from "#lib/content.server";
 import {
   draftConflictMessage,
   readDraftGuard,
+  refuseDraftGuard,
   refuseIfDraftChanged,
 } from "#lib/editing/core/draftGuard.server";
 import {
@@ -228,6 +231,11 @@ const LAYOUT_EDITOR_STATUS: EditorStatusDescriptor = {
     named: "the site layout",
     note: "header title and logo, whole record",
   },
+  released: {
+    title: "Site layout released",
+    message: (version) =>
+      `The working draft was published to live (version ${version}).`,
+  },
 };
 
 export const load: PageServerLoad = async ({ cookies, url }) => {
@@ -253,6 +261,7 @@ export const load: PageServerLoad = async ({ cookies, url }) => {
     editorEnabled: isEditorUnlockedForRequest(cookies),
     savedTitle: status?.title ?? null,
     savedMessage: status?.message ?? null,
+    releaseAvailable: isReleasable("layout"),
     restore,
     editor: {
       key: layoutEditorDefinition.key,
@@ -358,5 +367,31 @@ export const actions: Actions = {
       303,
       `${layoutEditorPath()}?restored=${timestamp}&scope=${scope}`,
     );
+  },
+  release: async ({ cookies, request, url }) => {
+    requireEditorAccess(cookies);
+
+    if (!isReleasable("layout")) {
+      return fail(400, {
+        action: "release",
+        message:
+          "Releases are not available yet: live content is still bundled. Set CONTENT_LIVE_SOURCE=s3 once the data has been seeded.",
+      });
+    }
+
+    const formData = await request.formData();
+    const current = await readLayoutFile();
+    const conflict = refuseDraftGuard({
+      formData,
+      current: current.timestamp,
+      message: draftConflictMessage("release"),
+      action: "release",
+    });
+
+    if (conflict) return conflict;
+
+    const timestamp = await releaseLayoutFile();
+
+    throw redirect(303, `${url.pathname}?released=${timestamp}`);
   },
 };
