@@ -81,7 +81,6 @@ describe("Lego Mocs page server load", () => {
       await load({ cookies: fakeCookies(), params: {} } as never),
     );
 
-    expect(result.categoryTitle).toBe("Lego Mocs");
     expect(result.creations.map((moc: { id: number }) => moc.id)).toEqual([
       1, 2,
     ]);

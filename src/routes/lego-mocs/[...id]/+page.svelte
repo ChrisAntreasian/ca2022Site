@@ -22,7 +22,6 @@
 
 <LegoMocsGallery
   creations={data.creations}
-  categoryTitle="Lego Mocs"
   actionHref={editHref}
   actionLabel="Edit mocs"
 />

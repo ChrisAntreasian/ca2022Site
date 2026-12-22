@@ -9,7 +9,6 @@ import {
 } from "#lib/editing/resources/lego-mocs/lego-mocs";
 import { isEditorUnlockedForRequest } from "#lib/editing/core/session.server";
 
-const defaultTitle = "Lego Mocs";
 const defaultMocTitle = "untitled moc";
 
 export type LegoMocImage = {
@@ -73,7 +72,6 @@ export const load: PageServerLoad = async ({ cookies, params }) => {
   }
 
   return {
-    categoryTitle: defaultTitle,
     creations,
     creation,
     editorEnabled: isEditorUnlockedForRequest(cookies),
