@@ -161,6 +161,31 @@ describe("Lego Mocs: sidebar image drill-down", () => {
     expect(goto).toHaveBeenCalledWith("/lego-mocs/2/the-second-build", {});
   });
 
+  it("switching posts remounts the view: the drill-down returns with the new post's rows and first image", async () => {
+    const second = legoCreation(2, "the second build", [
+      legoImage(-21, "/uploads/four.png"),
+      legoImage(-22, "/uploads/five.png"),
+    ]);
+    const { rerender } = render(LegoMocsPage, {
+      props: { data: legoPageData() },
+    });
+
+    await fireEvent.click(navRowButton(3));
+    expect(mainImageSrc()).toBe("/uploads/three.png");
+
+    await fireEvent.click(navRowButton(0));
+    expect(document.querySelectorAll(".bnav .sidebar-link")).toHaveLength(2);
+
+    await rerender({ data: legoPageData({ creation: second }) });
+
+    expect(navRows().map((row) => row.textContent?.trim())).toEqual([
+      "Back",
+      "date -21",
+      "date -22",
+    ]);
+    expect(mainImageSrc()).toBe("/uploads/four.png");
+  });
+
   it("keeps the empty-images message with only the back row for a post with no images", () => {
     const empty = legoCreation(1, "the first build", []);
 
