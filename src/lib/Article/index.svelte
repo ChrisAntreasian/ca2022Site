@@ -19,6 +19,7 @@
     actionLabel?: string;
     children?: Snippet;
     main?: Snippet;
+    navList?: Snippet;
   };
 
   let {
@@ -32,6 +33,7 @@
     actionLabel = "Edit post",
     children,
     main,
+    navList,
   }: ArticleProps = $props();
 
   let expanded = $state(false);
@@ -76,9 +78,13 @@
   {/snippet}
 
   {#snippet navContent()}
-    {#each items as i (i.id)}
-      <Item {item} currentItem={i} {parentRoute} {handleLinkClick} />
-    {/each}
+    {#if navList}
+      {@render navList()}
+    {:else}
+      {#each items as i (i.id)}
+        <Item {item} currentItem={i} {parentRoute} {handleLinkClick} />
+      {/each}
+    {/if}
     {@render children?.()}
   {/snippet}
 </Shell>

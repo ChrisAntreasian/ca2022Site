@@ -50,11 +50,19 @@ describe("Lego Mocs page: Article chrome sidebar", () => {
 
   afterEach(cleanup);
 
-  it("composes Shell, Nav and Item: the sidebar lists every creation and main renders only the selected one", () => {
+  it("composes Shell, Nav and Item: the sidebar drills into the selected creation and Back lists every creation, with main rendering only the selected one", async () => {
     render(LegoMocsPage, { props: { data: legoPageData() } });
 
     expect(document.querySelector(".w-sidebar")).not.toBeNull();
     expect(document.querySelector(".bnav")).not.toBeNull();
+    expect(document.querySelectorAll("a.sidebar-link")).toHaveLength(0);
+
+    const backRow = document.querySelector<HTMLButtonElement>(
+      ".bnav li button.sidebar-button",
+    );
+    expect(backRow?.textContent).toBe("Back");
+
+    await fireEvent.click(backRow!);
 
     const links = Array.from(
       document.querySelectorAll<HTMLAnchorElement>("a.sidebar-link"),
@@ -73,12 +81,17 @@ describe("Lego Mocs page: Article chrome sidebar", () => {
     expect(document.querySelectorAll("figure.moc-figure")).toHaveLength(1);
   });
 
-  it("marks the selected creation's sidebar item active", () => {
+  it("marks the selected creation's sidebar item active", async () => {
     const second = legoCreation(2, "the second build");
 
     render(LegoMocsPage, {
       props: { data: legoPageData({ creation: second }) },
     });
+
+    const backRow = document.querySelector<HTMLButtonElement>(
+      ".bnav li button.sidebar-button",
+    );
+    await fireEvent.click(backRow!);
 
     const active = document.querySelector("li.active");
 
@@ -108,7 +121,7 @@ describe("Lego Mocs page: Article chrome sidebar", () => {
     expect(actionLink?.textContent).toBe("Edit mocs");
   });
 
-  it("keeps FullscreenImage on every figure of the selected creation", () => {
+  it("keeps one figure with the FullScreen open control for the selected creation", () => {
     render(LegoMocsPage, {
       props: {
         data: legoPageData({
@@ -136,17 +149,21 @@ describe("Lego Mocs page: Article chrome sidebar", () => {
 
     const figures = Array.from(document.querySelectorAll("figure.moc-figure"));
 
-    expect(figures).toHaveLength(2);
+    expect(figures).toHaveLength(1);
 
-    for (const figure of figures) {
-      expect(
-        figure.querySelectorAll(":scope > .fullscreen-image > img"),
-      ).toHaveLength(1);
-    }
+    expect(
+      figures[0].querySelector(":scope > .moc-media > img"),
+    ).not.toBeNull();
+    expect(figures[0].querySelector(".btn.open")).not.toBeNull();
   });
 
   it("clientNavigates in place to the slug-shaped URL when a sidebar post is clicked", async () => {
     render(LegoMocsPage, { props: { data: legoPageData() } });
+
+    const backRow = document.querySelector<HTMLButtonElement>(
+      ".bnav li button.sidebar-button",
+    );
+    await fireEvent.click(backRow!);
 
     const links = Array.from(
       document.querySelectorAll<HTMLAnchorElement>("a.sidebar-link"),
