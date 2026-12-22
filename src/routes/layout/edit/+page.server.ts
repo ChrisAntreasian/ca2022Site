@@ -19,12 +19,15 @@ import {
   listLayoutEditorHistoryVersions,
   readLayoutEditorSnapshotRecord,
   readLayoutFile,
+  releaseLayoutFile,
   restoreLayoutRecordFromSnapshot,
   saveLayoutEditorValue,
   type RestoreLayoutRecordParams,
 } from "#lib/editing/resources/layout/layout.server";
 
 import { getFormDataString } from "#lib/form-data";
+import { isReleasable } from "#lib/content.server";
+import { createReleaseAction } from "#lib/editing/core/releaseAction.server";
 import {
   draftConflictMessage,
   readDraftGuard,
@@ -228,6 +231,11 @@ const LAYOUT_EDITOR_STATUS: EditorStatusDescriptor = {
     named: "the site layout",
     note: "header title and logo, whole record",
   },
+  released: {
+    title: "Site layout released",
+    message: (version) =>
+      `The working draft was published to live (version ${version}).`,
+  },
 };
 
 export const load: PageServerLoad = async ({ cookies, url }) => {
@@ -253,6 +261,7 @@ export const load: PageServerLoad = async ({ cookies, url }) => {
     editorEnabled: isEditorUnlockedForRequest(cookies),
     savedTitle: status?.title ?? null,
     savedMessage: status?.message ?? null,
+    releaseAvailable: isReleasable("layout"),
     restore,
     editor: {
       key: layoutEditorDefinition.key,
@@ -359,4 +368,9 @@ export const actions: Actions = {
       `${layoutEditorPath()}?restored=${timestamp}&scope=${scope}`,
     );
   },
+  release: createReleaseAction(
+    "layout",
+    () => readLayoutFile(),
+    () => releaseLayoutFile(),
+  ),
 };

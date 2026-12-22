@@ -6,6 +6,7 @@
   import TextInput from "#lib/form/TextInput.svelte";
 
   import DraftGuard from "#lib/editing/core/DraftGuard.svelte";
+  import ReleaseForm from "#lib/editing/core/ReleaseForm.svelte";
   import {
     cloudMagicianImageAlt,
     cloudMagicianSlotCount,
@@ -24,7 +25,9 @@
     onRequestDelete?: () => void;
     submitFailed?: boolean;
     draftVersion: number;
-    draftConflict?: boolean;
+    saveConflict?: boolean;
+    showReleaseButton?: boolean;
+    releaseConflict?: boolean;
   }
 
   let {
@@ -36,7 +39,9 @@
     onRequestDelete,
     submitFailed = false,
     draftVersion,
-    draftConflict = false,
+    saveConflict = false,
+    showReleaseButton = false,
+    releaseConflict = false,
   }: Props = $props();
 
   const KIND_OPTIONS: ReadonlyArray<{
@@ -213,8 +218,16 @@
     </button>
   </div>
 
-  <DraftGuard {draftVersion} {draftConflict} />
+  <DraftGuard {draftVersion} draftConflict={saveConflict} />
 </form>
+
+{#if showReleaseButton}
+  <ReleaseForm
+    {draftVersion}
+    {releaseConflict}
+    label="Release Cloud Magician posts to live"
+  />
+{/if}
 
 <style>
   .editor-form {

@@ -36,6 +36,7 @@ import {
   readCloudMagicianPrelimsDraftFile,
   readCloudMagicianPrelimsEditorSnapshotEntries,
   readCloudMagicianPrelimsFile,
+  releaseCloudMagicianPrelimsFile,
   replaceCloudMagicianPrelimEntryImage,
   restoreCloudMagicianPrelimsEditorEntryFromSnapshot,
   saveCloudMagicianPrelimsEditorValue,
@@ -52,6 +53,8 @@ import {
   tierLabel,
 } from "#lib/editing/core/restoreFormat";
 import { savedDestination } from "#lib/editing/core/savedRedirect";
+import { isReleasable } from "#lib/content.server";
+import { createReleaseAction } from "#lib/editing/core/releaseAction.server";
 import type { SnapshotScope } from "#lib/dataStore.server";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -212,6 +215,11 @@ const PRELIMS_EDITOR_STATUS: EditorStatusDescriptor = {
   deletable: true,
   entryFallback: "a prelim",
   refusalMessage: PRELIMS_REFUSAL_MESSAGE,
+  released: {
+    title: "Prelims released",
+    message: (version) =>
+      `The working draft was published to live (version ${version}).`,
+  },
 };
 
 export const load: PageServerLoad = async ({ cookies, params, url }) => {
@@ -246,6 +254,7 @@ export const load: PageServerLoad = async ({ cookies, params, url }) => {
     editorEnabled: isEditorUnlockedForRequest(cookies),
     savedTitle: status?.title ?? null,
     savedMessage: status?.message ?? null,
+    releaseAvailable: isReleasable("cloud-magician-prelims"),
     restore,
     editor: {
       key: cloudMagicianPrelimsEditorDefinition.key,
@@ -445,4 +454,9 @@ export const actions: Actions = {
       `${cloudMagicianPrelimsEditorPath(heldEntry.id)}?restored=${timestamp}&entry=${entryId}&scope=${scope}`,
     );
   },
+  release: createReleaseAction(
+    "cloud-magician-prelims",
+    () => readCloudMagicianPrelimsFile(),
+    () => releaseCloudMagicianPrelimsFile(),
+  ),
 };

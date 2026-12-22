@@ -20,12 +20,15 @@ import {
   listTermsOfServiceEditorHistoryVersions,
   readTermsOfServiceEditorSnapshotRecord,
   readTermsOfServiceFile,
+  releaseTermsOfServiceFile,
   restoreTermsOfServiceRecordFromSnapshot,
   saveTermsOfServiceEditorValue,
   type RestoreTermsOfServiceRecordParams,
 } from "#lib/editing/resources/terms-of-service/terms-of-service.server";
 
 import { getFormDataString } from "#lib/form-data";
+import { isReleasable } from "#lib/content.server";
+import { createReleaseAction } from "#lib/editing/core/releaseAction.server";
 import {
   draftConflictMessage,
   readDraftGuard,
@@ -228,6 +231,11 @@ const TERMS_EDITOR_STATUS: EditorStatusDescriptor = {
     named: "the terms of service",
     note: "title and body, whole record",
   },
+  released: {
+    title: "Terms of service released",
+    message: (version) =>
+      `The working draft was published to live (version ${version}).`,
+  },
 };
 
 export const load: PageServerLoad = async ({ cookies, url }) => {
@@ -253,6 +261,7 @@ export const load: PageServerLoad = async ({ cookies, url }) => {
     editorEnabled: isEditorUnlockedForRequest(cookies),
     savedTitle: status?.title ?? null,
     savedMessage: status?.message ?? null,
+    releaseAvailable: isReleasable("terms-of-service"),
     restore,
     editor: {
       key: termsOfServiceEditorDefinition.key,
@@ -361,4 +370,9 @@ export const actions: Actions = {
       `${termsOfServiceEditorPath()}?restored=${timestamp}&scope=${scope}`,
     );
   },
+  release: createReleaseAction(
+    "terms-of-service",
+    () => readTermsOfServiceFile(),
+    () => releaseTermsOfServiceFile(),
+  ),
 };

@@ -9,6 +9,7 @@ import { createJsonEditorStore } from "../../core/store.server";
 import {
   contentDataStore,
   publicReadScope,
+  requireReleasable,
   type ContentKey,
 } from "#lib/content.server";
 import type { SnapshotScope } from "#lib/dataStore.server";
@@ -27,6 +28,12 @@ export const readLandingFile = async (): Promise<LandingFile> =>
 /** What the public page loader reads. Under S3 this resolves to the live version. */
 export const readPublicLandingFile = async (): Promise<LandingFile> =>
   landingStore.readFile(publicReadScope(landingContentKey));
+
+export const releaseLandingFile = async () => {
+  requireReleasable(landingContentKey);
+
+  return landingStore.release();
+};
 
 export const ensureLandingBaselineSnapshot = async (file?: LandingFile) =>
   landingStore.ensureBaselineSnapshot(file);

@@ -34,6 +34,7 @@ import {
   persistSouljuicerUpload,
   readSouljuicerEditorSnapshotEntries,
   readSouljuicerFile,
+  releaseSouljuicerFile,
   replaceSouljuicerEntryImage,
   restoreSouljuicerEditorEntryFromSnapshot,
   saveSouljuicerEditorValue,
@@ -50,6 +51,8 @@ import {
   tierLabel,
 } from "#lib/editing/core/restoreFormat";
 import { savedDestination } from "#lib/editing/core/savedRedirect";
+import { isReleasable } from "#lib/content.server";
+import { createReleaseAction } from "#lib/editing/core/releaseAction.server";
 import type { SnapshotScope } from "#lib/dataStore.server";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -205,6 +208,11 @@ const SOULJUICER_EDITOR_STATUS: EditorStatusDescriptor = {
   deletable: true,
   entryFallback: "a Souljuicer entry",
   refusalMessage: SOULJUICER_REFUSAL_MESSAGE,
+  released: {
+    title: "Souljuicer released",
+    message: (version) =>
+      `The working draft was published to live (version ${version}).`,
+  },
 };
 
 export const load: PageServerLoad = async ({ cookies, params, url }) => {
@@ -240,6 +248,7 @@ export const load: PageServerLoad = async ({ cookies, params, url }) => {
     editorEnabled: isEditorUnlockedForRequest(cookies),
     savedTitle: status?.title ?? null,
     savedMessage: status?.message ?? null,
+    releaseAvailable: isReleasable("the-souljuicer"),
     restore,
     editor: {
       key: "the-souljuicer",
@@ -429,4 +438,9 @@ export const actions: Actions = {
       `${souljuicerEditorPath(heldEntry.id)}?restored=${timestamp}&entry=${entryId}&scope=${scope}`,
     );
   },
+  release: createReleaseAction(
+    "the-souljuicer",
+    () => readSouljuicerFile(),
+    () => releaseSouljuicerFile(),
+  ),
 };

@@ -213,19 +213,11 @@ const EDITOR_SOURCES = [
 const repoFile = (relative: string) =>
   readFileSync(resolve(process.cwd(), relative), "utf8");
 
-describe("poems is the only editor with a ?/release action", () => {
-  it("offers no release action on any other editor route", () => {
-    EDITOR_SOURCES.filter((path) => path.includes("poems/edit")).forEach(
-      (path) => {
-        expect(repoFile(path), path).toContain("release:");
-      },
-    );
-
-    EDITOR_SOURCES.filter((path) => !path.includes("poems/edit")).forEach(
-      (path) => {
-        expect(repoFile(path), path).not.toContain("release:");
-      },
-    );
+describe("every editor route has a ?/release action", () => {
+  it("offers a release action on every editor route, poems included", () => {
+    EDITOR_SOURCES.forEach((path) => {
+      expect(repoFile(path), path).toContain("release:");
+    });
   });
 });
 
@@ -277,43 +269,86 @@ describe("a successful release lands back on the editor it was released from", (
   });
 });
 
-const POEMS_PAGE_SOURCE = "src/routes/poems/edit/[...pid]/+page.svelte";
-const POEMS_PANE_SOURCE = "src/routes/poems/edit/_components/EditPane.svelte";
+const EDITOR_PAGE_SOURCES = [
+  "src/routes/poems/edit/[...pid]/+page.svelte",
+  "src/routes/web-experience/edit/[...wid]/+page.svelte",
+  "src/routes/the-quintuplapus/edit/[...aid]/+page.svelte",
+  "src/routes/the-souljuicer/edit/[...aid]/+page.svelte",
+  "src/routes/landing/edit/[...sid]/+page.svelte",
+  "src/routes/layout/edit/+page.svelte",
+  "src/routes/terms-of-service/edit/+page.svelte",
+  "src/routes/lego-mocs/edit/[...id]/+page.svelte",
+  "src/routes/the-cloud-magician/edit/[...id]/+page.svelte",
+  "src/routes/the-cloud-magician/prelims/edit/[...id]/+page.svelte",
+];
+
+const EDITOR_PANE_SOURCES = [
+  "src/routes/poems/edit/_components/EditPane.svelte",
+  "src/routes/web-experience/edit/_components/EditPane.svelte",
+  "src/routes/the-quintuplapus/edit/_components/EditPane.svelte",
+  "src/routes/the-souljuicer/edit/_components/EditPane.svelte",
+  "src/routes/landing/edit/_components/EditPane.svelte",
+  "src/routes/layout/edit/_components/EditPane.svelte",
+  "src/routes/terms-of-service/edit/_components/EditPane.svelte",
+  "src/routes/lego-mocs/edit/_components/EditPane.svelte",
+  "src/routes/the-cloud-magician/edit/_components/EditPane.svelte",
+  "src/routes/the-cloud-magician/prelims/edit/_components/EditPane.svelte",
+];
 
 describe("each form shows the conflict affordance only for the refusal its own action caused", () => {
   it("derives a save conflict that excludes the release refusal, and a release conflict that keeps it", () => {
-    const source = repoFile(POEMS_PAGE_SOURCE);
+    EDITOR_PAGE_SOURCES.forEach((path) => {
+      const source = repoFile(path);
 
-    expect(source).toContain(
-      'const saveConflict = $derived(draftConflict && form?.action !== "release");',
-    );
-    expect(source).toContain(
-      'const releaseConflict = $derived(draftConflict && form?.action === "release");',
-    );
-    expect(source).toContain("{saveConflict}");
-    expect(source).toContain("{releaseConflict}");
-    expect(source).not.toMatch(/\n\s*\{draftConflict\}/);
+      expect(source, path).toContain(
+        'const saveConflict = $derived(draftConflict && form?.action !== "release");',
+      );
+      expect(source, path).toContain(
+        'const releaseConflict = $derived(draftConflict && form?.action === "release");',
+      );
+      expect(source, path).toContain("{saveConflict}");
+      expect(source, path).toContain("{releaseConflict}");
+      expect(source, path).not.toMatch(/\n\s*\{draftConflict\}/);
+    });
   });
 
   it("keys the save form's guard off the save conflict and the release form's off the release conflict", () => {
-    const source = repoFile(POEMS_PANE_SOURCE);
-    const saveAt = source.indexOf("?/save");
-    const nextFormAt = source.indexOf("<form", saveAt + 1);
-    const saveForm = source.slice(
-      saveAt,
-      nextFormAt === -1 ? source.length : nextFormAt,
-    );
-    const releaseAt = source.indexOf("?/release");
-    const releaseForm = source.slice(
-      releaseAt,
-      source.indexOf("</form>", releaseAt),
-    );
+    EDITOR_PANE_SOURCES.forEach((path) => {
+      const source = repoFile(path);
+      const saveAt = source.indexOf("?/save");
+      const nextFormAt = source.indexOf("<form", saveAt + 1);
+      const saveForm = source.slice(
+        saveAt,
+        nextFormAt === -1 ? source.indexOf("</form>", saveAt) : nextFormAt,
+      );
 
-    expect(saveForm).toContain(
-      "<DraftGuard {draftVersion} draftConflict={saveConflict} />",
-    );
-    expect(saveForm).not.toContain("releaseConflict");
-    expect(releaseForm).toContain("draftConflict={releaseConflict}");
-    expect(releaseForm).not.toContain("{saveConflict}");
+      expect(saveForm, path).toContain(
+        "<DraftGuard {draftVersion} draftConflict={saveConflict} />",
+      );
+      expect(saveForm, path).not.toContain("releaseConflict");
+    });
+  });
+});
+
+describe("the shared release form owns the release form's guard wiring", () => {
+  it("keys its guard off the release conflict and never the save conflict", () => {
+    const source = repoFile("src/lib/editing/core/ReleaseForm.svelte");
+
+    expect(source).toContain('method="POST" action="?/release"');
+    expect(source).toContain("draftConflict={releaseConflict}");
+    expect(source).not.toContain("{saveConflict}");
+  });
+
+  it("is the release affordance each pane's gate wraps, and the pane holds no ?/release of its own", () => {
+    EDITOR_PANE_SOURCES.forEach((path) => {
+      const source = repoFile(path);
+      const gateAt = source.indexOf("{#if showReleaseButton}");
+      const gateEnd = source.indexOf("{/if}", gateAt);
+
+      expect(gateAt, path).toBeGreaterThan(-1);
+      expect(gateEnd, path).toBeGreaterThan(gateAt);
+      expect(source.slice(gateAt, gateEnd), path).toContain("<ReleaseForm");
+      expect(source, path).not.toContain("?/release");
+    });
   });
 });

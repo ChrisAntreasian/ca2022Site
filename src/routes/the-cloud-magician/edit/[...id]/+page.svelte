@@ -61,6 +61,8 @@
   const draftConflict = $derived(
     !!form && "conflict" in form && form.conflict === true,
   );
+  const saveConflict = $derived(draftConflict && form?.action !== "release");
+  const releaseConflict = $derived(draftConflict && form?.action === "release");
 </script>
 
 <svelte:head>
@@ -91,7 +93,9 @@
           onRequestDelete={openDeleteConfirm}
           submitFailed={form?.action === "save" && !!form?.message}
           draftVersion={data.draftVersion}
-          {draftConflict}
+          {saveConflict}
+          {releaseConflict}
+          showReleaseButton={data.releaseAvailable}
         />
       {:else}
         <form class="create-form" method="POST" action="?/create">

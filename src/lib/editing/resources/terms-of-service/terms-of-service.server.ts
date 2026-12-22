@@ -8,6 +8,7 @@ import { createJsonEditorStore } from "../../core/store.server";
 import {
   contentDataStore,
   publicReadScope,
+  requireReleasable,
   type ContentKey,
 } from "#lib/content.server";
 import type { SnapshotScope } from "#lib/dataStore.server";
@@ -27,6 +28,12 @@ export const readTermsOfServiceFile = async (): Promise<TermsOfServiceFile> =>
 export const readPublicTermsOfServiceFile =
   async (): Promise<TermsOfServiceFile> =>
     termsOfServiceStore.readFile(publicReadScope(termsOfServiceContentKey));
+
+export const releaseTermsOfServiceFile = async () => {
+  requireReleasable(termsOfServiceContentKey);
+
+  return termsOfServiceStore.release();
+};
 
 export const ensureTermsOfServiceBaselineSnapshot = async (
   file?: TermsOfServiceFile,

@@ -20,6 +20,7 @@ import {
   persistWebExperienceUpload,
   readWebExperienceEditorSnapshotEntries,
   readWebExperienceFile,
+  releaseWebExperienceFile,
   restoreWebExperienceEditorEntryFromSnapshot,
   saveWebExperienceEditorValue,
   writeWebExperienceFile,
@@ -54,6 +55,8 @@ import {
   tierLabel,
 } from "#lib/editing/core/restoreFormat";
 import { savedDestination } from "#lib/editing/core/savedRedirect";
+import { isReleasable } from "#lib/content.server";
+import { createReleaseAction } from "#lib/editing/core/releaseAction.server";
 import type { SnapshotScope } from "#lib/dataStore.server";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -223,6 +226,11 @@ const WEB_EXPERIENCE_EDITOR_STATUS: EditorStatusDescriptor = {
   deletable: true,
   entryFallback: "a web experience entry",
   refusalMessage: WEB_EXPERIENCE_REFUSAL_MESSAGE,
+  released: {
+    title: "Web experience released",
+    message: (version) =>
+      `The working draft was published to live (version ${version}).`,
+  },
 };
 
 export const load: PageServerLoad = async ({ cookies, params, url }) => {
@@ -268,6 +276,7 @@ export const load: PageServerLoad = async ({ cookies, params, url }) => {
     editorEnabled: isEditorUnlockedForRequest(cookies),
     savedTitle: status?.title ?? null,
     savedMessage: status?.message ?? null,
+    releaseAvailable: isReleasable("web-experience"),
     restore,
     editor: {
       key: webExperienceEditorDefinition.key,
@@ -569,4 +578,9 @@ export const actions: Actions = {
       )}?restored=${timestamp}&entry=${entryId}&scope=${scope}`,
     );
   },
+  release: createReleaseAction(
+    "web-experience",
+    () => readWebExperienceFile(),
+    () => releaseWebExperienceFile(),
+  ),
 };

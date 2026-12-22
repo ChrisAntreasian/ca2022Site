@@ -39,6 +39,7 @@ import {
   readCloudMagicianDraftFile,
   readCloudMagicianEditorSnapshotEntries,
   readCloudMagicianFile,
+  releaseCloudMagicianFile,
   restoreCloudMagicianEditorEntryFromSnapshot,
   saveCloudMagicianEditorValue,
   type RestoreCloudMagicianEditorEntryParams,
@@ -54,6 +55,8 @@ import {
   tierLabel,
 } from "#lib/editing/core/restoreFormat";
 import { savedDestination } from "#lib/editing/core/savedRedirect";
+import { isReleasable } from "#lib/content.server";
+import { createReleaseAction } from "#lib/editing/core/releaseAction.server";
 import type { SnapshotScope } from "#lib/dataStore.server";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -209,6 +212,11 @@ const CLOUD_MAGICIAN_EDITOR_STATUS: EditorStatusDescriptor = {
   deletable: true,
   entryFallback: "a post",
   refusalMessage: CLOUD_MAGICIAN_REFUSAL_MESSAGE,
+  released: {
+    title: "Cloud Magician posts released",
+    message: (version) =>
+      `The working draft was published to live (version ${version}).`,
+  },
 };
 
 export const load: PageServerLoad = async ({ cookies, params, url }) => {
@@ -240,6 +248,7 @@ export const load: PageServerLoad = async ({ cookies, params, url }) => {
     editorEnabled: isEditorUnlockedForRequest(cookies),
     savedTitle: status?.title ?? null,
     savedMessage: status?.message ?? null,
+    releaseAvailable: isReleasable("the-cloud-magician"),
     restore,
     editor: {
       key: "the-cloud-magician",
@@ -450,4 +459,9 @@ export const actions: Actions = {
       `${cloudMagicianEditorPath(heldEntry.id)}?restored=${timestamp}&entry=${entryId}&scope=${scope}`,
     );
   },
+  release: createReleaseAction(
+    "the-cloud-magician",
+    () => readCloudMagicianFile(),
+    () => releaseCloudMagicianFile(),
+  ),
 };

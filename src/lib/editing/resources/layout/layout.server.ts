@@ -8,6 +8,7 @@ import { createJsonEditorStore } from "../../core/store.server";
 import {
   contentDataStore,
   publicReadScope,
+  requireReleasable,
   type ContentKey,
 } from "#lib/content.server";
 import type { SnapshotScope } from "#lib/dataStore.server";
@@ -26,6 +27,12 @@ export const readLayoutFile = async (): Promise<LayoutFile> =>
 /** What the public layout loader reads. Under S3 this resolves to the live version. */
 export const readPublicLayoutFile = async (): Promise<LayoutFile> =>
   layoutStore.readFile(publicReadScope(layoutContentKey));
+
+export const releaseLayoutFile = async () => {
+  requireReleasable(layoutContentKey);
+
+  return layoutStore.release();
+};
 
 export const ensureLayoutBaselineSnapshot = async (file?: LayoutFile) =>
   layoutStore.ensureBaselineSnapshot(file);

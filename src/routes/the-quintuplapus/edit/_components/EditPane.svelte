@@ -6,6 +6,7 @@
   import TextInput from "#lib/form/TextInput.svelte";
 
   import DraftGuard from "#lib/editing/core/DraftGuard.svelte";
+  import ReleaseForm from "#lib/editing/core/ReleaseForm.svelte";
 
   import type { QuintuplapusEditorEntry } from "#lib/editing/resources/quintuplapus/quintuplapus";
 
@@ -21,7 +22,9 @@
     /** The draft version this page was built from, posted back by this form for the save to compare. */
     draftVersion: number;
     /** Whether the save this page was last told about was refused because that draft had moved. */
-    draftConflict?: boolean;
+    saveConflict?: boolean;
+    showReleaseButton?: boolean;
+    releaseConflict?: boolean;
   }
 
   let {
@@ -34,7 +37,9 @@
     onRequestDelete,
     submitFailed = false,
     draftVersion,
-    draftConflict = false,
+    saveConflict = false,
+    showReleaseButton = false,
+    releaseConflict = false,
   }: Props = $props();
 
   const categoryTitleError = $derived(
@@ -174,8 +179,16 @@
     </button>
   </div>
 
-  <DraftGuard {draftVersion} {draftConflict} />
+  <DraftGuard {draftVersion} draftConflict={saveConflict} />
 </form>
+
+{#if showReleaseButton}
+  <ReleaseForm
+    {draftVersion}
+    {releaseConflict}
+    label="Release Quintuplapus to live"
+  />
+{/if}
 
 <style>
   .editor-form {

@@ -25,12 +25,15 @@ import {
   listLandingEditorHistoryVersions,
   readLandingEditorSnapshotRecord,
   readLandingFile,
+  releaseLandingFile,
   restoreLandingRecordFromSnapshot,
   saveLandingSectionEditorValue,
   type RestoreLandingRecordParams,
 } from "#lib/editing/resources/landing/landing.server";
 
 import { getFormDataString } from "#lib/form-data";
+import { isReleasable } from "#lib/content.server";
+import { createReleaseAction } from "#lib/editing/core/releaseAction.server";
 import {
   draftConflictMessage,
   readDraftGuard,
@@ -229,6 +232,11 @@ const LANDING_EDITOR_STATUS: EditorStatusDescriptor = {
   saved: { title: "Section saved", message: "Home page section saved." },
   refusalMessage: LANDING_REFUSAL_MESSAGE,
   record: { named: "the home page", note: "whole record, every section" },
+  released: {
+    title: "Home page released",
+    message: (version) =>
+      `The working draft was published to live (version ${version}).`,
+  },
 };
 
 export const load: PageServerLoad = async ({ cookies, params, url }) => {
@@ -269,6 +277,7 @@ export const load: PageServerLoad = async ({ cookies, params, url }) => {
     editorEnabled: isEditorUnlockedForRequest(cookies),
     savedTitle: status?.title ?? null,
     savedMessage: status?.message ?? null,
+    releaseAvailable: isReleasable("landing"),
     restore,
     editor: {
       key: landingEditorDefinition.key,
@@ -395,4 +404,9 @@ export const actions: Actions = {
       `${landingEditorPath(landing.sections[0]?.id ?? 0)}?restored=${timestamp}&scope=${scope}`,
     );
   },
+  release: createReleaseAction(
+    "landing",
+    () => readLandingFile(),
+    () => releaseLandingFile(),
+  ),
 };

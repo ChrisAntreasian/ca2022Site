@@ -5,6 +5,7 @@
   import NumberInput from "#lib/form/NumberInput.svelte";
   import TextInput from "#lib/form/TextInput.svelte";
   import DraftGuard from "#lib/editing/core/DraftGuard.svelte";
+  import ReleaseForm from "#lib/editing/core/ReleaseForm.svelte";
 
   import type { WebExperienceTarget } from "#lib/editing/resources/web-experience/web-experience";
 
@@ -19,7 +20,9 @@
     /** The draft version this page was built from, posted back by this form for the save to compare. */
     draftVersion: number;
     /** Whether the save this page was last told about was refused because that draft had moved. */
-    draftConflict?: boolean;
+    saveConflict?: boolean;
+    showReleaseButton?: boolean;
+    releaseConflict?: boolean;
   };
 
   let {
@@ -31,7 +34,9 @@
     onRequestDelete,
     submitFailed = false,
     draftVersion,
-    draftConflict = false,
+    saveConflict = false,
+    showReleaseButton = false,
+    releaseConflict = false,
   }: Props = $props();
 
   const pageTitleError = $derived(
@@ -217,8 +222,16 @@
     </button>
   </div>
 
-  <DraftGuard {draftVersion} {draftConflict} />
+  <DraftGuard {draftVersion} draftConflict={saveConflict} />
 </form>
+
+{#if showReleaseButton}
+  <ReleaseForm
+    {draftVersion}
+    {releaseConflict}
+    label="Release web experience to live"
+  />
+{/if}
 
 <style>
   .editor-form {

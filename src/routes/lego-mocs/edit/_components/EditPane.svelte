@@ -5,6 +5,7 @@
   import TextInput from "#lib/form/TextInput.svelte";
 
   import DraftGuard from "#lib/editing/core/DraftGuard.svelte";
+  import ReleaseForm from "#lib/editing/core/ReleaseForm.svelte";
   import { legoMocImageAlt } from "#lib/editing/resources/lego-mocs/lego-mocs";
 
   import type { LegoMocsEditorEntry } from "#lib/editing/resources/lego-mocs/lego-mocs";
@@ -18,7 +19,9 @@
     onRequestDelete?: () => void;
     submitFailed?: boolean;
     draftVersion: number;
-    draftConflict?: boolean;
+    saveConflict?: boolean;
+    showReleaseButton?: boolean;
+    releaseConflict?: boolean;
   }
 
   let {
@@ -30,7 +33,9 @@
     onRequestDelete,
     submitFailed = false,
     draftVersion,
-    draftConflict = false,
+    saveConflict = false,
+    showReleaseButton = false,
+    releaseConflict = false,
   }: Props = $props();
 
   const titleError = $derived(
@@ -186,8 +191,16 @@
     </button>
   </div>
 
-  <DraftGuard {draftVersion} {draftConflict} />
+  <DraftGuard {draftVersion} draftConflict={saveConflict} />
 </form>
+
+{#if showReleaseButton}
+  <ReleaseForm
+    {draftVersion}
+    {releaseConflict}
+    label="Release Lego Mocs to live"
+  />
+{/if}
 
 <style>
   .editor-form {
