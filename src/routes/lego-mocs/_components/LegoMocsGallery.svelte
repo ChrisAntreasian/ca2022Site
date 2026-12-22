@@ -5,14 +5,12 @@
 
   interface Props {
     creations: LegoMocCreation[];
-    categoryTitle: string;
     actionHref?: string | null;
     actionLabel?: string;
   }
 
   let {
     creations,
-    categoryTitle,
     actionHref = null,
     actionLabel = "Edit post",
   }: Props = $props();
@@ -25,8 +23,6 @@
         <a class="post-action-link" href={actionHref}>{actionLabel}</a>
       </div>
     {/if}
-
-    <h1>{categoryTitle}</h1>
 
     {#if creations.length === 0}
       <p class="empty">No mocs on the page yet. Check back soon.</p>
@@ -94,11 +90,6 @@
 
   .post-action-link:hover {
     color: var(--bg-lt);
-  }
-
-  h1 {
-    font-family: var(--font-jsf);
-    margin-bottom: 2rem;
   }
 
   .empty {
