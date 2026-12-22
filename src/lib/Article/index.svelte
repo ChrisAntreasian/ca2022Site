@@ -18,6 +18,8 @@
     actionHref?: string | null;
     actionLabel?: string;
     children?: Snippet;
+    main?: Snippet;
+    navList?: Snippet;
   };
 
   let {
@@ -30,6 +32,8 @@
     actionHref = null,
     actionLabel = "Edit post",
     children,
+    main,
+    navList,
   }: ArticleProps = $props();
 
   let expanded = $state(false);
@@ -44,9 +48,9 @@
     clientNavigate(true)(`/${parentRoute}/${item.id}`, item.title);
   };
 
-  const handleLinkClick = (i: ItemT) => {
+  const handleLinkClick = (e: Event, i: ItemT) => {
     if (i.id === item.id) return;
-    setItem(i.id);
+    setItem(i.id)(e);
     expanded = false;
     captureBehavior(
       `click ${analyticsKey}`,
@@ -57,22 +61,30 @@
 
 <Shell activeTitle={item.title} bind:expanded {defaultHeadline} {wrapBasis}>
   {#snippet mainContent()}
-    <Article
-      {item}
-      subnavHeight={0}
-      scrollRequestUpdate={false}
-      measureHeight={0}
-      {analyticsKey}
-      {wrapBasis}
-      {actionHref}
-      {actionLabel}
-    />
+    {#if main}
+      {@render main()}
+    {:else}
+      <Article
+        {item}
+        subnavHeight={0}
+        scrollRequestUpdate={false}
+        measureHeight={0}
+        {analyticsKey}
+        {wrapBasis}
+        {actionHref}
+        {actionLabel}
+      />
+    {/if}
   {/snippet}
 
   {#snippet navContent()}
-    {#each items as i (i.id)}
-      <Item {item} currentItem={i} {parentRoute} {handleLinkClick} />
-    {/each}
+    {#if navList}
+      {@render navList()}
+    {:else}
+      {#each items as i (i.id)}
+        <Item {item} currentItem={i} {parentRoute} {handleLinkClick} />
+      {/each}
+    {/if}
     {@render children?.()}
   {/snippet}
 </Shell>

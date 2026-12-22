@@ -1,19 +1,56 @@
 <script lang="ts">
-  import FullscreenImage from "#lib/Fullscreen/FullscreenImage.svelte";
+  import FullScreen from "#lib/Fullscreen/index.svelte";
+  import { captureBehavior, captureDetails } from "#lib/analytics";
 
   import type { LegoMocCreation } from "../[...id]/+page.server";
 
   interface Props {
-    creations: LegoMocCreation[];
+    creation: LegoMocCreation;
+    selectedKey?: number | null;
+    onSelectImage?: (key: number) => void;
     actionHref?: string | null;
     actionLabel?: string;
   }
 
   let {
-    creations,
+    creation,
+    selectedKey = null,
+    onSelectImage,
     actionHref = null,
     actionLabel = "Edit post",
   }: Props = $props();
+
+  const activeImage = $derived(
+    creation.images.find((image) => image.key === selectedKey) ??
+      creation.images[0] ??
+      null,
+  );
+
+  const position = $derived(
+    activeImage
+      ? creation.images.findIndex((image) => image.key === activeImage.key)
+      : -1,
+  );
+
+  const paginationDetails = $derived({
+    length: creation.images.length,
+    position,
+  });
+
+  const paginateItem = (key?: string) => (step: number) => {
+    const next = creation.images[position + step];
+    if (!next) return;
+    onSelectImage?.(next.key);
+    if (key) {
+      captureBehavior(
+        `${key} click paginate`,
+        captureDetails(
+          { id: next.key, name: creation.title },
+          { direction: step > 0 ? "next" : "last" },
+        ),
+      );
+    }
+  };
 </script>
 
 <section class="lego-mocs">
@@ -24,35 +61,37 @@
       </div>
     {/if}
 
-    {#if creations.length === 0}
-      <p class="empty">No mocs on the page yet. Check back soon.</p>
-    {/if}
+    <article class="creation">
+      <h2>{creation.title}</h2>
 
-    {#each creations as creation (creation.id)}
-      <article class="creation">
-        <h2>{creation.title}</h2>
-
-        {#each creation.images as image (image.key)}
-          <figure class="moc-figure">
-            <FullscreenImage
-              id={image.key}
+      {#if activeImage}
+        <figure class="moc-figure">
+          <div class="moc-media">
+            <img src={activeImage.url} alt={activeImage.alt} />
+            <FullScreen
+              id={activeImage.key}
               title={creation.title}
-              img={image.url}
-              alt={image.alt}
+              img={activeImage.url}
+              altText={activeImage.alt}
               analyticsKey="Lego Mocs"
+              btnOffset={0}
+              {paginateItem}
+              {paginationDetails}
             />
-            <figcaption>
-              {#if image.dateLabel}
-                <span class="moc-date">{image.dateLabel}</span>
-              {/if}
-              {#if image.description}
-                <span class="moc-description">{image.description}</span>
-              {/if}
-            </figcaption>
-          </figure>
-        {/each}
-      </article>
-    {/each}
+          </div>
+          <figcaption>
+            {#if activeImage.dateLabel}
+              <span class="moc-date">{activeImage.dateLabel}</span>
+            {/if}
+            {#if activeImage.description}
+              <span class="moc-description">{activeImage.description}</span>
+            {/if}
+          </figcaption>
+        </figure>
+      {:else}
+        <p class="empty-images">This moc has no images yet.</p>
+      {/if}
+    </article>
   </div>
 </section>
 
@@ -92,10 +131,6 @@
     color: var(--bg-lt);
   }
 
-  .empty {
-    font-family: "josefin-italic";
-  }
-
   .creation {
     margin-bottom: 3rem;
   }
@@ -110,6 +145,22 @@
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
+  }
+
+  .moc-media {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+  }
+
+  .moc-media img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+
+  .empty-images {
+    font-family: "josefin-italic";
   }
 
   figcaption {
