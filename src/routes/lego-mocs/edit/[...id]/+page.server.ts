@@ -18,6 +18,7 @@ import {
 import {
   legoMocsEditorPath,
   mergeLegoMocEntry,
+  parseLegoMocImageDescriptions,
   parseLegoMocsEditorParam,
   parseLegoMocsForm,
   selectLegoMocEntry,
@@ -28,10 +29,10 @@ import {
   type LegoMocsFile,
 } from "#lib/editing/resources/lego-mocs/lego-mocs";
 import {
+  applyLegoMocImagesPatch,
   createLegoMocEntry,
   deleteLegoMocEntry,
   ensureLegoMocsBaselineSnapshot,
-  fillLegoMocEntryImageSlot,
   listLegoMocsEditorHistoryVersions,
   persistLegoMocUpload,
   readLegoMocsDraftFile,
@@ -93,23 +94,6 @@ type RestorePanel = {
   note: string | null;
   versions: RestoreVersionItem[];
   target: RestoreTarget | null;
-};
-
-const isRealDate = (value: string) => {
-  const exact = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-
-  if (!exact) {
-    return false;
-  }
-
-  const [, year, month, day] = exact;
-  const parsed = new Date(Number(year), Number(month) - 1, Number(day));
-
-  return (
-    parsed.getFullYear() === Number(year) &&
-    parsed.getMonth() === Number(month) - 1 &&
-    parsed.getDate() === Number(day)
-  );
 };
 
 const attemptLegoMocsRestore = async (
@@ -301,16 +285,12 @@ export const actions: Actions = {
 
     if (
       candidate.entries.some(
-        (entry) =>
-          !entry.title.trim() ||
-          Number.isNaN(entry.sortOrder) ||
-          entry.images.some((image) => !isRealDate(image.date)),
+        (entry) => !entry.title.trim() || Number.isNaN(entry.sortOrder),
       )
     ) {
       return fail(400, {
         action: "save",
-        message:
-          "Please provide a title, a numeric position, and a real YYYY-MM-DD date for every image.",
+        message: "Please provide a title and a numeric position before saving.",
         values: submittedValues,
       });
     }
@@ -332,27 +312,44 @@ export const actions: Actions = {
       });
     }
 
-    let saved = await saveLegoMocsEditorValue(candidate, new Date(), file);
+    const saved = await saveLegoMocsEditorValue(candidate, new Date(), file);
 
-    // One upload per image group, each landing in the slot its own hidden fields name: an existing image
-    // replaces its media, a new group fills the empty slot the save just wrote.
-    for (let index = 0; index < formValue.images.length; index += 1) {
-      const rawFile = formData.get(`images[${index}].imageFile`);
+    const removeImageIds = formData
+      .getAll("removeImageIds")
+      .map((value) => Number(String(value)))
+      .filter((value) => Number.isInteger(value) && value > 0);
+    const imageFiles = formData
+      .getAll("imageFiles")
+      .filter(
+        (candidateFile): candidateFile is File =>
+          candidateFile instanceof File && candidateFile.size > 0,
+      );
+    const descriptions = parseLegoMocImageDescriptions(formData);
+    const hasDescriptionChanges =
+      descriptions.byImageId.length > 0 ||
+      descriptions.stagedDescriptions.length > 0;
 
-      if (!(rawFile instanceof File) || rawFile.size === 0) {
-        continue;
-      }
+    if (
+      removeImageIds.length > 0 ||
+      imageFiles.length > 0 ||
+      hasDescriptionChanges
+    ) {
+      const uploaded = await Promise.all(
+        imageFiles.map((uploadSource) =>
+          persistLegoMocUpload(uploadSource, new Date()),
+        ),
+      );
 
-      const uploaded = await persistLegoMocUpload(rawFile, new Date());
-
-      saved = await fillLegoMocEntryImageSlot(
+      await applyLegoMocImagesPatch(
         saved,
         formValue.id,
         {
-          imageId: formValue.images[index]?.imageId ?? null,
-          url: formValue.images[index]?.url ?? null,
+          removeImageIds,
+          images: uploaded,
+          descriptionsById: descriptions.byImageId,
+          stagedDescriptions: descriptions.stagedDescriptions,
         },
-        uploaded,
+        new Date(),
       );
     }
 

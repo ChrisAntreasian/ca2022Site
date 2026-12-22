@@ -11,6 +11,7 @@
     id: number | string;
     url: string;
     alt: string;
+    description?: string;
   };
 
   interface Props {
@@ -23,6 +24,7 @@
     singleImage?: SingleImage | null;
     galleryImages?: ReadonlyArray<GalleryImage>;
     removeFieldName?: string;
+    imageDescriptions?: boolean;
   }
 
   let {
@@ -34,6 +36,7 @@
     singleImage = null,
     galleryImages = [],
     removeFieldName,
+    imageDescriptions = false,
   }: Props = $props();
 
   let uploadInput = $state<HTMLInputElement | null>(null);
@@ -267,6 +270,16 @@
                     Remove
                   </button>
                 {/if}
+                {#if imageDescriptions}
+                  <input
+                    class="description-input"
+                    type="text"
+                    name={`imageDescriptions[${image.id}]`}
+                    value={image.description ?? ""}
+                    aria-label={`Description for ${fileNameFromUrl(image.url)}`}
+                    placeholder="Optional description"
+                  />
+                {/if}
               </div>
               <div class="media-thumb-wrap">
                 <img
@@ -291,6 +304,15 @@
                 >
                   Remove
                 </button>
+                {#if imageDescriptions}
+                  <input
+                    class="description-input"
+                    type="text"
+                    name={`imageDescriptions[staged-${index}]`}
+                    aria-label={`Description for ${media.name}`}
+                    placeholder="Optional description"
+                  />
+                {/if}
               </div>
               <div class="media-thumb-wrap">
                 <img
@@ -504,6 +526,12 @@
     line-height: 1.1rem;
     text-decoration: underline;
     cursor: pointer;
+  }
+
+  .description-input {
+    width: 100%;
+    font-family: var(--font-jsf);
+    font-size: 0.9rem;
   }
 
   .remove-link {

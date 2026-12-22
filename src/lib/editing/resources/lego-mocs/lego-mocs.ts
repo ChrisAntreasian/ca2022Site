@@ -354,6 +354,89 @@ export const applyLegoMocImagePatch = (
   };
 };
 
+export type LegoMocsImageGalleryPatch = {
+  removeImageIds?: ReadonlyArray<number>;
+  images?: ReadonlyArray<UploadedImageAsset>;
+  descriptionsById?: ReadonlyArray<{ imageId: number; description: string }>;
+  stagedDescriptions?: ReadonlyArray<string>;
+};
+
+export const applyLegoMocImageGalleryPatch = (
+  file: LegoMocsFile,
+  entryId: number,
+  patch: LegoMocsImageGalleryPatch,
+  now = new Date(),
+): LegoMocsFile => {
+  const timestamp = now.toISOString();
+  const removeIds = new Set(patch.removeImageIds ?? []);
+  const descriptionById = new Map(
+    (patch.descriptionsById ?? []).map((entry) => [
+      entry.imageId,
+      entry.description,
+    ]),
+  );
+  let nextId = nextLegoMocsMediaId(file);
+
+  return {
+    ...file,
+    data: {
+      ...file.data,
+      data: (file.data.data ?? []).map((entry) => {
+        if (entry.id !== entryId) {
+          return entry;
+        }
+
+        const kept = (entry.attributes.images ?? [])
+          .filter(
+            (image) =>
+              image.image.data === null || !removeIds.has(image.image.data.id),
+          )
+          .map((image) => {
+            const id = image.image.data?.id;
+            const description =
+              id === undefined ? undefined : descriptionById.get(id);
+
+            if (description === undefined) {
+              return image;
+            }
+
+            return {
+              image: image.image,
+              date: image.date,
+              ...(description ? { description } : {}),
+            };
+          });
+        const added = (patch.images ?? []).map((asset, index) => {
+          const mediaId = nextId;
+          nextId += 1;
+          const stagedDescription = patch.stagedDescriptions?.[index];
+
+          return {
+            image: {
+              data: {
+                id: mediaId,
+                attributes: toStrapiImageAttributes(asset, timestamp),
+              },
+            },
+            date: timestamp.slice(0, 10),
+            ...(stagedDescription ? { description: stagedDescription } : {}),
+          };
+        });
+
+        return {
+          ...entry,
+          attributes: {
+            ...entry.attributes,
+            updatedAt: timestamp,
+            images: [...kept, ...added],
+          },
+        };
+      }),
+    },
+    timestamp: now.getTime(),
+  };
+};
+
 export const formatLegoMocDate = (value: string): string => {
   const exact = /^(\d{4})-(\d{2})-(\d{2})/.exec(value.trim());
 
