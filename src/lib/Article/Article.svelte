@@ -7,6 +7,7 @@
   import { getContext } from "svelte";
   import type { Item } from "./types";
   import Fullscreen from "#lib/Fullscreen/index.svelte";
+  import PostHeader from "./PostHeader.svelte";
   import { captureBehavior, captureDetails } from "#lib/analytics";
 
   interface Props {
@@ -135,17 +136,12 @@
           fadeOut = false;
         }}
       >
-        {#if actionHref}
-          <div class="article-actions">
-            <a class="post-action-link" href={actionHref}>{actionLabel}</a>
-          </div>
-        {/if}
-
-        {#if item.logo}
-          <img src={item.logo} alt={item.title} />
-        {:else}
-          <h3>{item.title}</h3>
-        {/if}
+        <PostHeader
+          title={item.title}
+          logo={item.logo}
+          {actionHref}
+          {actionLabel}
+        />
 
         {#if item.link}
           <div>
@@ -210,29 +206,6 @@
   h4 {
     margin-top: 1rem;
   }
-  .article-actions {
-    position: absolute;
-    top: 0;
-    right: 0;
-    display: flex;
-    justify-content: flex-end;
-  }
-  .post-action-link {
-    display: inline-flex;
-    align-items: center;
-    justify-content: flex-end;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--bg-dk);
-    text-decoration: none;
-    font-family: var(--font-jsf);
-    font-size: 1.15rem;
-    line-height: 1.5rem;
-  }
-  .post-action-link:hover {
-    color: var(--bg-lt);
-  }
   ul {
     display: flex;
     flex-wrap: wrap;
@@ -253,9 +226,6 @@
   li:hover {
     border-color: var(--bg-lt);
   }
-  img {
-    height: 4rem;
-  }
 
   @media (max-width: 767.98px) {
     article,
@@ -267,17 +237,6 @@
     }
     .wrap {
       max-width: 30rem;
-    }
-    .article-actions {
-      position: static;
-      margin: 0 0 1rem;
-    }
-    h3 {
-      display: none;
-    }
-    img {
-      padding-top: 1rem;
-      height: 3rem;
     }
     ul {
       flex-direction: column;

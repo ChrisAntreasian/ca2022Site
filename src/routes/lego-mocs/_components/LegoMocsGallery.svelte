@@ -1,24 +1,23 @@
 <script lang="ts">
   import FullScreen from "#lib/Fullscreen/index.svelte";
+  import PostHeader from "#lib/Article/PostHeader.svelte";
   import { captureBehavior, captureDetails } from "#lib/analytics";
 
   import type { LegoMocCreation } from "../[...id]/+page.server";
 
   interface Props {
     creation: LegoMocCreation;
-    selectedKey?: number | null;
-    onSelectImage?: (key: number) => void;
     actionHref?: string | null;
     actionLabel?: string;
   }
 
   let {
     creation,
-    selectedKey = null,
-    onSelectImage,
     actionHref = null,
     actionLabel = "Edit post",
   }: Props = $props();
+
+  let selectedKey: number | null = $state(null);
 
   const activeImage = $derived(
     creation.images.find((image) => image.key === selectedKey) ??
@@ -40,7 +39,7 @@
   const paginateItem = (key?: string) => (step: number) => {
     const next = creation.images[position + step];
     if (!next) return;
-    onSelectImage?.(next.key);
+    selectedKey = next.key;
     if (key) {
       captureBehavior(
         `${key} click paginate`,
@@ -55,14 +54,8 @@
 
 <section class="lego-mocs">
   <div class="wrap">
-    {#if actionHref}
-      <div class="actions">
-        <a class="post-action-link" href={actionHref}>{actionLabel}</a>
-      </div>
-    {/if}
-
     <article class="creation">
-      <h2>{creation.title}</h2>
+      <PostHeader title={creation.title} {actionHref} {actionLabel} />
 
       {#if activeImage}
         <figure class="moc-figure">
@@ -74,20 +67,35 @@
               img={activeImage.url}
               altText={activeImage.alt}
               analyticsKey="Lego Mocs"
-              btnOffset={0}
+              btnOffset={100}
               {paginateItem}
               {paginationDetails}
             />
           </div>
           <figcaption>
             {#if activeImage.dateLabel}
-              <span class="moc-date">{activeImage.dateLabel}</span>
+              <div class="moc-date">{activeImage.dateLabel}</div>
             {/if}
             {#if activeImage.description}
-              <span class="moc-description">{activeImage.description}</span>
+              <div class="moc-description">{activeImage.description}</div>
             {/if}
           </figcaption>
         </figure>
+
+        <h4>Screenshots</h4>
+        <ul class="shots">
+          {#each creation.images as image (image.key)}
+            <li class:selected={activeImage?.key === image.key}>
+              <button
+                type="button"
+                class="shot"
+                onclick={() => (selectedKey = image.key)}
+              >
+                <img src={image.url} alt={image.alt} />
+              </button>
+            </li>
+          {/each}
+        </ul>
       {:else}
         <p class="empty-images">This moc has no images yet.</p>
       {/if}
@@ -97,51 +105,19 @@
 
 <style>
   .lego-mocs {
-    width: 100%;
+    width: 66.66%;
     display: flex;
     justify-content: center;
-    padding: calc(var(--space-md) + 1rem) 1rem 3rem;
+    padding: 1.3333rem 2rem 2rem;
   }
 
   .wrap {
     width: 100%;
-    max-width: var(--wrapper-width, 60rem);
-  }
-
-  .actions {
-    display: flex;
-    justify-content: flex-end;
-    margin-bottom: 1rem;
-  }
-
-  .post-action-link {
-    display: inline-flex;
-    align-items: center;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--bg-dk);
-    text-decoration: none;
-    font-family: var(--font-jsf);
-    font-size: 1.15rem;
-    line-height: 1.5rem;
-  }
-
-  .post-action-link:hover {
-    color: var(--bg-lt);
-  }
-
-  .creation {
-    margin-bottom: 3rem;
-  }
-
-  .creation h2 {
-    font-family: var(--font-jsf);
-    margin-bottom: 1rem;
+    position: relative;
   }
 
   .moc-figure {
-    margin: 0 0 2rem;
+    margin: 1rem 0 2rem;
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
@@ -161,17 +137,80 @@
 
   .empty-images {
     font-family: "josefin-italic";
+    margin-top: 1rem;
   }
 
   figcaption {
-    display: flex;
-    gap: 0.75rem;
-    flex-wrap: wrap;
     font-family: "josefin-italic";
     font-size: 1rem;
   }
 
   .moc-date {
     font-family: "josefin-bold";
+  }
+
+  h4 {
+    margin-top: 1rem;
+  }
+
+  .shots {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 1rem;
+    margin-top: 0.5rem;
+  }
+
+  .shots li {
+    display: flex;
+    width: calc((100% - 2rem) / 3);
+    aspect-ratio: 1 / 0.75;
+    border: var(--space-md) solid var(--bg-dk);
+    border-radius: 0.333rem;
+    box-sizing: border-box;
+    overflow: hidden;
+    transition: border 250ms ease-out;
+  }
+
+  .shots li:hover {
+    border-color: var(--bg-lt);
+  }
+
+  .shot {
+    display: flex;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .shot img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  @media (max-width: 767.98px) {
+    .lego-mocs {
+      width: 100%;
+      padding: 1.3333rem 1rem 2rem;
+    }
+
+    .wrap {
+      max-width: 30rem;
+    }
+
+    .shots {
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .shots li {
+      width: 100%;
+      aspect-ratio: initial;
+      border: none;
+      justify-content: center;
+    }
   }
 </style>

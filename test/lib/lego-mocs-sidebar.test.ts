@@ -50,19 +50,11 @@ describe("Lego Mocs page: Article chrome sidebar", () => {
 
   afterEach(cleanup);
 
-  it("composes Shell, Nav and Item: the sidebar drills into the selected creation and Back lists every creation, with main rendering only the selected one", async () => {
+  it("composes Shell, Nav and Item: the sidebar lists every creation as a post link, with main rendering only the selected one", () => {
     render(LegoMocsPage, { props: { data: legoPageData() } });
 
     expect(document.querySelector(".w-sidebar")).not.toBeNull();
     expect(document.querySelector(".bnav")).not.toBeNull();
-    expect(document.querySelectorAll("a.sidebar-link")).toHaveLength(0);
-
-    const backRow = document.querySelector<HTMLButtonElement>(
-      ".bnav li button.sidebar-button",
-    );
-    expect(backRow?.textContent).toBe("Back");
-
-    await fireEvent.click(backRow!);
 
     const links = Array.from(
       document.querySelectorAll<HTMLAnchorElement>("a.sidebar-link"),
@@ -72,28 +64,24 @@ describe("Lego Mocs page: Article chrome sidebar", () => {
       "/lego-mocs/1/the-first-build",
       "/lego-mocs/2/the-second-build",
     ]);
+    expect(document.querySelectorAll(".bnav .sidebar-button")).toHaveLength(0);
 
     const headings = Array.from(
-      document.querySelectorAll("article.creation h2"),
+      document.querySelectorAll("section.lego-mocs h3"),
     ).map((heading) => heading.textContent);
 
     expect(headings).toEqual(["the first build"]);
     expect(document.querySelectorAll("figure.moc-figure")).toHaveLength(1);
   });
 
-  it("marks the selected creation's sidebar item active", async () => {
+  it("marks the selected creation's sidebar item active", () => {
     const second = legoCreation(2, "the second build");
 
     render(LegoMocsPage, {
       props: { data: legoPageData({ creation: second }) },
     });
 
-    const backRow = document.querySelector<HTMLButtonElement>(
-      ".bnav li button.sidebar-button",
-    );
-    await fireEvent.click(backRow!);
-
-    const active = document.querySelector("li.active");
+    const active = document.querySelector(".bnav li.active");
 
     expect(active).not.toBeNull();
     expect(
@@ -159,11 +147,6 @@ describe("Lego Mocs page: Article chrome sidebar", () => {
 
   it("clientNavigates in place to the slug-shaped URL when a sidebar post is clicked", async () => {
     render(LegoMocsPage, { props: { data: legoPageData() } });
-
-    const backRow = document.querySelector<HTMLButtonElement>(
-      ".bnav li button.sidebar-button",
-    );
-    await fireEvent.click(backRow!);
 
     const links = Array.from(
       document.querySelectorAll<HTMLAnchorElement>("a.sidebar-link"),
