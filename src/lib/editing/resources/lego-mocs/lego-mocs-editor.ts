@@ -1,10 +1,6 @@
 import { getFormDataString } from "#lib/form-data";
 
-import type {
-  LegoMocsEditorEntry,
-  LegoMocsEditorImage,
-  LegoMocsEditorValue,
-} from "./lego-mocs";
+import type { LegoMocsEditorEntry, LegoMocsEditorValue } from "./lego-mocs";
 
 export const legoMocsEditorPath = (entryId: number) =>
   `/lego-mocs/edit/${entryId}`;
@@ -20,43 +16,14 @@ export const parseLegoMocsEditorParam = (param?: string) => {
   return Number.isInteger(entryId) && entryId > 0 ? entryId : null;
 };
 
-export type LegoMocsFormImage = LegoMocsEditorImage;
-
 export type LegoMocsFormValue = {
   id: number;
   title: string;
   sortOrder: number;
-  images: LegoMocsFormImage[];
 };
-
-const imageGroupPosted = (formData: FormData, index: number) =>
-  formData.has(`images[${index}].date`) ||
-  formData.has(`images[${index}].imageId`) ||
-  formData.has(`images[${index}].url`) ||
-  formData.has(`images[${index}].imageFile`);
 
 export const parseLegoMocsForm = (formData: FormData): LegoMocsFormValue => {
   const rawSortOrder = formData.get("sortOrder");
-  const images: LegoMocsFormImage[] = [];
-
-  for (let index = 0; imageGroupPosted(formData, index); index += 1) {
-    const rawImageId = getFormDataString(
-      formData,
-      `images[${index}].imageId`,
-    ).trim();
-    const rawUrl = getFormDataString(formData, `images[${index}].url`).trim();
-
-    images.push({
-      imageId: /^\d+$/.test(rawImageId) ? Number(rawImageId) : null,
-      url: rawUrl === "" ? null : rawUrl,
-      name: getFormDataString(formData, `images[${index}].name`).trim(),
-      date: getFormDataString(formData, `images[${index}].date`).trim(),
-      description: getFormDataString(
-        formData,
-        `images[${index}].description`,
-      ).trim(),
-    });
-  }
 
   return {
     id: Number(getFormDataString(formData, "id") || "0"),
@@ -65,7 +32,45 @@ export const parseLegoMocsForm = (formData: FormData): LegoMocsFormValue => {
       typeof rawSortOrder === "string" && rawSortOrder.trim() !== ""
         ? Number(rawSortOrder)
         : Number.NaN,
-    images,
+  };
+};
+
+export type LegoMocImageDescriptionsForm = {
+  byImageId: Array<{ imageId: number; description: string }>;
+  stagedDescriptions: string[];
+};
+
+export const parseLegoMocImageDescriptions = (
+  formData: FormData,
+): LegoMocImageDescriptionsForm => {
+  const byImageId: Array<{ imageId: number; description: string }> = [];
+  const staged: Array<{ index: number; description: string }> = [];
+
+  for (const [key, value] of formData.entries()) {
+    if (!key.startsWith("imageDescriptions[")) {
+      continue;
+    }
+
+    const inner = key.slice("imageDescriptions[".length, -1).trim();
+    const description = String(value).trim();
+
+    if (/^\d+$/.test(inner)) {
+      byImageId.push({ imageId: Number(inner), description });
+      continue;
+    }
+
+    const stagedMatch = /^staged-(\d+)$/.exec(inner);
+
+    if (stagedMatch) {
+      staged.push({ index: Number(stagedMatch[1]), description });
+    }
+  }
+
+  staged.sort((left, right) => left.index - right.index);
+
+  return {
+    byImageId,
+    stagedDescriptions: staged.map((entry) => entry.description),
   };
 };
 
@@ -80,7 +85,6 @@ export const mergeLegoMocEntry = (
           ...entry,
           title: formValue.title,
           sortOrder: formValue.sortOrder,
-          images: formValue.images,
         } satisfies LegoMocsEditorEntry)
       : entry,
   ),

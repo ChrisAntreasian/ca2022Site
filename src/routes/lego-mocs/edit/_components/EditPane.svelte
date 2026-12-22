@@ -46,28 +46,19 @@
       ? "Position must be a number."
       : undefined,
   );
-  const imagesError = $derived(
-    submitFailed && entry.images.some((image) => !image.date.trim())
-      ? "Every image needs a date (YYYY-MM-DD)."
-      : undefined,
+
+  const galleryImages = $derived(
+    entry.images.map((image, index) => ({
+      id: image.imageId ?? -index - 1,
+      url: image.url ?? "",
+      alt: legoMocImageAlt({
+        imageDescription: image.description,
+        entryTitle: entry.title,
+        imageName: image.name,
+      }),
+      description: image.description,
+    })),
   );
-
-  const addImage = () => {
-    entry = {
-      ...entry,
-      images: [
-        ...entry.images,
-        { imageId: null, url: null, name: "", date: "", description: "" },
-      ],
-    };
-  };
-
-  const removeImage = (index: number) => {
-    entry = {
-      ...entry,
-      images: entry.images.filter((_, i) => i !== index),
-    };
-  };
 </script>
 
 <form
@@ -103,75 +94,22 @@
   </section>
 
   <section class="form-section" aria-label="Moc images">
-    {#if imagesError}
-      <p class="field-error" role="alert">{imagesError}</p>
-    {/if}
-
     {#if entry.images.length === 0}
       <p class="empty-images">
         This moc has no images yet. Add one for every iteration of the build.
       </p>
     {/if}
 
-    {#each entry.images as image, index (index)}
-      <div class="image-group">
-        <input
-          type="hidden"
-          name="images[{index}].imageId"
-          value={image.imageId ?? ""}
-        />
-        <input
-          type="hidden"
-          name="images[{index}].url"
-          value={image.url ?? ""}
-        />
-        <input type="hidden" name="images[{index}].name" value={image.name} />
-
-        <TextInput
-          id="images-{index}-date"
-          name="images[{index}].date"
-          label="Image Date"
-          bind:value={image.date}
-          placeholder="2023-01-10"
-          required
-        />
-
-        <TextInput
-          id="images-{index}-description"
-          name="images[{index}].description"
-          label="Image Description"
-          bind:value={image.description}
-          placeholder="Optional: what changed in this iteration"
-        />
-
-        <ImageUploadSection
-          sectionTitle="Image {index + 1}"
-          uploadInputId="images-{index}-imageFile"
-          uploadInputName="images[{index}].imageFile"
-          uploadDescription="Upload a new image for this slot."
-          singleImage={image.url
-            ? {
-                url: image.url,
-                alt: legoMocImageAlt({
-                  imageDescription: image.description,
-                  entryTitle: entry.title,
-                  imageName: image.name,
-                }),
-              }
-            : null}
-        />
-
-        <Button
-          type="button"
-          variant="warning"
-          onclick={() => removeImage(index)}
-        >
-          Remove image {index + 1}
-        </Button>
-      </div>
-    {/each}
-
-    <Button type="button" onclick={addImage}>Add image</Button>
+    <ImageUploadSection
+      sectionTitle="Images"
+      uploadInputId="imageFiles"
+      uploadInputName="imageFiles"
+      uploadDescription="Upload one or more images to append to this moc's gallery."
+      multiple
+      removeFieldName="removeImageIds"
+      imageDescriptions
+      {galleryImages}
+    />
   </section>
 
   <div class="actions">
@@ -215,16 +153,6 @@
     gap: 1rem;
   }
 
-  .image-group {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    border: 1px solid var(--off-bk);
-    border-radius: var(--space-md);
-    padding: 1rem;
-  }
-
-  .field-error,
   .empty-images {
     margin: 0;
     font-family: "josefin-italic";

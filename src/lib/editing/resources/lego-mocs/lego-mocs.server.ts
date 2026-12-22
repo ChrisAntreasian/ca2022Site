@@ -4,6 +4,7 @@ import { getS3Client, uploadS3File } from "#lib/s3";
 
 import {
   addLegoMocEntry,
+  applyLegoMocImageGalleryPatch,
   applyLegoMocImagePatch,
   legoMocsFileC,
   makeLegoMocsSkeleton,
@@ -14,6 +15,7 @@ import {
   type LegoMocsEditorEntry,
   type LegoMocsEditorValue,
   type LegoMocsFile,
+  type LegoMocsImageGalleryPatch,
   type LegoMocsImageMarker,
   type UploadedImageAsset,
 } from "./lego-mocs";
@@ -139,6 +141,19 @@ export const fillLegoMocEntryImageSlot = async (
   now = new Date(),
 ) => {
   const updated = applyLegoMocImagePatch(file, entryId, marker, image, now);
+
+  await writeLegoMocsFile(updated);
+
+  return updated;
+};
+
+export const applyLegoMocImagesPatch = async (
+  file: LegoMocsFile,
+  entryId: number,
+  patch: LegoMocsImageGalleryPatch,
+  now = new Date(),
+) => {
+  const updated = applyLegoMocImageGalleryPatch(file, entryId, patch, now);
 
   await writeLegoMocsFile(updated);
 

@@ -79,6 +79,7 @@ const mockSession = () => {
 
 const mockLegoMocsServer = (overrides: Record<string, unknown> = {}) => {
   vi.doMock("#lib/editing/resources/lego-mocs/lego-mocs.server", () => ({
+    applyLegoMocImagesPatch: vi.fn(),
     createLegoMocEntry: vi.fn(),
     deleteLegoMocEntry: vi.fn(async () => mockFile),
     ensureLegoMocsBaselineSnapshot: vi.fn(),
@@ -143,7 +144,7 @@ describe("Lego Mocs edit page server", () => {
     expect(result.savedMessage).toBe("Lego moc saved.");
   });
 
-  it("persists the posted fields, one dated image per group, when the draft is current", async () => {
+  it("persists the posted fields and keeps the stored images when the draft is current", async () => {
     vi.doMock("@sveltejs/kit", async () => {
       const actual =
         await vi.importActual<typeof import("@sveltejs/kit")>("@sveltejs/kit");
@@ -179,11 +180,6 @@ describe("Lego Mocs edit page server", () => {
     formData.set("id", "4");
     formData.set("title", "The Renamed Build");
     formData.set("sortOrder", "5");
-    formData.set("images[0].imageId", "40");
-    formData.set("images[0].url", "/uploads/fourth.png");
-    formData.set("images[0].name", "fourth.png");
-    formData.set("images[0].date", "2026-06-02");
-    formData.set("images[0].description", "the new iteration");
     formData.set("draftVersion", String(DRAFT_TIMESTAMP));
 
     await expect(
@@ -207,10 +203,15 @@ describe("Lego Mocs edit page server", () => {
       title: "The Renamed Build",
       sortOrder: 5,
     });
-    expect(savedEntry?.images[0]).toMatchObject({
-      date: "2026-06-02",
-      description: "the new iteration",
-    });
+    expect(savedEntry?.images).toEqual([
+      {
+        imageId: 40,
+        url: "/uploads/fourth.png",
+        name: "fourth.png",
+        date: "2026-05-01",
+        description: "",
+      },
+    ]);
   });
 
   it("refuses a save whose draftVersion is stale, before writing anything", async () => {
@@ -227,7 +228,6 @@ describe("Lego Mocs edit page server", () => {
     formData.set("id", "4");
     formData.set("title", "A save from an older page");
     formData.set("sortOrder", "5");
-    formData.set("images[0].date", "2026-06-02");
     formData.set("draftVersion", "1");
 
     const result = (await actions.save({
@@ -276,7 +276,7 @@ describe("Lego Mocs edit page server", () => {
     });
   });
 
-  it("threads each upload through the file the previous fill returned", async () => {
+  it("hands every staged upload, removal and description to one images patch built on the saved file", async () => {
     vi.doMock("@sveltejs/kit", async () => {
       const actual =
         await vi.importActual<typeof import("@sveltejs/kit")>("@sveltejs/kit");
@@ -295,12 +295,16 @@ describe("Lego Mocs edit page server", () => {
     const saveLegoMocsEditorValue = vi.fn(async (): Promise<MarkerFile> => ({
       marker: 0,
     }));
-    const fillLegoMocEntryImageSlot: Mock<
+    const applyLegoMocImagesPatch: Mock<
       (
         file: MarkerFile,
         entryId: number,
-        slot: { imageId: number | null; url: string | null },
-        image: { name: string; mime: string; size: number; url: string },
+        patch: {
+          removeImageIds: number[];
+          images: { name: string; mime: string; size: number; url: string }[];
+          descriptionsById: { imageId: number; description: string }[];
+          stagedDescriptions: string[];
+        },
         now: Date,
       ) => Promise<MarkerFile>
     > = vi.fn(async (file) => ({ marker: file.marker + 1 }));
@@ -313,7 +317,7 @@ describe("Lego Mocs edit page server", () => {
 
     mockLegoMocsServer({
       saveLegoMocsEditorValue,
-      fillLegoMocEntryImageSlot,
+      applyLegoMocImagesPatch,
       persistLegoMocUpload,
     });
 
@@ -324,20 +328,22 @@ describe("Lego Mocs edit page server", () => {
     formData.set("id", "4");
     formData.set("title", "The Renamed Build");
     formData.set("sortOrder", "5");
-    formData.set("images[0].date", "2026-06-02");
-    formData.set(
-      "images[0].imageFile",
+    formData.append(
+      "imageFiles",
       new File(["one"], "one.png", {
         type: "image/png",
       }),
     );
-    formData.set("images[1].date", "2026-06-03");
-    formData.set(
-      "images[1].imageFile",
+    formData.append(
+      "imageFiles",
       new File(["two"], "two.png", {
         type: "image/png",
       }),
     );
+    formData.append("removeImageIds", "40");
+    formData.set("imageDescriptions[40]", "the old caption");
+    formData.set("imageDescriptions[staged-0]", "the first new one");
+    formData.set("imageDescriptions[staged-1]", "the second new one");
     formData.set("draftVersion", String(DRAFT_TIMESTAMP));
 
     await expect(
@@ -352,10 +358,27 @@ describe("Lego Mocs edit page server", () => {
     });
 
     expect(persistLegoMocUpload).toHaveBeenCalledTimes(2);
-    expect(fillLegoMocEntryImageSlot).toHaveBeenCalledTimes(2);
-    expect(fillLegoMocEntryImageSlot.mock.calls[0]?.[0]).toEqual({ marker: 0 });
-    expect(fillLegoMocEntryImageSlot.mock.calls[1]?.[0]).toEqual({ marker: 1 });
-    expect(fillLegoMocEntryImageSlot.mock.calls[0]?.[3].name).toBe("one.png");
-    expect(fillLegoMocEntryImageSlot.mock.calls[1]?.[3].name).toBe("two.png");
+    expect(applyLegoMocImagesPatch).toHaveBeenCalledTimes(1);
+    expect(applyLegoMocImagesPatch.mock.calls[0]?.[0]).toEqual({ marker: 0 });
+    expect(applyLegoMocImagesPatch.mock.calls[0]?.[1]).toBe(4);
+    expect(applyLegoMocImagesPatch.mock.calls[0]?.[2]).toEqual({
+      removeImageIds: [40],
+      images: [
+        {
+          name: "one.png",
+          mime: "image/png",
+          size: 3,
+          url: "/uploads/one.png",
+        },
+        {
+          name: "two.png",
+          mime: "image/png",
+          size: 3,
+          url: "/uploads/two.png",
+        },
+      ],
+      descriptionsById: [{ imageId: 40, description: "the old caption" }],
+      stagedDescriptions: ["the first new one", "the second new one"],
+    });
   });
 });
