@@ -1456,9 +1456,17 @@ describe("every form these pages write the draft through carries the number", ()
       const span = saveFormSpan(source);
 
       expect(countOf(source, "?/save"), path).toBe(1);
-      expect(countOf(source, "<DraftGuard"), path).toBe(2);
+      expect(countOf(source, "<DraftGuard"), path).toBe(1);
+      expect(countOf(source, "<form"), path).toBe(1);
       expect(source.slice(span.start, span.end), path).toContain("<DraftGuard");
     });
+
+    const releaseFormSource = repoFile(
+      "src/lib/editing/core/ReleaseForm.svelte",
+    );
+    expect(countOf(releaseFormSource, "<form")).toBe(1);
+    expect(countOf(releaseFormSource, "<DraftGuard")).toBe(1);
+    expect(releaseFormSource).toContain("draftConflict={releaseConflict}");
   });
 
   it("keeps the delete control inside the same form, so a delete posts the number too", () => {
@@ -1477,19 +1485,19 @@ describe("every form these pages write the draft through carries the number", ()
   });
 
   it("carries the guard into the release form too, so a release compares the draft it publishes", () => {
+    const release = repoFile("src/lib/editing/core/ReleaseForm.svelte");
     EDITOR_PANE_SOURCES.forEach((path) => {
-      const pane = repoFile(path);
-      const span = saveFormSpan(pane);
-      const releaseAt = pane.indexOf("?/release");
-      const releaseFormEnd = pane.indexOf("</form>", releaseAt);
+      const span = saveFormSpan(release);
+      const releaseAt = release.indexOf("?/release");
+      const releaseFormEnd = release.indexOf("</form>", releaseAt);
 
       expect(releaseAt, path).toBeGreaterThan(-1);
       expect(releaseAt, path).toBeGreaterThan(span.end);
-      const releaseForm = pane.slice(releaseAt, releaseFormEnd);
+      const releaseForm = release.slice(releaseAt, releaseFormEnd);
       expect(releaseForm, path).toContain("<DraftGuard");
       expect(releaseForm, path).toContain("draftVersion");
       expect(releaseForm, path).toContain("releaseConflict");
-      expect(countOf(pane, "<form"), path).toBe(2);
+      expect(countOf(release, "<form"), path).toBe(1);
     });
   });
 

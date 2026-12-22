@@ -319,20 +319,36 @@ describe("each form shows the conflict affordance only for the refusal its own a
       const nextFormAt = source.indexOf("<form", saveAt + 1);
       const saveForm = source.slice(
         saveAt,
-        nextFormAt === -1 ? source.length : nextFormAt,
-      );
-      const releaseAt = source.indexOf("?/release");
-      const releaseForm = source.slice(
-        releaseAt,
-        source.indexOf("</form>", releaseAt),
+        nextFormAt === -1 ? source.indexOf("</form>", saveAt) : nextFormAt,
       );
 
       expect(saveForm, path).toContain(
         "<DraftGuard {draftVersion} draftConflict={saveConflict} />",
       );
       expect(saveForm, path).not.toContain("releaseConflict");
-      expect(releaseForm, path).toContain("draftConflict={releaseConflict}");
-      expect(releaseForm, path).not.toContain("{saveConflict}");
+    });
+  });
+});
+
+describe("the shared release form owns the release form's guard wiring", () => {
+  it("keys its guard off the release conflict and never the save conflict", () => {
+    const source = repoFile("src/lib/editing/core/ReleaseForm.svelte");
+
+    expect(source).toContain('method="POST" action="?/release"');
+    expect(source).toContain("draftConflict={releaseConflict}");
+    expect(source).not.toContain("{saveConflict}");
+  });
+
+  it("is the release affordance each pane's gate wraps, and the pane holds no ?/release of its own", () => {
+    EDITOR_PANE_SOURCES.forEach((path) => {
+      const source = repoFile(path);
+      const gateAt = source.indexOf("{#if showReleaseButton}");
+      const gateEnd = source.indexOf("{/if}", gateAt);
+
+      expect(gateAt, path).toBeGreaterThan(-1);
+      expect(gateEnd, path).toBeGreaterThan(gateAt);
+      expect(source.slice(gateAt, gateEnd), path).toContain("<ReleaseForm");
+      expect(source, path).not.toContain("?/release");
     });
   });
 });

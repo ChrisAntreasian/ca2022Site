@@ -54,6 +54,7 @@ import {
 } from "#lib/editing/core/restoreFormat";
 import { savedDestination } from "#lib/editing/core/savedRedirect";
 import { isReleasable } from "#lib/content.server";
+import { createReleaseAction } from "#lib/editing/core/releaseAction.server";
 import type { SnapshotScope } from "#lib/dataStore.server";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -465,30 +466,9 @@ export const actions: Actions = {
       `${legoMocsEditorPath(heldEntry.id)}?restored=${timestamp}&entry=${entryId}&scope=${scope}`,
     );
   },
-  release: async ({ cookies, request, url }) => {
-    requireEditorAccess(cookies);
-
-    if (!isReleasable("lego-mocs")) {
-      return fail(400, {
-        action: "release",
-        message:
-          "Releases are not available yet: live content is still bundled. Set CONTENT_LIVE_SOURCE=s3 once the data has been seeded.",
-      });
-    }
-
-    const formData = await request.formData();
-    const current = await readLegoMocsFile();
-    const conflict = refuseDraftGuard({
-      formData,
-      current: current.timestamp,
-      message: draftConflictMessage("release"),
-      action: "release",
-    });
-
-    if (conflict) return conflict;
-
-    const timestamp = await releaseLegoMocsFile();
-
-    throw redirect(303, `${url.pathname}?released=${timestamp}`);
-  },
+  release: createReleaseAction(
+    "lego-mocs",
+    () => readLegoMocsFile(),
+    () => releaseLegoMocsFile(),
+  ),
 };

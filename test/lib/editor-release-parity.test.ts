@@ -397,8 +397,40 @@ describe("every wired route computes release availability and carries a released
       expect(source, testCase.slug).toContain(
         `title: "${testCase.releasedTitle}"`,
       );
-      expect(source, testCase.slug).toContain("?released=${timestamp}");
+
+      const collapsed = source.replace(/\s+/g, " ");
+
+      expect(
+        new RegExp(
+          `release: createReleaseAction\\( "${testCase.contentKey}", \\(\\) => ${testCase.read}\\(\\), \\(\\) => ${testCase.release}\\(\\)`,
+        ).test(collapsed),
+        testCase.slug,
+      ).toBe(true);
     });
+  });
+});
+
+describe("the shared release action factory carries the whole release sequence", () => {
+  it("redirects to the released param on the editor the release was posted from", () => {
+    const source = repoFile("src/lib/editing/core/releaseAction.server.ts");
+
+    expect(source).toContain("?released=${timestamp}");
+  });
+
+  it("runs access, releasable, guard, release and redirect in that order", () => {
+    const source = repoFile("src/lib/editing/core/releaseAction.server.ts");
+
+    const accessAt = source.indexOf("requireEditorAccess(cookies)");
+    const releasableAt = source.indexOf("isReleasable(key)");
+    const guardAt = source.indexOf("refuseDraftGuard({");
+    const releasedAt = source.indexOf("release()");
+    const redirectAt = source.indexOf("redirect(303,");
+
+    expect(accessAt).toBeGreaterThan(-1);
+    expect(releasableAt).toBeGreaterThan(accessAt);
+    expect(guardAt).toBeGreaterThan(releasableAt);
+    expect(releasedAt).toBeGreaterThan(guardAt);
+    expect(redirectAt).toBeGreaterThan(releasedAt);
   });
 });
 

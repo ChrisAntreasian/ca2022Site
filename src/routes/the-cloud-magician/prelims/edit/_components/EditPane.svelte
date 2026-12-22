@@ -5,6 +5,7 @@
   import TextInput from "#lib/form/TextInput.svelte";
 
   import DraftGuard from "#lib/editing/core/DraftGuard.svelte";
+  import ReleaseForm from "#lib/editing/core/ReleaseForm.svelte";
 
   import {
     cloudMagicianPrelimImageAlt,
@@ -117,31 +118,14 @@
 </form>
 
 {#if showReleaseButton}
-  <form class="release-form" method="POST" action="?/release">
-    <p class="release-note">
-      Publishing sends the entire working draft to the live site. The copy
-      visitors were seeing is kept in history so this release can be undone.
-    </p>
-    <Button type="submit" variant="action">Release prelims to live</Button>
-    <DraftGuard {draftVersion} draftConflict={releaseConflict} />
-  </form>
+  <ReleaseForm
+    {draftVersion}
+    {releaseConflict}
+    label="Release prelims to live"
+  />
 {/if}
 
 <style>
-  .release-form {
-    margin-top: 2rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid currentColor;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    align-items: flex-end;
-  }
-
-  .release-note {
-    font-family: "josefin-regular";
-    margin: 0;
-  }
   .editor-form {
     display: flex;
     flex-direction: column;

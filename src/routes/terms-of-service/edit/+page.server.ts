@@ -28,10 +28,10 @@ import {
 
 import { getFormDataString } from "#lib/form-data";
 import { isReleasable } from "#lib/content.server";
+import { createReleaseAction } from "#lib/editing/core/releaseAction.server";
 import {
   draftConflictMessage,
   readDraftGuard,
-  refuseDraftGuard,
   refuseIfDraftChanged,
 } from "#lib/editing/core/draftGuard.server";
 import {
@@ -370,30 +370,9 @@ export const actions: Actions = {
       `${termsOfServiceEditorPath()}?restored=${timestamp}&scope=${scope}`,
     );
   },
-  release: async ({ cookies, request, url }) => {
-    requireEditorAccess(cookies);
-
-    if (!isReleasable("terms-of-service")) {
-      return fail(400, {
-        action: "release",
-        message:
-          "Releases are not available yet: live content is still bundled. Set CONTENT_LIVE_SOURCE=s3 once the data has been seeded.",
-      });
-    }
-
-    const formData = await request.formData();
-    const current = await readTermsOfServiceFile();
-    const conflict = refuseDraftGuard({
-      formData,
-      current: current.timestamp,
-      message: draftConflictMessage("release"),
-      action: "release",
-    });
-
-    if (conflict) return conflict;
-
-    const timestamp = await releaseTermsOfServiceFile();
-
-    throw redirect(303, `${url.pathname}?released=${timestamp}`);
-  },
+  release: createReleaseAction(
+    "terms-of-service",
+    () => readTermsOfServiceFile(),
+    () => releaseTermsOfServiceFile(),
+  ),
 };
