@@ -4,13 +4,13 @@
   import type { LegoMocCreation } from "../[...id]/+page.server";
 
   interface Props {
-    creations: LegoMocCreation[];
+    creation: LegoMocCreation;
     actionHref?: string | null;
     actionLabel?: string;
   }
 
   let {
-    creations,
+    creation,
     actionHref = null,
     actionLabel = "Edit post",
   }: Props = $props();
@@ -24,35 +24,29 @@
       </div>
     {/if}
 
-    {#if creations.length === 0}
-      <p class="empty">No mocs on the page yet. Check back soon.</p>
-    {/if}
+    <article class="creation">
+      <h2>{creation.title}</h2>
 
-    {#each creations as creation (creation.id)}
-      <article class="creation">
-        <h2>{creation.title}</h2>
-
-        {#each creation.images as image (image.key)}
-          <figure class="moc-figure">
-            <FullscreenImage
-              id={image.key}
-              title={creation.title}
-              img={image.url}
-              alt={image.alt}
-              analyticsKey="Lego Mocs"
-            />
-            <figcaption>
-              {#if image.dateLabel}
-                <span class="moc-date">{image.dateLabel}</span>
-              {/if}
-              {#if image.description}
-                <span class="moc-description">{image.description}</span>
-              {/if}
-            </figcaption>
-          </figure>
-        {/each}
-      </article>
-    {/each}
+      {#each creation.images as image (image.key)}
+        <figure class="moc-figure">
+          <FullscreenImage
+            id={image.key}
+            title={creation.title}
+            img={image.url}
+            alt={image.alt}
+            analyticsKey="Lego Mocs"
+          />
+          <figcaption>
+            {#if image.dateLabel}
+              <span class="moc-date">{image.dateLabel}</span>
+            {/if}
+            {#if image.description}
+              <span class="moc-description">{image.description}</span>
+            {/if}
+          </figcaption>
+        </figure>
+      {/each}
+    </article>
   </div>
 </section>
 
@@ -90,10 +84,6 @@
 
   .post-action-link:hover {
     color: var(--bg-lt);
-  }
-
-  .empty {
-    font-family: "josefin-italic";
   }
 
   .creation {

@@ -6,7 +6,7 @@
     item: Item;
     currentItem: Item;
     parentRoute: string;
-    handleLinkClick: (i: Item) => void;
+    handleLinkClick: (e: Event, i: Item) => void;
   }
 
   let { item, currentItem, parentRoute, handleLinkClick }: Props = $props();
@@ -16,7 +16,7 @@
   <a
     class="sidebar-link"
     href={`/${parentRoute}/${currentItem.id}/${cleanUrlSlug(currentItem.title)}`}
-    onclick={() => handleLinkClick(currentItem)}
+    onclick={(e) => handleLinkClick(e, currentItem)}
   >
     {#if !currentItem.omitFromNav}
       {#if currentItem.logo}
