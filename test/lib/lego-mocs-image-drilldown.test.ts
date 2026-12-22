@@ -62,72 +62,106 @@ const legoPageData = (
 const navRows = () =>
   Array.from(document.querySelectorAll<HTMLElement>(".bnav ul > li"));
 
-const navRowButton = (index: number) =>
-  navRows()[index].querySelector<HTMLButtonElement>("button")!;
-
 const mainImageSrc = () =>
   document
     .querySelector("figure.moc-figure .moc-media img")
     ?.getAttribute("src");
 
-describe("Lego Mocs: sidebar image drill-down", () => {
+const captionLines = () =>
+  Array.from(
+    document.querySelectorAll<HTMLElement>(
+      "figure.moc-figure figcaption > div",
+    ),
+  ).map((line) => ({
+    isDate: line.classList.contains("moc-date"),
+    text: line.textContent?.trim(),
+  }));
+
+const shotButtons = () =>
+  Array.from(
+    document.querySelectorAll<HTMLButtonElement>(
+      "figure.moc-figure ~ .shots .shot",
+    ),
+  );
+
+const shotImageSrc = (index: number) =>
+  shotButtons()[index].querySelector("img")?.getAttribute("src");
+
+describe("Lego Mocs: posts-only sidebar and in-place image swap", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   afterEach(cleanup);
 
-  it("drills into the selected post on load: a back row on top and one text row per image, with the shown image's row active", () => {
+  it("lists every post title in the sidebar, with no image rows and no Back row", () => {
     render(LegoMocsPage, { props: { data: legoPageData() } });
 
     expect(navRows().map((row) => row.textContent?.trim())).toEqual([
-      "Back",
-      "date -11",
-      "date -12",
-      "date -13",
+      "the first build",
+      "the second build",
     ]);
+    expect(document.querySelectorAll(".bnav .sidebar-button")).toHaveLength(0);
 
     const active = document.querySelectorAll(".bnav li.active");
 
     expect(active).toHaveLength(1);
-    expect(active[0].textContent?.trim()).toBe("date -11");
+    expect(active[0].textContent?.trim()).toBe("the first build");
   });
 
-  it("falls back to the file name when an image has no date label", () => {
-    const creation = legoCreation(1, "the first build", [
-      legoImage(-11, "/uploads/ship.png?w=800", { dateLabel: "" }),
-    ]);
-
-    render(LegoMocsPage, {
-      props: { data: legoPageData({ creation }) },
-    });
-
-    expect(navRows().map((row) => row.textContent?.trim())).toEqual([
-      "Back",
-      "ship.png",
-    ]);
-  });
-
-  it("swaps the main image in place on a sidebar image click, with no navigation", async () => {
+  it("swaps the main image in place on a thumbnail click, with no navigation", async () => {
     render(LegoMocsPage, { props: { data: legoPageData() } });
 
     expect(mainImageSrc()).toBe("/uploads/one.png");
-    expect(
-      document.querySelector("figure.moc-figure figcaption")?.textContent,
-    ).toContain("date -11");
+    expect(captionLines()).toEqual([
+      { isDate: true, text: "date -11" },
+      { isDate: false, text: "desc -11" },
+    ]);
 
-    await fireEvent.click(navRowButton(2));
+    await fireEvent.click(shotButtons()[1]);
 
     expect(mainImageSrc()).toBe("/uploads/two.png");
-    expect(
-      document.querySelector("figure.moc-figure figcaption")?.textContent,
-    ).toContain("desc -12");
-
-    const active = document.querySelectorAll(".bnav li.active");
-
-    expect(active).toHaveLength(1);
-    expect(active[0].textContent?.trim()).toBe("date -12");
+    expect(captionLines()).toEqual([
+      { isDate: true, text: "date -12" },
+      { isDate: false, text: "desc -12" },
+    ]);
     expect(goto).not.toHaveBeenCalled();
+  });
+
+  it("renders the date and the description on separate block-level caption lines", () => {
+    render(LegoMocsPage, { props: { data: legoPageData() } });
+
+    const caption = document.querySelector("figure.moc-figure figcaption")!;
+    const date = caption.querySelector(".moc-date")!;
+    const description = caption.querySelector(".moc-description")!;
+
+    expect(date.parentElement).toBe(caption);
+    expect(description.parentElement).toBe(caption);
+    expect(date.textContent).toBe("date -11");
+    expect(description.textContent).toBe("desc -11");
+    expect(date.contains(description)).toBe(false);
+  });
+
+  it("renders every image of the selected post as a thumbnail of its own url", () => {
+    render(LegoMocsPage, { props: { data: legoPageData() } });
+
+    expect(document.querySelector("section.lego-mocs h4")?.textContent).toBe(
+      "Screenshots",
+    );
+    expect(shotImageSrc(0)).toBe("/uploads/one.png");
+    expect(shotImageSrc(1)).toBe("/uploads/two.png");
+    expect(shotImageSrc(2)).toBe("/uploads/three.png");
+  });
+
+  it("puts the fullscreen trigger inside the wrapper that hugs the main image", () => {
+    render(LegoMocsPage, { props: { data: legoPageData() } });
+
+    const trigger = document.querySelector<HTMLButtonElement>(
+      "figure.moc-figure .moc-media > button.btn.open",
+    );
+
+    expect(trigger).not.toBeNull();
+    expect(trigger?.parentElement?.querySelector("img")?.tagName).toBe("IMG");
   });
 
   it("renders the first image on load before any click", () => {
@@ -140,28 +174,7 @@ describe("Lego Mocs: sidebar image drill-down", () => {
     ).toBe("date -11");
   });
 
-  it("returns to the posts list on the back row, and post clicks navigate from there", async () => {
-    render(LegoMocsPage, { props: { data: legoPageData() } });
-
-    await fireEvent.click(navRowButton(0));
-
-    const links = Array.from(
-      document.querySelectorAll<HTMLAnchorElement>("a.sidebar-link"),
-    );
-
-    expect(links.map((link) => link.getAttribute("href"))).toEqual([
-      "/lego-mocs/1/the-first-build",
-      "/lego-mocs/2/the-second-build",
-    ]);
-    expect(document.querySelectorAll(".bnav .sidebar-button")).toHaveLength(0);
-    expect(mainImageSrc()).toBe("/uploads/one.png");
-
-    await fireEvent.click(links[1]);
-
-    expect(goto).toHaveBeenCalledWith("/lego-mocs/2/the-second-build", {});
-  });
-
-  it("switching posts remounts the view: the drill-down returns with the new post's rows and first image", async () => {
+  it("navigates to another post from the sidebar, and the remounted view shows that post's strip and first image", async () => {
     const second = legoCreation(2, "the second build", [
       legoImage(-21, "/uploads/four.png"),
       legoImage(-22, "/uploads/five.png"),
@@ -170,23 +183,44 @@ describe("Lego Mocs: sidebar image drill-down", () => {
       props: { data: legoPageData() },
     });
 
-    await fireEvent.click(navRowButton(3));
+    await fireEvent.click(shotButtons()[2]);
     expect(mainImageSrc()).toBe("/uploads/three.png");
 
-    await fireEvent.click(navRowButton(0));
-    expect(document.querySelectorAll(".bnav .sidebar-link")).toHaveLength(2);
+    const links = Array.from(
+      document.querySelectorAll<HTMLAnchorElement>("a.sidebar-link"),
+    );
+
+    await fireEvent.click(links[1]);
+
+    expect(goto).toHaveBeenCalledWith("/lego-mocs/2/the-second-build", {});
 
     await rerender({ data: legoPageData({ creation: second }) });
 
-    expect(navRows().map((row) => row.textContent?.trim())).toEqual([
-      "Back",
-      "date -21",
-      "date -22",
-    ]);
     expect(mainImageSrc()).toBe("/uploads/four.png");
+    expect(shotImageSrc(1)).toBe("/uploads/five.png");
+    expect(navRows().map((row) => row.textContent?.trim())).toEqual([
+      "the first build",
+      "the second build",
+    ]);
   });
 
-  it("keeps the empty-images message with only the back row for a post with no images", () => {
+  it("renders the header action link and the post title in one header block when the editor is enabled", () => {
+    render(LegoMocsPage, {
+      props: { data: legoPageData({ editorEnabled: true }) },
+    });
+
+    const wrap = document.querySelector("section.lego-mocs .wrap")!;
+    const actionLink = wrap.querySelector<HTMLAnchorElement>(
+      ".article-actions a.post-action-link",
+    );
+    const title = wrap.querySelector("h3");
+
+    expect(actionLink?.getAttribute("href")).toBe("/lego-mocs/edit/1");
+    expect(actionLink?.textContent).toBe("Edit mocs");
+    expect(title?.textContent).toBe("the first build");
+  });
+
+  it("keeps the empty-images message and the posts sidebar for a post with no images", () => {
     const empty = legoCreation(1, "the first build", []);
 
     render(LegoMocsPage, {
@@ -197,14 +231,20 @@ describe("Lego Mocs: sidebar image drill-down", () => {
       "This moc has no images yet.",
     );
     expect(document.querySelector("figure.moc-figure")).toBeNull();
-    expect(navRows().map((row) => row.textContent?.trim())).toEqual(["Back"]);
+    expect(shotButtons()).toHaveLength(0);
+    expect(navRows().map((row) => row.textContent?.trim())).toEqual([
+      "the first build",
+      "the second build",
+    ]);
   });
 });
 
 describe("Lego Mocs: fullscreen overlay pagination over the selected post", () => {
   const openOverlay = async () => {
     await fireEvent.click(
-      document.querySelector<HTMLButtonElement>("figure.moc-figure .btn.open")!,
+      document.querySelector<HTMLButtonElement>(
+        "figure.moc-figure .moc-media > button.btn.open",
+      )!,
     );
   };
 
