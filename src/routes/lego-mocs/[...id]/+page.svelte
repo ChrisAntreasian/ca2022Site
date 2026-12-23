@@ -18,9 +18,10 @@
   );
 
   const navItems: ReadonlyArray<ArticleItem> = $derived(
-    data.creations.map((creation) => ({
+    data.creations.map((creation, index) => ({
       id: creation.id,
-      title: creation.title,
+      title: `Moc ${index + 1}`,
+      slug: creation.title,
       body: "",
     })),
   );

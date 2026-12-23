@@ -43,7 +43,7 @@
     if (!nextItem) return;
 
     item = nextItem;
-    clientNavigate(true)(`/${parentRoute}/${item.id}`, item.title);
+    clientNavigate(true)(`/${parentRoute}/${item.id}`, item.slug ?? item.title);
   };
 
   const handleLinkClick = (e: Event, i: ItemT) => {

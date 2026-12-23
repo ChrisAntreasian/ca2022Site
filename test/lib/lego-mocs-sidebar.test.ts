@@ -86,7 +86,7 @@ describe("Lego Mocs page: Article chrome sidebar", () => {
     expect(active).not.toBeNull();
     expect(
       active?.querySelector<HTMLAnchorElement>("a.sidebar-link")?.textContent,
-    ).toBe("the second build");
+    ).toBe("Moc 2");
   });
 
   it("keeps the editor action link per selected post only when the editor is enabled", () => {

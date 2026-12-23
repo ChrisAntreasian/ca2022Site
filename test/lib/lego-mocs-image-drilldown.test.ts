@@ -94,19 +94,19 @@ describe("Lego Mocs: posts-only sidebar and in-place image swap", () => {
 
   afterEach(cleanup);
 
-  it("lists every post title in the sidebar, with no image rows and no Back row", () => {
+  it("lists every post in the sidebar, with no image rows and no Back row", () => {
     render(LegoMocsPage, { props: { data: legoPageData() } });
 
     expect(navRows().map((row) => row.textContent?.trim())).toEqual([
-      "the first build",
-      "the second build",
+      "Moc 1",
+      "Moc 2",
     ]);
     expect(document.querySelectorAll(".bnav .sidebar-button")).toHaveLength(0);
 
     const active = document.querySelectorAll(".bnav li.active");
 
     expect(active).toHaveLength(1);
-    expect(active[0].textContent?.trim()).toBe("the first build");
+    expect(active[0].textContent?.trim()).toBe("Moc 1");
   });
 
   it("swaps the main image in place on a thumbnail click, with no navigation", async () => {
@@ -199,8 +199,8 @@ describe("Lego Mocs: posts-only sidebar and in-place image swap", () => {
     expect(mainImageSrc()).toBe("/uploads/four.png");
     expect(shotImageSrc(1)).toBe("/uploads/five.png");
     expect(navRows().map((row) => row.textContent?.trim())).toEqual([
-      "the first build",
-      "the second build",
+      "Moc 1",
+      "Moc 2",
     ]);
   });
 
@@ -233,8 +233,8 @@ describe("Lego Mocs: posts-only sidebar and in-place image swap", () => {
     expect(document.querySelector("figure.moc-figure")).toBeNull();
     expect(shotButtons()).toHaveLength(0);
     expect(navRows().map((row) => row.textContent?.trim())).toEqual([
-      "the first build",
-      "the second build",
+      "Moc 1",
+      "Moc 2",
     ]);
   });
 });
