@@ -192,7 +192,7 @@ describe("Lego Mocs: posts-only sidebar and in-place image swap", () => {
 
     await fireEvent.click(links[1]);
 
-    expect(goto).toHaveBeenCalledWith("/lego-mocs/2/moc-2", {});
+    expect(goto).toHaveBeenCalledWith("/lego-mocs/2/the-second-build", {});
 
     await rerender({ data: legoPageData({ creation: second }) });
 

@@ -1,6 +1,7 @@
 export type Item = {
   id: number;
   title: string;
+  slug?: string;
   body: string;
   logo?: string;
   link?: string;

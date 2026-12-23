@@ -21,6 +21,7 @@
     data.creations.map((creation, index) => ({
       id: creation.id,
       title: `Moc ${index + 1}`,
+      slug: creation.title,
       body: "",
     })),
   );

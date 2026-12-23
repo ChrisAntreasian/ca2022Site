@@ -15,7 +15,7 @@
 <li class:active={currentItem.id === item.id}>
   <a
     class="sidebar-link"
-    href={`/${parentRoute}/${currentItem.id}/${cleanUrlSlug(currentItem.title)}`}
+    href={`/${parentRoute}/${currentItem.id}/${cleanUrlSlug(currentItem.slug ?? currentItem.title)}`}
     onclick={(e) => handleLinkClick(e, currentItem)}
   >
     {#if !currentItem.omitFromNav}
