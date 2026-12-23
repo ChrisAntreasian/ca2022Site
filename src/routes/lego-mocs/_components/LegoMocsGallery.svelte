@@ -52,7 +52,7 @@
   };
 </script>
 
-<section class="lego-mocs">
+<div class="lego-mocs">
   <div class="wrap">
     <article class="creation">
       <PostHeader title={creation.title} {actionHref} {actionLabel} />
@@ -82,7 +82,7 @@
           </figcaption>
         </figure>
 
-        <h4>Screenshots</h4>
+        <h4>Details</h4>
         <ul class="shots">
           {#each creation.images as image (image.key)}
             <li class:selected={activeImage?.key === image.key}>
@@ -101,7 +101,7 @@
       {/if}
     </article>
   </div>
-</section>
+</div>
 
 <style>
   .lego-mocs {

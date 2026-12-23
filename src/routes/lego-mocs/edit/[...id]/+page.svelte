@@ -116,6 +116,13 @@
   {/snippet}
 
   {#snippet navigationPane(requestNavigation)}
+    {#if data.entries.length > 0}
+      <li class="nav-action-item">
+        <form method="POST" action="?/create">
+          <button type="submit" class="sidebar-link">+ New moc</button>
+        </form>
+      </li>
+    {/if}
     <li class="nav-action-item">
       <a
         class="sidebar-link"
@@ -178,8 +185,10 @@
   }
 
   .entry-list-item a,
-  .nav-action-item a {
+  .nav-action-item a,
+  .nav-action-item button.sidebar-link {
     display: inline-flex;
+    cursor: pointer;
   }
 
   .create-form {
