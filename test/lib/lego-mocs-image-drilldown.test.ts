@@ -145,8 +145,8 @@ describe("Lego Mocs: posts-only sidebar and in-place image swap", () => {
   it("renders every image of the selected post as a thumbnail of its own url", () => {
     render(LegoMocsPage, { props: { data: legoPageData() } });
 
-    expect(document.querySelector("section.lego-mocs h4")?.textContent).toBe(
-      "Screenshots",
+    expect(document.querySelector(".lego-mocs h4")?.textContent).toBe(
+      "Details",
     );
     expect(shotImageSrc(0)).toBe("/uploads/one.png");
     expect(shotImageSrc(1)).toBe("/uploads/two.png");
@@ -209,7 +209,7 @@ describe("Lego Mocs: posts-only sidebar and in-place image swap", () => {
       props: { data: legoPageData({ editorEnabled: true }) },
     });
 
-    const wrap = document.querySelector("section.lego-mocs .wrap")!;
+    const wrap = document.querySelector(".lego-mocs .wrap")!;
     const actionLink = wrap.querySelector<HTMLAnchorElement>(
       ".article-actions a.post-action-link",
     );

@@ -66,9 +66,9 @@ describe("Lego Mocs page: Article chrome sidebar", () => {
     ]);
     expect(document.querySelectorAll(".bnav .sidebar-button")).toHaveLength(0);
 
-    const headings = Array.from(
-      document.querySelectorAll("section.lego-mocs h3"),
-    ).map((heading) => heading.textContent);
+    const headings = Array.from(document.querySelectorAll(".lego-mocs h3")).map(
+      (heading) => heading.textContent,
+    );
 
     expect(headings).toEqual(["the first build"]);
     expect(document.querySelectorAll("figure.moc-figure")).toHaveLength(1);
