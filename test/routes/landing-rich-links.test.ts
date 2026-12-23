@@ -65,13 +65,14 @@ describe("Landing rich links for Lego Mocs and The Cloud Magician", () => {
       expect(link).toHaveAttribute("href", "/web-experience");
     });
 
-    it("renders nothing for a title with no branch", () => {
+    it("renders a generic link for a title with no branch", () => {
       render(Nav, { props: { links } });
 
-      expect(screen.queryByText("Prelims Draft")).not.toBeInTheDocument();
+      const link = screen.getByRole("link", { name: "Prelims Draft" });
+      expect(link).toHaveAttribute("href", "/the-cloud-magician/prelims");
       expect(
-        screen.queryByRole("link", { name: "Prelims Draft" }),
-      ).not.toBeInTheDocument();
+        screen.getByText("Prelims Draft sidebar copy."),
+      ).toBeInTheDocument();
     });
   });
 

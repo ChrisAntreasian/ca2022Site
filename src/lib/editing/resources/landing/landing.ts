@@ -110,6 +110,19 @@ export const upsertLandingEditorValue = (
     },
   );
 
+  const appended = value.sections
+    .filter(
+      (section) => !nextSections.some((existing) => existing.id === section.id),
+    )
+    .map((section) => ({
+      id: section.id,
+      attributes: {
+        title: section.title,
+        description: section.description,
+        link: section.link.trim() ? section.link : null,
+      },
+    }));
+
   return {
     ...file,
     timestamp: now.getTime(),
@@ -122,7 +135,7 @@ export const upsertLandingEditorValue = (
             ...page.attributes,
             page_details: {
               ...page.attributes.page_details,
-              data: nextSections,
+              data: [...nextSections, ...appended],
             },
           },
         },

@@ -1,5 +1,6 @@
 import {
   landingFileC,
+  toLandingEditorValue,
   upsertLandingEditorValue,
   type LandingEditorValue,
   type LandingFile,
@@ -90,6 +91,32 @@ export const saveLandingSectionEditorValue = async (
   await writeLandingFile(updated);
 
   return updated;
+};
+
+export const createLandingSectionEditorValue = async (
+  now = new Date(),
+): Promise<LandingSection> => {
+  const current = await readLandingFile();
+  const landing = toLandingEditorValue(current);
+  const nextId =
+    landing.sections.reduce((max, section) => Math.max(max, section.id), 0) + 1;
+  const section: LandingSection = {
+    id: nextId,
+    title: "New link",
+    description: "",
+    link: "",
+  };
+
+  await ensureLandingBaselineSnapshot(current);
+  await writeLandingFile(
+    upsertLandingEditorValue(
+      current,
+      { sections: [...landing.sections, section] },
+      now,
+    ),
+  );
+
+  return section;
 };
 
 export const listLandingEditorHistoryVersions = (limit?: number) =>

@@ -20,6 +20,7 @@ import {
   selectLandingSection,
 } from "#lib/editing/resources/landing/landing-editor";
 import {
+  createLandingSectionEditorValue,
   ensureLandingBaselineSnapshot,
   LandingSectionNotFoundError,
   listLandingEditorHistoryVersions,
@@ -343,6 +344,13 @@ export const actions: Actions = {
 
       throw err;
     }
+
+    throw redirect(303, `${landingEditorPath(section.id)}?saved=1`);
+  },
+  create: async ({ cookies }) => {
+    requireEditorAccess(cookies);
+
+    const section = await createLandingSectionEditorValue();
 
     throw redirect(303, `${landingEditorPath(section.id)}?saved=1`);
   },
