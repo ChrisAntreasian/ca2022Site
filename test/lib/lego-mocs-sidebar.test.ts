@@ -61,8 +61,8 @@ describe("Lego Mocs page: Article chrome sidebar", () => {
     );
 
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
-      "/lego-mocs/1/the-first-build",
-      "/lego-mocs/2/the-second-build",
+      "/lego-mocs/1/moc-1",
+      "/lego-mocs/2/moc-2",
     ]);
     expect(document.querySelectorAll(".bnav .sidebar-button")).toHaveLength(0);
 
@@ -86,7 +86,7 @@ describe("Lego Mocs page: Article chrome sidebar", () => {
     expect(active).not.toBeNull();
     expect(
       active?.querySelector<HTMLAnchorElement>("a.sidebar-link")?.textContent,
-    ).toBe("the second build");
+    ).toBe("Moc 2");
   });
 
   it("keeps the editor action link per selected post only when the editor is enabled", () => {
@@ -154,7 +154,7 @@ describe("Lego Mocs page: Article chrome sidebar", () => {
 
     await fireEvent.click(links[1]);
 
-    expect(goto).toHaveBeenCalledWith("/lego-mocs/2/the-second-build", {});
+    expect(goto).toHaveBeenCalledWith("/lego-mocs/2/moc-2", {});
   });
 
   it("renders the empty-state paragraph when there are no creations", () => {

@@ -40,24 +40,44 @@
   }: Props = $props();
 
   let uploadInput = $state<HTMLInputElement | null>(null);
-  let stagedFiles = $state<ReadonlyArray<File>>([]);
   let stagedMedia = $state<
-    ReadonlyArray<{ name: string; url: string; alt: string }>
+    ReadonlyArray<{
+      id: number;
+      file: File;
+      url: string;
+      name: string;
+      alt: string;
+    }>
   >([]);
+  let stagedSeq = $state(0);
   let removedSingle = $state(false);
   let removedGalleryIds = $state<ReadonlyArray<string>>([]);
 
-  $effect(() => {
-    const nextMedia = stagedFiles.map((file) => ({
-      name: file.name,
+  const stageFile = (file: File) => {
+    stagedSeq += 1;
+
+    return {
+      id: stagedSeq,
+      file,
       url: URL.createObjectURL(file),
+      name: file.name,
       alt: file.name,
-    }));
+    };
+  };
 
-    stagedMedia = nextMedia;
+  const revokeStagedMedia = (
+    media: ReadonlyArray<{ url: string } | undefined>,
+  ) => {
+    media.forEach((item) => {
+      if (item) {
+        URL.revokeObjectURL(item.url);
+      }
+    });
+  };
 
+  $effect(() => {
     return () => {
-      nextMedia.forEach((media) => URL.revokeObjectURL(media.url));
+      revokeStagedMedia(stagedMedia);
     };
   });
 
@@ -167,17 +187,18 @@
     const files = input.files ? Array.from(input.files) : [];
 
     if (multiple) {
-      const nextFiles = [...stagedFiles, ...files];
-
-      stagedFiles = nextFiles;
-      syncInputFiles(nextFiles);
+      const added = files.map(stageFile);
+      stagedMedia = [...stagedMedia, ...added];
+      syncInputFiles(stagedMedia.map((media) => media.file));
       return;
     }
 
-    stagedFiles = files.slice(0, 1);
-    syncInputFiles(stagedFiles);
+    const single = files.slice(0, 1);
+    revokeStagedMedia(stagedMedia);
+    stagedMedia = single.map(stageFile);
+    syncInputFiles(single);
 
-    if (stagedFiles.length > 0) {
+    if (stagedMedia.length > 0) {
       removedSingle = false;
     }
   };
@@ -187,7 +208,8 @@
       return;
     }
 
-    stagedFiles = [];
+    revokeStagedMedia(stagedMedia);
+    stagedMedia = [];
 
     if (uploadInput) {
       uploadInput.value = "";
@@ -207,8 +229,9 @@
   };
 
   const clearSingleSelection = () => {
-    if (stagedFiles.length > 0) {
-      stagedFiles = [];
+    if (stagedMedia.length > 0) {
+      revokeStagedMedia(stagedMedia);
+      stagedMedia = [];
 
       if (uploadInput) {
         uploadInput.value = "";
@@ -221,12 +244,16 @@
   };
 
   const removeStagedGalleryImage = (index: number) => {
-    const next = stagedFiles.filter(
+    const removed = stagedMedia[index];
+
+    if (removed) {
+      URL.revokeObjectURL(removed.url);
+    }
+
+    stagedMedia = stagedMedia.filter(
       (_, candidateIndex) => candidateIndex !== index,
     );
-
-    stagedFiles = next;
-    syncInputFiles(next);
+    syncInputFiles(stagedMedia.map((media) => media.file));
   };
 
   function fileNameFromUrl(url: string) {
