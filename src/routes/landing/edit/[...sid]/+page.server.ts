@@ -25,6 +25,7 @@ import {
   ensureLandingBaselineSnapshot,
   LandingSectionNotFoundError,
   listLandingEditorHistoryVersions,
+  listLandingSublinkCandidates,
   readLandingEditorSnapshotRecord,
   deleteLandingMedia,
   persistLandingUpload,
@@ -386,6 +387,18 @@ export const actions: Actions = {
     const section = await createLandingSectionEditorValue();
 
     throw redirect(303, `${landingEditorPath(section.id)}?saved=1`);
+  },
+  candidates: async ({ cookies, request }) => {
+    requireEditorAccess(cookies);
+
+    const formData = await request.formData();
+    const postType = getFormDataString(formData, "post_type").trim();
+
+    return {
+      candidatesJson: JSON.stringify(
+        await listLandingSublinkCandidates(postType),
+      ),
+    };
   },
   restore: async ({ cookies, request, url }) => {
     requireEditorAccess(cookies);

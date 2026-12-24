@@ -20,6 +20,11 @@ import {
   type ContentKey,
 } from "#lib/content.server";
 import type { SnapshotScope } from "#lib/dataStore.server";
+import type { LandingSublink } from "#lib/typing/page";
+import {
+  enumerateLandingSublinkCandidates,
+  isLandingPostType,
+} from "./landing-sublinks";
 
 const landingContentKey = "landing" satisfies ContentKey;
 const landingUploadKeyPrefix = "landing";
@@ -65,6 +70,30 @@ export const ensureLandingBaselineSnapshot = async (file?: LandingFile) =>
 
 export const writeLandingFile = async (file: LandingFile) => {
   await landingStore.writeFile(file);
+};
+
+export const listLandingSublinkCandidates = async (
+  postType: string,
+): Promise<LandingSublink[]> => {
+  if (!isLandingPostType(postType)) return [];
+
+  let source: string;
+
+  try {
+    source = await contentDataStore().readFile(postType, "live");
+  } catch {
+    return [];
+  }
+
+  let json: unknown;
+
+  try {
+    json = JSON.parse(source);
+  } catch {
+    return [];
+  }
+
+  return enumerateLandingSublinkCandidates(postType, json);
 };
 
 export const saveLandingEditorValue = async (

@@ -225,6 +225,8 @@ describe("landing edit route helpers", () => {
       description: "Read my poems.",
       link: "/poems",
       style: "text-image",
+      sublinks: [],
+      post_type: "",
     });
   });
 
@@ -240,6 +242,8 @@ describe("landing edit route helpers", () => {
       description: "Intro.",
       link: "",
       style: "",
+      sublinks: [],
+      post_type: "",
     });
   });
 });

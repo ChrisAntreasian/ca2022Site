@@ -1,6 +1,5 @@
 import { Schema } from "effect";
 
-import { sublinkC } from "#lib/typing/page";
 import {
   artC,
   artCategoryC,
@@ -8,6 +7,7 @@ import {
   type StrapiImageData,
 } from "#lib/typing/art";
 import { poemC } from "#lib/typing/poem";
+import { sublinkC } from "#lib/typing/page";
 import {
   strapiDataArrC,
   strapiDataC,
@@ -25,6 +25,8 @@ export const landingSectionC = Schema.Struct({
   link: Schema.String,
   style: Schema.optional(Schema.String),
   image: Schema.optional(strapiImageDataC),
+  sublinks: Schema.optional(Schema.Array(sublinkC)),
+  post_type: Schema.optional(Schema.String),
 });
 
 export type LandingSection = Schema.Schema.Type<typeof landingSectionC>;
@@ -114,6 +116,8 @@ export const toLandingEditorValue = (file: LandingFile): LandingEditorValue => {
       link: section.attributes.link ?? "",
       style: section.attributes.style ?? "",
       image: section.attributes.image,
+      sublinks: section.attributes.sublinks,
+      post_type: section.attributes.post_type,
     })),
   };
 };
@@ -144,6 +148,11 @@ export const landingImageEnvelope = (
     },
   };
 };
+
+const sublinkRowsToStore = (section: LandingSection) =>
+  (section.sublinks ?? [])
+    .map((row) => ({ title: row.title.trim(), link: row.link.trim() }))
+    .filter((row) => row.title !== "" || row.link !== "");
 
 export const upsertLandingEditorValue = (
   file: LandingFile,
@@ -182,6 +191,24 @@ export const upsertLandingEditorValue = (
         }
       }
 
+      if (edit.sublinks !== undefined) {
+        const rows = sublinkRowsToStore(edit);
+
+        if (rows.length > 0) {
+          attributes.sublinks = rows;
+        } else {
+          delete attributes.sublinks;
+        }
+      }
+      if (edit.post_type !== undefined) {
+        const postType = edit.post_type.trim();
+        if (postType !== "") {
+          attributes.post_type = postType;
+        } else {
+          delete attributes.post_type;
+        }
+      }
+
       return {
         ...section,
         attributes,
@@ -201,6 +228,12 @@ export const upsertLandingEditorValue = (
         link: section.link.trim() ? section.link : null,
         ...(section.style?.trim() ? { style: section.style.trim() } : {}),
         ...(section.image !== undefined ? { image: section.image } : {}),
+        ...(sublinkRowsToStore(section).length
+          ? { sublinks: sublinkRowsToStore(section) }
+          : {}),
+        ...(section.post_type?.trim()
+          ? { post_type: section.post_type.trim() }
+          : {}),
       },
     }));
 
