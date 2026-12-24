@@ -1,13 +1,20 @@
 import { Schema } from "effect";
 
 import { sublinkC } from "#lib/typing/page";
-import { artC, artCategoryC, strapiImageDataC } from "#lib/typing/art";
+import {
+  artC,
+  artCategoryC,
+  strapiImageDataC,
+  type StrapiImageData,
+} from "#lib/typing/art";
 import { poemC } from "#lib/typing/poem";
 import {
   strapiDataArrC,
   strapiDataC,
   strapiMetaDataC,
 } from "#lib/typing/strapi";
+import { toStrapiImageAttributes } from "../../core/media";
+import type { UploadedImageAsset } from "../../core/media.server";
 
 import type { EditorDefinition } from "../../core/definitions";
 
@@ -16,6 +23,8 @@ export const landingSectionC = Schema.Struct({
   title: Schema.String,
   description: Schema.String,
   link: Schema.String,
+  style: Schema.optional(Schema.String),
+  image: Schema.optional(strapiImageDataC),
 });
 
 export type LandingSection = Schema.Schema.Type<typeof landingSectionC>;
@@ -103,7 +112,36 @@ export const toLandingEditorValue = (file: LandingFile): LandingEditorValue => {
       title: section.attributes.title,
       description: section.attributes.description,
       link: section.attributes.link ?? "",
+      style: section.attributes.style ?? "",
+      image: section.attributes.image,
     })),
+  };
+};
+
+export const nextLandingMediaId = (file: LandingFile): number => {
+  let maxId = 0;
+
+  for (const page of file.data.data ?? []) {
+    for (const section of page.attributes.page_details?.data ?? []) {
+      maxId = Math.max(maxId, section.attributes.image?.data?.id ?? 0);
+    }
+  }
+
+  return maxId + 1;
+};
+
+export const landingImageEnvelope = (
+  file: LandingFile,
+  asset: UploadedImageAsset,
+  now = new Date(),
+): StrapiImageData => {
+  const timestamp = now.toISOString();
+
+  return {
+    data: {
+      id: nextLandingMediaId(file),
+      attributes: toStrapiImageAttributes(asset, timestamp),
+    },
   };
 };
 
@@ -125,14 +163,28 @@ export const upsertLandingEditorValue = (
 
       if (!edit) return section;
 
+      const attributes = {
+        ...section.attributes,
+        title: edit.title,
+        description: edit.description,
+        link: edit.link.trim() ? edit.link : null,
+      };
+
+      if (edit.image !== undefined) {
+        attributes.image = edit.image;
+      }
+      if (edit.style !== undefined) {
+        const style = edit.style.trim();
+        if (style) {
+          attributes.style = style;
+        } else {
+          delete attributes.style;
+        }
+      }
+
       return {
         ...section,
-        attributes: {
-          ...section.attributes,
-          title: edit.title,
-          description: edit.description,
-          link: edit.link.trim() ? edit.link : null,
-        },
+        attributes,
       };
     },
   );
@@ -147,6 +199,8 @@ export const upsertLandingEditorValue = (
         title: section.title,
         description: section.description,
         link: section.link.trim() ? section.link : null,
+        ...(section.style?.trim() ? { style: section.style.trim() } : {}),
+        ...(section.image !== undefined ? { image: section.image } : {}),
       },
     }));
 

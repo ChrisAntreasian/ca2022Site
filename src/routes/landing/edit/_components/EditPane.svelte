@@ -1,11 +1,19 @@
 <script lang="ts">
   import Button from "#lib/form/Button.svelte";
+  import ImageUploadSection from "#lib/form/ImageUploadSection.svelte";
   import TextInput from "#lib/form/TextInput.svelte";
 
   import DraftGuard from "#lib/editing/core/DraftGuard.svelte";
   import ReleaseForm from "#lib/editing/core/ReleaseForm.svelte";
 
   import type { LandingSection } from "#lib/editing/resources/landing/landing";
+
+  const STYLE_OPTIONS = [
+    { value: "", label: "Default (inferred from the section)" },
+    { value: "text", label: "Text" },
+    { value: "text-image", label: "Text with image" },
+    { value: "text-list", label: "Text with list" },
+  ] as const;
 
   interface Props {
     section: LandingSection;
@@ -36,6 +44,21 @@
       ? "Section title is required."
       : undefined,
   );
+
+  const sectionImage = $derived.by(() => {
+    const data = section.image?.data;
+
+    if (!data) return null;
+
+    const attributes = data.attributes;
+
+    return {
+      url: attributes.url,
+      alt:
+        attributes.alternativeText?.trim() || section.title || "Section image",
+      removeFieldName: "removeImage",
+    };
+  });
 </script>
 
 <form
@@ -43,6 +66,7 @@
   class="section-form"
   method="POST"
   action="?/save"
+  enctype="multipart/form-data"
 >
   <input name="id" type="hidden" value={section.id} />
 
@@ -64,13 +88,46 @@
     bind:value={section.description}
     placeholder="Intro text or link caption"></textarea>
 
+  <label class="form-field" for="style">
+    <span class="form-field__label">Layout style</span>
+    <span class="form-field__description">
+      How the sidebar renders this section. Default infers the layout from the
+      section's image and list content.
+    </span>
+    <select
+      id="style"
+      name="style"
+      value={section.style ?? ""}
+      onchange={(event) =>
+        (section = {
+          ...section,
+          style: (event.currentTarget as HTMLSelectElement).value,
+        })}
+    >
+      {#each STYLE_OPTIONS as option (option.value)}
+        <option value={option.value}>{option.label}</option>
+      {/each}
+    </select>
+  </label>
+
   <TextInput
     id="link"
     name="link"
     label="Link"
     bind:value={section.link}
+    description="Optional. A section with no link renders its title as plain text with no anchor - the Welcome! section works this way."
     placeholder="/some-path (optional)"
   />
+
+  <section class="form-section" aria-label="Section image">
+    <ImageUploadSection
+      sectionTitle="Section image"
+      uploadInputId="imageFile"
+      uploadInputName="imageFile"
+      uploadDescription="Shown beside the section's text when the layout style is text with image."
+      singleImage={sectionImage}
+    />
+  </section>
 
   <div class="actions">
     <Button type="submit">{saveLabel}</Button>
@@ -92,6 +149,35 @@
     display: flex;
     flex-direction: column;
     gap: 1rem;
+  }
+
+  .form-section {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .form-field__label {
+    font-family: "josefin-bold";
+  }
+
+  .form-field__description {
+    font-family: "josefin-italic";
+    font-size: 0.85rem;
+  }
+
+  .form-field select {
+    font: inherit;
+    padding: 0.5rem;
+    border: 1px solid var(--off-bk);
+    border-radius: var(--space-md);
+    background: transparent;
+    color: inherit;
   }
 
   .field-textarea {

@@ -7,6 +7,7 @@ import {
 } from "#lib/editing/core/session.server";
 import {
   landingEditorDefinition,
+  landingImageEnvelope,
   landingSectionC,
   toLandingEditorValue,
   type LandingEditorValue,
@@ -25,6 +26,8 @@ import {
   LandingSectionNotFoundError,
   listLandingEditorHistoryVersions,
   readLandingEditorSnapshotRecord,
+  deleteLandingMedia,
+  persistLandingUpload,
   readLandingFile,
   releaseLandingFile,
   restoreLandingRecordFromSnapshot,
@@ -327,8 +330,34 @@ export const actions: Actions = {
       });
     }
 
+    const imageRaw = formData.get("imageFile");
+    const imageFile =
+      imageRaw instanceof File && imageRaw.size > 0 ? imageRaw : null;
+    const removeImage = formData.has("removeImage");
+
+    let displacedSource: LandingFile | undefined;
+    let displacedUrl: string | undefined;
+    if (imageFile || removeImage) {
+      displacedSource = await readLandingFile();
+      displacedUrl =
+        displacedSource.data.data?.[0]?.attributes.page_details?.data?.find(
+          (candidate) => candidate.id === section.id,
+        )?.attributes.image?.data?.attributes.url;
+    }
+
+    let sectionToSave = section;
+    if (imageFile && displacedSource) {
+      const asset = await persistLandingUpload(imageFile);
+      sectionToSave = {
+        ...section,
+        image: landingImageEnvelope(displacedSource, asset),
+      };
+    } else if (removeImage) {
+      sectionToSave = { ...section, image: { data: null } };
+    }
+
     try {
-      await saveLandingSectionEditorValue(section);
+      await saveLandingSectionEditorValue(sectionToSave);
     } catch (err) {
       // The section is not in the draft the store holds - a stale or malformed POST. A 404, not a
       // "Section saved" redirect: nothing was saved, and saying it was would be a lie the editor
@@ -343,6 +372,10 @@ export const actions: Actions = {
       }
 
       throw err;
+    }
+
+    if (imageFile || removeImage) {
+      await deleteLandingMedia(displacedUrl);
     }
 
     throw redirect(303, `${landingEditorPath(section.id)}?saved=1`);

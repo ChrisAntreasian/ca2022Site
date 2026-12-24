@@ -24,7 +24,7 @@ export const selectLandingSection = (
 
   // `new` routes to an unsaved section id of 0 so the form can offer create semantics.
   if (sectionId === 0) {
-    return { id: 0, title: "", description: "", link: "" };
+    return { id: 0, title: "", description: "", link: "", style: "" };
   }
 
   return null;
@@ -37,4 +37,5 @@ export const parseLandingSectionForm = (
   title: getFormDataString(formData, "title"),
   description: getFormDataString(formData, "description"),
   link: getFormDataString(formData, "link").trim(),
+  style: getFormDataString(formData, "style").trim(),
 });
