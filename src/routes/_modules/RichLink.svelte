@@ -6,25 +6,9 @@
   import type { LandingPoems, LandingSublink } from "#lib/typing/page";
 
   /**
-   * One landing sidebar section, driven entirely by data - no title matching.
-   *
-   * Layouts (`style` values the component supports):
-   * - `text` - title + description + link, stacked (the simple layout, and the
-   *   default for a section whose `style` is unset and that carries no extra
-   *   data);
-   * - `text-image` - title + description beside a floating image;
-   * - `text-list` - title + description beside a sublink list.
-   *
-   * Layout resolution: an explicit `style` wins when it names one of the three
-   * layouts above; with no `style` (or an unknown one) the layout is inferred
-   * from the data - a list (embedded `sublinks`, or the legacy `poems`
-   * relation) renders `text-list`, an `image` renders `text-image`, and a
-   * section with neither gets the simple `text` layout - so existing landing
-   * data renders exactly as the old title-matched branches did, with no data
-   * migration.
-   *
-   * A section whose `link` is null/empty renders its title as text with no
-   * anchor.
+   * One landing sidebar section, driven by data, never by title matching. Layouts:
+   * `text` (the default), `text-image`, `text-list`; with no or an unknown `style`
+   * the layout is inferred from the data, so existing landing data renders unchanged.
    */
   interface Props {
     title: string;

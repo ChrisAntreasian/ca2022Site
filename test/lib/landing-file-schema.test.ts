@@ -44,9 +44,9 @@ const realLandingFile = (): unknown =>
 const sectionsOf = (file: LandingFile) =>
   file.data.data[0].attributes.page_details.data;
 
-/** The real landing file with the three ticket-054 fields injected onto the
- * Lego Mocs section. Mutated on the raw JSON before decoding because decoded
- * fields are readonly. */
+/** The real landing file with the rich-link fields (style/sublinks/post_type)
+ * injected onto the Lego Mocs section. Mutated on the raw JSON before decoding
+ * because decoded fields are readonly. */
 const withRichLinkFields = () => {
   const raw = realLandingFile() as {
     data: {

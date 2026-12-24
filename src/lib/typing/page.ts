@@ -9,7 +9,7 @@ import {
 import { artC, artCategoryC, imageC, strapiImageDataC } from "./art";
 import { poemC } from "./poem";
 
-/** A free-form embedded link in a landing section's sublist (ticket 054). */
+/** A free-form embedded link in a landing section's sublist. */
 export const sublinkC = Schema.Struct({
   title: Schema.String,
   link: Schema.String,
@@ -33,7 +33,7 @@ const pageDetailsC = Schema.Struct({
   style: Schema.optional(Schema.String),
   /** Embedded free-form sublink list; rendered when present. */
   sublinks: Schema.optional(Schema.Array(sublinkC)),
-  /** Content key whose posts a sublink picker offers (ticket 056 consumes it). */
+  /** Content key whose posts a sublink picker offers. */
   post_type: Schema.optional(Schema.String),
 });
 

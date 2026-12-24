@@ -11,9 +11,8 @@ import type { StrapiImageData } from "#lib/typing/art";
 import type { StrapiPageDetails } from "#lib/typing/page";
 
 /**
- * Render-side coverage for ticket 054: the shared RichLink component's three
- * layouts, its no-link text-only case, its legacy `poems` favorites fallback,
- * and the data-driven Nav loop that replaced the five title-matched branches.
+ * Render-side coverage for RichLink: the three layouts, the no-link text-only
+ * case, the legacy `poems` favorites fallback, and the data-driven Nav loop.
  */
 
 const fakeImage = (): StrapiImageData =>
