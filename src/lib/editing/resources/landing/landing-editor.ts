@@ -24,7 +24,7 @@ export const selectLandingSection = (
 
   // `new` routes to an unsaved section id of 0 so the form can offer create semantics.
   if (sectionId === 0) {
-    return { id: 0, title: "", description: "", link: "" };
+    return { id: 0, title: "", description: "", link: "", style: "" };
   }
 
   return null;
@@ -36,5 +36,12 @@ export const parseLandingSectionForm = (
   id: Number(getFormDataString(formData, "id") || "0"),
   title: getFormDataString(formData, "title"),
   description: getFormDataString(formData, "description"),
+  // The link is explicitly optional: an empty link posts as "" and the upsert
+  // writes null, which renders the section as text with no anchor (Welcome!).
   link: getFormDataString(formData, "link").trim(),
+  // An empty style (the select's "default" option) posts as "" and the upsert
+  // leaves the stored style out, so the layout is inferred.
+  style: getFormDataString(formData, "style").trim(),
+  // `image` is not parsed here: an uploaded file or the remove flag arrives
+  // through the save action, which sets `section.image` before the upsert.
 });

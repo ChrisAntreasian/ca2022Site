@@ -7,6 +7,7 @@ import {
 } from "#lib/editing/core/session.server";
 import {
   landingEditorDefinition,
+  landingImageEnvelope,
   landingSectionC,
   toLandingEditorValue,
   type LandingEditorValue,
@@ -25,6 +26,8 @@ import {
   LandingSectionNotFoundError,
   listLandingEditorHistoryVersions,
   readLandingEditorSnapshotRecord,
+  deleteLandingMedia,
+  persistLandingUpload,
   readLandingFile,
   releaseLandingFile,
   restoreLandingRecordFromSnapshot,
@@ -327,8 +330,42 @@ export const actions: Actions = {
       });
     }
 
+    // The image the pane carried, in the three shapes the form can post it in: an uploaded file
+    // (replace or first set), the remove flag (writes `{ data: null }`, never a silently dropped
+    // key), or neither (the section's stored envelope stays untouched - `section.image` stays
+    // undefined and the upsert's spread preserves it).
+    const imageRaw = formData.get("imageFile");
+    const imageFile =
+      imageRaw instanceof File && imageRaw.size > 0 ? imageRaw : null;
+    const removeImage = formData.has("removeImage");
+
+    // The file this replace or remove displaces, read before the upload so it can be deleted from
+    // storage after the save lands. Only read when media changed - a text-only save stays one read.
+    let displacedSource: LandingFile | undefined;
+    let displacedUrl: string | undefined;
+    if (imageFile || removeImage) {
+      displacedSource = await readLandingFile();
+      displacedUrl =
+        displacedSource.data.data?.[0]?.attributes.page_details?.data?.find(
+          (candidate) => candidate.id === section.id,
+        )?.attributes.image?.data?.attributes.url;
+    }
+
+    // Built, not mutated: the decoded section's fields are readonly, and a
+    // save that posts no media keeps the parsed section exactly as it came.
+    let sectionToSave = section;
+    if (imageFile && displacedSource) {
+      const asset = await persistLandingUpload(imageFile);
+      sectionToSave = {
+        ...section,
+        image: landingImageEnvelope(displacedSource, asset),
+      };
+    } else if (removeImage) {
+      sectionToSave = { ...section, image: { data: null } };
+    }
+
     try {
-      await saveLandingSectionEditorValue(section);
+      await saveLandingSectionEditorValue(sectionToSave);
     } catch (err) {
       // The section is not in the draft the store holds - a stale or malformed POST. A 404, not a
       // "Section saved" redirect: nothing was saved, and saying it was would be a lie the editor
@@ -343,6 +380,12 @@ export const actions: Actions = {
       }
 
       throw err;
+    }
+
+    // Best-effort cleanup of the displaced file: `deleteMediaByUrl` swallows storage errors, so a
+    // failed delete never turns a saved section back into an error.
+    if (imageFile || removeImage) {
+      await deleteLandingMedia(displacedUrl);
     }
 
     throw redirect(303, `${landingEditorPath(section.id)}?saved=1`);

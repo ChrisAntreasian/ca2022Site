@@ -44,7 +44,7 @@
   defaultHeadline="home"
   wrapBasis={70}
   editorTitle="Home Page Editor"
-  editorDescription="Edit each home page section. Only the title, body and link change. Restoring a saved version replaces every section at once - see Restore a saved version."
+  editorDescription="Edit each home page section: title, body, link, image and layout style. Restoring a saved version replaces every section at once - see Restore a saved version."
   actionHref="/"
   actionLabel="View site"
   formMessage={form?.message}

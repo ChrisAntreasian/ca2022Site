@@ -60,7 +60,14 @@ describe("landing edit page server", () => {
 
     vi.doMock("#lib/editing/resources/landing/landing.server", () => ({
       createLandingSectionEditorValue: vi.fn(),
+      deleteLandingMedia: vi.fn(async () => undefined),
       ensureLandingBaselineSnapshot: vi.fn(),
+      persistLandingUpload: vi.fn(async () => ({
+        name: "hero.png",
+        mime: "image/png",
+        size: 2048,
+        url: "https://cdn.test/landing/hero.png",
+      })),
       readLandingFile: vi.fn(async () => landingFile()),
       saveLandingSectionEditorValue: vi.fn(),
       LandingSectionNotFoundError,
@@ -160,7 +167,219 @@ describe("landing edit page server", () => {
       title: "Poems",
       description: "Read my poems.",
       link: "/poems",
+      style: "",
     });
+  });
+
+  const mockRedirect = () => {
+    vi.doMock("@sveltejs/kit", async () => {
+      const actual =
+        await vi.importActual<typeof import("@sveltejs/kit")>("@sveltejs/kit");
+      return {
+        ...actual,
+        redirect: (status: number, location: string) => {
+          throw { status, location };
+        },
+      };
+    });
+  };
+
+  // The shape a save action test reads back out of `saveLandingSectionEditorValue`'s call log.
+  type SavedSectionCall = {
+    image?: { data: { attributes?: { url?: string } } | null };
+    style?: string;
+    link?: string;
+  };
+
+  const savedSectionFrom = (save: {
+    mock: { calls: Array<Array<unknown>> };
+  }): SavedSectionCall => (save.mock.calls[0]?.[0] ?? {}) as SavedSectionCall;
+
+  it("uploads a posted image file into the section's image envelope", async () => {
+    mockRedirect();
+
+    // The draft the action reads for the displaced-file URL: section 6 already
+    // carries an image the replace displaces.
+    const readLandingFile = vi.fn(async () => ({
+      ...landingFile(),
+      data: {
+        data: [
+          {
+            id: 1,
+            attributes: {
+              title: "Home",
+              page_details: {
+                data: [
+                  {
+                    id: 6,
+                    attributes: {
+                      title: "Poems",
+                      description: "Read.",
+                      link: "/poems",
+                      image: {
+                        data: {
+                          id: 2,
+                          attributes: { url: "https://cdn.test/old.png" },
+                        },
+                      },
+                    },
+                  },
+                ],
+              },
+            },
+          },
+        ],
+      },
+    }));
+    const persistLandingUpload = vi.fn(async () => ({
+      name: "hero.png",
+      mime: "image/png",
+      size: 2048,
+      url: "https://cdn.test/landing/hero.png",
+    }));
+    const deleteLandingMedia = vi.fn(async () => undefined);
+    const saveLandingSectionEditorValue = vi.fn(async () => landingFile());
+    mockServer({
+      readLandingFile,
+      persistLandingUpload,
+      deleteLandingMedia,
+      saveLandingSectionEditorValue,
+    });
+
+    const { actions } =
+      await import("../../src/routes/landing/edit/[...sid]/+page.server");
+    const formData = new FormData();
+    formData.set("id", "6");
+    formData.set("title", "Poems");
+    formData.set("description", "Read.");
+    formData.set("link", "/poems");
+    formData.set("style", "text-image");
+    formData.set("draftVersion", "1");
+    formData.set(
+      "imageFile",
+      new File(["bytes"], "hero.png", { type: "image/png" }),
+    );
+
+    await expect(
+      actions.save({
+        cookies: fakeCookies(),
+        request: { formData: async () => formData },
+      } as never),
+    ).rejects.toMatchObject({ status: 303 });
+
+    expect(persistLandingUpload).toHaveBeenCalled();
+    const savedSection = savedSectionFrom(saveLandingSectionEditorValue);
+    // The uploaded asset lands as a Strapi envelope, not a bare object.
+    expect(savedSection.image?.data?.attributes?.url).toBe(
+      "https://cdn.test/landing/hero.png",
+    );
+    expect(savedSection.style).toBe("text-image");
+    // The displaced file is cleaned up after the save lands.
+    expect(deleteLandingMedia).toHaveBeenCalledWith("https://cdn.test/old.png");
+  });
+
+  it("writes { data: null } when the form posts the remove flag", async () => {
+    mockRedirect();
+
+    const readLandingFile = vi.fn(async () => ({
+      ...landingFile(),
+      data: {
+        data: [
+          {
+            id: 1,
+            attributes: {
+              title: "Home",
+              page_details: {
+                data: [
+                  {
+                    id: 6,
+                    attributes: {
+                      title: "Poems",
+                      description: "Read.",
+                      link: "/poems",
+                      image: {
+                        data: {
+                          id: 2,
+                          attributes: { url: "https://cdn.test/old.png" },
+                        },
+                      },
+                    },
+                  },
+                ],
+              },
+            },
+          },
+        ],
+      },
+    }));
+    const deleteLandingMedia = vi.fn(async () => undefined);
+    const saveLandingSectionEditorValue = vi.fn(async () => landingFile());
+    mockServer({
+      readLandingFile,
+      deleteLandingMedia,
+      saveLandingSectionEditorValue,
+    });
+
+    const { actions } =
+      await import("../../src/routes/landing/edit/[...sid]/+page.server");
+    const formData = new FormData();
+    formData.set("id", "6");
+    formData.set("title", "Poems");
+    formData.set("description", "Read.");
+    formData.set("link", "");
+    formData.set("draftVersion", "1");
+    formData.set("removeImage", "1");
+
+    await expect(
+      actions.save({
+        cookies: fakeCookies(),
+        request: { formData: async () => formData },
+      } as never),
+    ).rejects.toMatchObject({ status: 303 });
+
+    const savedSection = savedSectionFrom(saveLandingSectionEditorValue);
+    // The remove path writes the explicit null envelope - the key is never
+    // dropped silently - and the section's link stays optional (empty).
+    expect(savedSection.image).toEqual({ data: null });
+    expect(savedSection.link).toBe("");
+    expect(deleteLandingMedia).toHaveBeenCalledWith("https://cdn.test/old.png");
+  });
+
+  it("leaves the stored image untouched on a save that posts no media", async () => {
+    mockRedirect();
+
+    const persistLandingUpload = vi.fn();
+    const deleteLandingMedia = vi.fn();
+    const saveLandingSectionEditorValue = vi.fn(async () => landingFile());
+    mockServer({
+      persistLandingUpload,
+      deleteLandingMedia,
+      saveLandingSectionEditorValue,
+    });
+
+    const { actions } =
+      await import("../../src/routes/landing/edit/[...sid]/+page.server");
+    const formData = new FormData();
+    formData.set("id", "6");
+    formData.set("title", "Poems");
+    formData.set("description", "Read.");
+    formData.set("link", "/poems");
+    formData.set("draftVersion", "1");
+
+    await expect(
+      actions.save({
+        cookies: fakeCookies(),
+        request: { formData: async () => formData },
+      } as never),
+    ).rejects.toMatchObject({ status: 303 });
+
+    // No file, no remove flag: no upload, no delete, and the saved section
+    // carries no image key at all - the upsert's spread preserves the stored one.
+    expect(persistLandingUpload).not.toHaveBeenCalled();
+    expect(deleteLandingMedia).not.toHaveBeenCalled();
+    expect(
+      savedSectionFrom(saveLandingSectionEditorValue).image,
+    ).toBeUndefined();
   });
 
   it("creates a new link section and redirects to the new editor", async () => {

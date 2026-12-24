@@ -6,7 +6,13 @@ import {
   type LandingFile,
   type LandingSection,
 } from "./landing";
+import { deleteS3File, getS3Client, uploadS3File } from "#lib/s3";
 import { createJsonEditorStore } from "../../core/store.server";
+import {
+  deleteMediaByUrl,
+  persistUploadedMedia,
+} from "../../core/media.server";
+import type { UploadedImageAsset } from "../../core/media.server";
 import {
   contentDataStore,
   publicReadScope,
@@ -16,6 +22,24 @@ import {
 import type { SnapshotScope } from "#lib/dataStore.server";
 
 const landingContentKey = "landing" satisfies ContentKey;
+const landingUploadKeyPrefix = "landing";
+
+export const persistLandingUpload = async (
+  file: File,
+  now = new Date(),
+): Promise<UploadedImageAsset> => {
+  return persistUploadedMedia({
+    file,
+    prefix: landingUploadKeyPrefix,
+    uploadFile: uploadS3File(getS3Client()),
+    errorMessage: "Failed to upload landing section media.",
+    now,
+  });
+};
+
+export const deleteLandingMedia = async (url?: string | null) => {
+  await deleteMediaByUrl(url, (key) => deleteS3File(getS3Client())(key));
+};
 const landingStore = createJsonEditorStore<LandingFile>({
   store: contentDataStore(),
   schema: landingFileC,
@@ -105,6 +129,7 @@ export const createLandingSectionEditorValue = async (
     title: "New link",
     description: "",
     link: "",
+    style: "",
   };
 
   await ensureLandingBaselineSnapshot(current);
