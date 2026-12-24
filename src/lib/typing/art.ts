@@ -21,9 +21,6 @@ const imageAttrsC = Schema.Struct({
   provider_metadata: Schema.Any,
   previewUrl: Schema.NullOr(Schema.String),
   url: Schema.String,
-  // Strapi carries these on the image attributes themselves, not only inside
-  // `formats`; declared optional (not every writer carries all of them) so a
-  // record from any writer survives the editor store's decode/encode round trip.
   name: Schema.optional(Schema.String),
   ext: Schema.optional(Schema.String),
   hash: Schema.optional(Schema.String),
@@ -32,9 +29,6 @@ const imageAttrsC = Schema.Struct({
   width: Schema.optional(Schema.Number),
   height: Schema.optional(Schema.Number),
   path: Schema.optional(Schema.NullOr(Schema.String)),
-  // `formats` is optional rather than required: not every writer carries it,
-  // and a required member here would fail the decode of any image that lacks
-  // it (the editor store 500s on a failed decode, dropping the whole record).
   formats: Schema.optional(
     Schema.Union([
       Schema.Null,

@@ -25,11 +25,6 @@ export const landingEditorValueC = Schema.Struct({
 
 export type LandingEditorValue = Schema.Schema.Type<typeof landingEditorValueC>;
 
-/**
- * Mirrors `landing.json`. The editor store decodes every read through this schema
- * and re-encodes what comes back, so an undeclared field is dropped on the next
- * save; fields beyond the three the editor edits stay optional.
- */
 export const landingFileC = Schema.Struct({
   name: Schema.String,
   timestamp: Schema.Number,
@@ -55,9 +50,6 @@ export const landingFileC = Schema.Struct({
                   updatedAt: Schema.optional(Schema.String),
                   publishedAt: Schema.optional(Schema.NullOr(Schema.String)),
                   image: Schema.optional(strapiImageDataC),
-                  // The second member is a pass-through, not a match: Strapi's
-                  // `{}` placeholder for an empty relation (or any hand-edited
-                  // shape) decodes and re-encodes unchanged, never as `{}`.
                   poems: Schema.optional(
                     Schema.Union([
                       strapiDataArrC(poemC),

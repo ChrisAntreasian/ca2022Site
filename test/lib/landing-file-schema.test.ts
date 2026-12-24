@@ -12,12 +12,6 @@ import {
   type LandingFile,
 } from "#lib/editing/resources/landing/landing";
 
-/**
- * Round-trip pins for `landingFileC`: everything a real `landing.json` carries
- * survives a decode/encode cycle and a full editor-value upsert, and the shapes
- * written while the field-loss bug was live still decode instead of 500-ing.
- */
-
 const decode = (value: unknown): LandingFile => {
   const result = Schema.decodeUnknownResult(landingFileC)(value);
   if (Result.isFailure(result)) throw result.failure;
