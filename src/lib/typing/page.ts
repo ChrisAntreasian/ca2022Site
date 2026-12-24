@@ -9,7 +9,6 @@ import {
 import { artC, artCategoryC, imageC, strapiImageDataC } from "./art";
 import { poemC } from "./poem";
 
-/** A free-form embedded link in a landing section's sublist. */
 export const sublinkC = Schema.Struct({
   title: Schema.String,
   link: Schema.String,
@@ -29,11 +28,8 @@ const pageDetailsC = Schema.Struct({
   link: Schema.NullOr(Schema.String),
   art_piece: Schema.optional(strapiDataC(artC)),
   image: Schema.optional(strapiImageDataC),
-  /** Layout name the sidebar's RichLink component renders this section with. */
   style: Schema.optional(Schema.String),
-  /** Embedded free-form sublink list; rendered when present. */
   sublinks: Schema.optional(Schema.Array(sublinkC)),
-  /** Content key whose posts a sublink picker offers. */
   post_type: Schema.optional(Schema.String),
 });
 
@@ -42,9 +38,6 @@ export type StrapiPageDetails = Schema.Schema.Type<
   typeof strapiPageDetailsC
 >["data"];
 
-/** The `poems` relation as it lands on a landing section: either the Strapi
- * data envelope or the empty-object placeholder Strapi sends for an empty
- * relation. */
 export type LandingPoems = NonNullable<
   StrapiPageDetails[number]["attributes"]["poems"]
 >;

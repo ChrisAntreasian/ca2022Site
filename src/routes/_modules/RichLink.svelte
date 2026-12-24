@@ -6,11 +6,6 @@
   import type { StrapiImageData } from "#lib/typing/art";
   import type { LandingPoems, LandingSublink } from "#lib/typing/page";
 
-  /**
-   * One landing sidebar section, driven by data, never by title matching. Layouts:
-   * `text` (the default), `text-image`, `text-list`; with no or an unknown `style`
-   * the layout is inferred from the data, so existing landing data renders unchanged.
-   */
   interface Props {
     title: string;
     description: string;
@@ -19,8 +14,6 @@
     sublinks?: readonly LandingSublink[];
     poems?: LandingPoems;
     style?: string;
-    /** Heading above the sublink list; the poems fallback defaults to
-     * "My Favorites" when this is not set. */
     listHeading?: string;
   }
 
@@ -46,8 +39,6 @@
     safeHref: string | undefined;
   }
 
-  /** The legacy My Poetry favorites: the section's Strapi `poems` relation,
-   * empty when the relation is absent or the `{}` placeholder Strapi sends. */
   const poemsFromRelation = (): {
     id: number;
     attributes: { title: string };
@@ -78,8 +69,6 @@
     listHeading ?? (sublinks?.length ? undefined : "My Favorites"),
   );
 
-  /** Real landing data carries `image: { data: null }` for sections with no
-   * image, so presence means the inner entry, not the envelope. */
   const hasImage = (): boolean => Boolean(image?.data);
 
   const layout = $derived.by<Layout>(() => {

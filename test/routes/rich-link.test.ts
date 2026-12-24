@@ -10,11 +10,6 @@ import RichLink from "../../src/routes/_modules/RichLink.svelte";
 import type { StrapiImageData } from "#lib/typing/art";
 import type { StrapiPageDetails } from "#lib/typing/page";
 
-/**
- * Render-side coverage for RichLink: the three layouts, the no-link text-only
- * case, the legacy `poems` favorites fallback, and the data-driven Nav loop.
- */
-
 const fakeImage = (): StrapiImageData =>
   ({
     data: {
@@ -107,8 +102,6 @@ describe("RichLink layouts", () => {
   });
 
   it("treats the empty image envelope as no image", () => {
-    // Real landing sections carry `image: { data: null }` when they have no
-    // image; the envelope is truthy but there is nothing to render.
     const { container } = render(RichLink, {
       props: {
         title: "Lego Mocs",
@@ -136,7 +129,6 @@ describe("RichLink layouts", () => {
       },
     });
 
-    // style "text" is the simple stacked layout: no image element at all.
     expect(container.querySelector("img")).toBeNull();
     expect(
       screen.getByRole("link", { name: "The Quintuplapus" }),
