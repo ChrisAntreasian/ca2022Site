@@ -23,13 +23,7 @@ export const landingSectionC = Schema.Struct({
   title: Schema.String,
   description: Schema.String,
   link: Schema.String,
-  /** Layout name for the section (RichLink's `text` / `text-image` /
-   * `text-list`); empty or absent means the layout is inferred. Optional so
-   * editor values written before this field existed still decode. */
   style: Schema.optional(Schema.String),
-  /** The section's Strapi image envelope, carried through a save when the
-   * editor set or removed it; absent means the section's stored image is
-   * left untouched. */
   image: Schema.optional(strapiImageDataC),
 });
 
@@ -136,9 +130,6 @@ export const toLandingEditorValue = (file: LandingFile): LandingEditorValue => {
   };
 };
 
-/** The id the next uploaded landing image gets: one above the highest id any
- * section's image envelope already carries, so a replace never collides with
- * an image another section still holds. */
 export const nextLandingMediaId = (file: LandingFile): number => {
   let maxId = 0;
 
@@ -151,9 +142,6 @@ export const nextLandingMediaId = (file: LandingFile): number => {
   return maxId + 1;
 };
 
-/** The envelope an uploaded asset lands as on a section's `image` field - the
- * same shape `applyWebExperienceMediaPatch` and `applySouljuicerImagePatch`
- * produce, so the render side reads every editor image the same way. */
 export const landingImageEnvelope = (
   file: LandingFile,
   asset: UploadedImageAsset,
@@ -194,10 +182,6 @@ export const upsertLandingEditorValue = (
         link: edit.link.trim() ? edit.link : null,
       };
 
-      // `image` and `style` ride along only when the editor touched them: an
-      // absent `image` means the stored envelope stays exactly as it is (the
-      // spread above already carried it), and an empty `style` means the
-      // default layout - so a stored style is deleted rather than written.
       if (edit.image !== undefined) {
         attributes.image = edit.image;
       }

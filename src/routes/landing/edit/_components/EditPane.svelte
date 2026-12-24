@@ -8,9 +8,6 @@
 
   import type { LandingSection } from "#lib/editing/resources/landing/landing";
 
-  /** The layout names RichLink renders (`src/routes/_modules/RichLink.svelte`);
-   * the empty option leaves `style` unset so the layout is inferred from the
-   * section's data. */
   const STYLE_OPTIONS = [
     { value: "", label: "Default (inferred from the section)" },
     { value: "text", label: "Text" },
@@ -48,8 +45,6 @@
       : undefined,
   );
 
-  /** The current image as the upload control's preview: the Strapi envelope's
-   * URL and alt text, with the remove flag the pane posts as `removeImage`. */
   const sectionImage = $derived.by(() => {
     const data = section.image?.data;
 

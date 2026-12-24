@@ -184,7 +184,6 @@ describe("landing edit page server", () => {
     });
   };
 
-  // The shape a save action test reads back out of `saveLandingSectionEditorValue`'s call log.
   type SavedSectionCall = {
     image?: { data: { attributes?: { url?: string } } | null };
     style?: string;
@@ -198,8 +197,6 @@ describe("landing edit page server", () => {
   it("uploads a posted image file into the section's image envelope", async () => {
     mockRedirect();
 
-    // The draft the action reads for the displaced-file URL: section 6 already
-    // carries an image the replace displaces.
     const readLandingFile = vi.fn(async () => ({
       ...landingFile(),
       data: {
@@ -269,12 +266,10 @@ describe("landing edit page server", () => {
 
     expect(persistLandingUpload).toHaveBeenCalled();
     const savedSection = savedSectionFrom(saveLandingSectionEditorValue);
-    // The uploaded asset lands as a Strapi envelope, not a bare object.
     expect(savedSection.image?.data?.attributes?.url).toBe(
       "https://cdn.test/landing/hero.png",
     );
     expect(savedSection.style).toBe("text-image");
-    // The displaced file is cleaned up after the save lands.
     expect(deleteLandingMedia).toHaveBeenCalledWith("https://cdn.test/old.png");
   });
 
@@ -338,8 +333,6 @@ describe("landing edit page server", () => {
     ).rejects.toMatchObject({ status: 303 });
 
     const savedSection = savedSectionFrom(saveLandingSectionEditorValue);
-    // The remove path writes the explicit null envelope - the key is never
-    // dropped silently - and the section's link stays optional (empty).
     expect(savedSection.image).toEqual({ data: null });
     expect(savedSection.link).toBe("");
     expect(deleteLandingMedia).toHaveBeenCalledWith("https://cdn.test/old.png");
@@ -373,8 +366,6 @@ describe("landing edit page server", () => {
       } as never),
     ).rejects.toMatchObject({ status: 303 });
 
-    // No file, no remove flag: no upload, no delete, and the saved section
-    // carries no image key at all - the upsert's spread preserves the stored one.
     expect(persistLandingUpload).not.toHaveBeenCalled();
     expect(deleteLandingMedia).not.toHaveBeenCalled();
     expect(
