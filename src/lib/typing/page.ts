@@ -9,6 +9,13 @@ import {
 import { artC, artCategoryC, imageC, strapiImageDataC } from "./art";
 import { poemC } from "./poem";
 
+export const sublinkC = Schema.Struct({
+  title: Schema.String,
+  link: Schema.String,
+});
+
+export type LandingSublink = Schema.Schema.Type<typeof sublinkC>;
+
 const pageDetailsC = Schema.Struct({
   ...strapiBaseC.fields,
   title: Schema.String,
@@ -21,12 +28,19 @@ const pageDetailsC = Schema.Struct({
   link: Schema.NullOr(Schema.String),
   art_piece: Schema.optional(strapiDataC(artC)),
   image: Schema.optional(strapiImageDataC),
+  style: Schema.optional(Schema.String),
+  sublinks: Schema.optional(Schema.Array(sublinkC)),
+  post_type: Schema.optional(Schema.String),
 });
 
 const strapiPageDetailsC = strapiDataArrC(pageDetailsC);
 export type StrapiPageDetails = Schema.Schema.Type<
   typeof strapiPageDetailsC
 >["data"];
+
+export type LandingPoems = NonNullable<
+  StrapiPageDetails[number]["attributes"]["poems"]
+>;
 
 const richLinkC = Schema.Struct({
   ...strapiBaseC.fields,

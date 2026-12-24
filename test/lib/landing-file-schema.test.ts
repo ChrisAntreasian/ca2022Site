@@ -35,6 +35,30 @@ const realLandingFile = (): unknown =>
 const sectionsOf = (file: LandingFile) =>
   file.data.data[0].attributes.page_details.data;
 
+const withRichLinkFields = () => {
+  const raw = realLandingFile() as {
+    data: {
+      data: {
+        attributes: {
+          page_details: {
+            data: { attributes: Record<string, unknown> }[];
+          };
+        }[];
+      };
+    };
+  };
+  const lego = raw.data.data[0].attributes.page_details.data.find(
+    (s) => s.attributes.title === "Lego Mocs",
+  );
+  expect(lego).toBeDefined();
+  lego!.attributes.style = "text-image";
+  lego!.attributes.sublinks = [
+    { title: "Prelims", link: "/the-cloud-magician/prelims" },
+  ];
+  lego!.attributes.post_type = "lego-mocs";
+  return raw;
+};
+
 describe("landingFileC round trip", () => {
   it("keeps every field a real landing.json carries", () => {
     expect(encode(decode(realLandingFile()))).toEqual(realLandingFile());
@@ -77,6 +101,11 @@ describe("landingFileC round trip", () => {
       expect(section.attributes.updatedAt).toBeTruthy();
       expect(section.attributes.publishedAt).toBeTruthy();
     }
+  });
+
+  it("round-trips the style, sublinks and post_type fields", () => {
+    const raw = withRichLinkFields();
+    expect(encode(decode(raw))).toEqual(raw);
   });
 });
 
@@ -121,6 +150,29 @@ describe("landing editor save path", () => {
       "q-aside.png",
     );
     expect(quintuplapus?.attributes.updatedAt).toBeTruthy();
+  });
+
+  it("an upsert keeps the style, sublinks and post_type fields", () => {
+    const file = decode(withRichLinkFields());
+
+    const value = toLandingEditorValue(file);
+    const updatedValue = {
+      ...value,
+      sections: value.sections.map((s) =>
+        s.title === "Lego Mocs" ? { ...s, description: "Updated." } : s,
+      ),
+    };
+    const updated = upsertLandingEditorValue(file, updatedValue, new Date(3));
+
+    const updatedLego = sectionsOf(updated).find(
+      (s) => s.attributes.title === "Lego Mocs",
+    );
+    expect(updatedLego?.attributes.description).toBe("Updated.");
+    expect(updatedLego?.attributes.style).toBe("text-image");
+    expect(updatedLego?.attributes.sublinks).toEqual([
+      { title: "Prelims", link: "/the-cloud-magician/prelims" },
+    ]);
+    expect(updatedLego?.attributes.post_type).toBe("lego-mocs");
   });
 });
 

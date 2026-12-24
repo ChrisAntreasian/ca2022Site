@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 
+import { sublinkC } from "#lib/typing/page";
 import { artC, artCategoryC, strapiImageDataC } from "#lib/typing/art";
 import { poemC } from "#lib/typing/poem";
 import {
@@ -58,6 +59,9 @@ export const landingFileC = Schema.Struct({
                   ),
                   art_piece: Schema.optional(strapiDataC(artC)),
                   art_categories: Schema.optional(strapiDataArrC(artCategoryC)),
+                  style: Schema.optional(Schema.String),
+                  sublinks: Schema.optional(Schema.Array(sublinkC)),
+                  post_type: Schema.optional(Schema.String),
                 }),
               }),
             ),
