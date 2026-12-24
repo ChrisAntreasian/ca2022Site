@@ -16,10 +16,6 @@ import {
   type LandingSection,
 } from "../../src/lib/editing/resources/landing/landing";
 
-// The candidates seam reads through `contentDataStore()`, so the store is
-// faked the way the whole-record restore suite fakes it: the real
-// `#lib/content.server` with only `contentDataStore` swapped, and `#lib/s3`
-// stubbed so the server module's media imports stay inert.
 const state = {
   live: new Map<string, string>(),
   calls: [] as Array<[string, string | undefined]>,
@@ -48,8 +44,6 @@ vi.mock("#lib/content.server", async () => {
 
         const json = state.live.get(name);
 
-        // The shape a missing local live file takes: a read that rejects, not
-        // one that answers empty.
         if (json === undefined) {
           throw Object.assign(new Error(`ENOENT: no such file, '${name}'`), {
             code: "ENOENT",
@@ -225,8 +219,6 @@ describe("enumerateLandingSublinkCandidates", () => {
   });
 
   it("links cloud-magician pages to the comic itself, named by page id", () => {
-    // The public route ignores its rest param - every page renders the whole
-    // comic - so the picker's link is the comic, and only the title varies.
     expect(
       enumerateLandingSublinkCandidates("the-cloud-magician", {
         data: {
@@ -482,8 +474,6 @@ describe("upsertLandingEditorValue with sublinks and post_type", () => {
       new Date(2000),
     );
 
-    // The store decodes every read through `landingFileC` and re-encodes what
-    // comes back, so a field the schema drops is a field the next save loses.
     const encoded = Schema.encodeSync(landingFileC)(updated);
     const decoded = Schema.decodeUnknownSync(landingFileC)(encoded);
 
@@ -507,7 +497,6 @@ describe("upsertLandingEditorValue with sublinks and post_type", () => {
 describe("listLandingSublinkCandidates", () => {
   it("lists a populated key's posts from its live record only", async () => {
     state.live.set("poems", JSON.stringify(poemsLiveRecord()));
-    // A draft payload that must never leak into the picker.
     state.live.set(
       "web-experience",
       JSON.stringify({

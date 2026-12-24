@@ -31,9 +31,6 @@ export const selectLandingSection = (
 };
 
 export const parseLandingSectionForm = (formData: FormData): LandingSection => {
-  // The sublink rows (ticket 056) post as parallel `sublinkTitle` /
-  // `sublinkLink` inputs in DOM order; a row that holds neither filled is
-  // dropped here, so an emptied row never reaches the upsert.
   const titles = formData.getAll("sublinkTitle");
   const links = formData.getAll("sublinkLink");
   const sublinks = titles
@@ -48,17 +45,9 @@ export const parseLandingSectionForm = (formData: FormData): LandingSection => {
     id: Number(getFormDataString(formData, "id") || "0"),
     title: getFormDataString(formData, "title"),
     description: getFormDataString(formData, "description"),
-    // The link is explicitly optional: an empty link posts as "" and the upsert
-    // writes null, which renders the section as text with no anchor (Welcome!).
     link: getFormDataString(formData, "link").trim(),
-    // An empty style (the select's "default" option) posts as "" and the upsert
-    // leaves the stored style out, so the layout is inferred.
     style: getFormDataString(formData, "style").trim(),
-    // An empty post type (the select's "none" option) posts as "" and the
-    // upsert leaves the stored post_type out.
     post_type: getFormDataString(formData, "post_type").trim(),
     sublinks,
-    // `image` is not parsed here: an uploaded file or the remove flag arrives
-    // through the save action, which sets `section.image` before the upsert.
   };
 };

@@ -72,11 +72,6 @@ export const writeLandingFile = async (file: LandingFile) => {
   await landingStore.writeFile(file);
 };
 
-/** The sublink picker's candidate list (ticket 056): the posts of one
- * post-type key, as `{ title, link }` pairs, read from that key's **live**
- * record - the picker must never offer an unpublished draft. A key that is
- * not a post type, a key with no live record, or a record that cannot be read
- * all answer with an empty list rather than an error. */
 export const listLandingSublinkCandidates = async (
   postType: string,
 ): Promise<LandingSublink[]> => {

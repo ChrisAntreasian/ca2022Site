@@ -236,8 +236,6 @@ describe("landing edit route helpers", () => {
     formData.set("title", "Welcome!");
     formData.set("description", "Intro.");
 
-    // The link is explicitly optional: no link field posts as "", which the
-    // upsert writes as null - the Welcome! section's text-only shape.
     expect(parseLandingSectionForm(formData)).toEqual({
       id: 5,
       title: "Welcome!",
@@ -302,8 +300,6 @@ describe("landing section image and style saves", () => {
             description: "Intro.",
             link: "",
             style: "text-image",
-            // A partial envelope on purpose: the upsert stores what the editor
-            // hands it, it does not re-shape it.
             image: {
               data: {
                 id: 9,
@@ -352,7 +348,6 @@ describe("landing section image and style saves", () => {
     expect(attributes.image).toEqual({
       data: { id: 3, attributes: { url: "hero.png" } },
     });
-    // The untouched relation field survives the edit too - the spread still carries it.
     expect(attributes.poems).toEqual({ data: [] });
   });
 
@@ -378,10 +373,7 @@ describe("landing section image and style saves", () => {
       string,
       unknown
     >;
-    // Empty style posts as the select's default option: the stored style is
-    // deleted, not written as an empty string.
     expect("style" in attributes).toBe(false);
-    // The remove path writes the explicit null envelope, never drops the key silently.
     expect(attributes.image).toEqual({ data: null });
   });
 

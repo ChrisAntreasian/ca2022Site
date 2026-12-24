@@ -14,9 +14,6 @@
   } from "#lib/editing/resources/landing/landing-sublinks";
   import type { LandingSublink } from "#lib/typing/page";
 
-  /** The layout names RichLink renders (`src/routes/_modules/RichLink.svelte`);
-   * the empty option leaves `style` unset so the layout is inferred from the
-   * section's data. */
   const STYLE_OPTIONS = [
     { value: "", label: "Default (inferred from the section)" },
     { value: "text", label: "Text" },
@@ -54,8 +51,6 @@
       : undefined,
   );
 
-  /** The current image as the upload control's preview: the Strapi envelope's
-   * URL and alt text, with the remove flag the pane posts as `removeImage`. */
   const sectionImage = $derived.by(() => {
     const data = section.image?.data;
 
@@ -71,23 +66,10 @@
     };
   });
 
-  // --- Sublinks (ticket 056) -------------------------------------------------
-  //
-  // The rows live in local state so the pane can add and remove them without
-  // touching the form's other fields; every row posts its own named inputs
-  // (`sublinkTitle` / `sublinkLink`), and `syncSublinks` copies the rows into
-  // `section` on each change so the shell's dirty check and a refused save's
-  // returned values both see them.
-
-  // Seeded from the section's stored rows at setup so the server HTML carries
-  // them (an `$effect` never runs during SSR); the effect below keeps them in
-  // step with later section changes.
   let sublinkRows = $state<LandingSublink[]>(
     (section.sublinks ?? []).map((row) => ({ ...row })),
   );
-  /** The picker's feed: the selected post type's live posts, or empty. */
   let sublinkCandidates = $state<LandingSublink[]>([]);
-  /** Whether the sublink block is open for a section that holds no sublinks yet. */
   let sublinksOpen = $state(false);
 
   const hasSublinkData = $derived(
@@ -96,9 +78,6 @@
   const showSublinkControls = $derived(hasSublinkData || sublinksOpen);
   const selectedPostType = $derived(section.post_type ?? "");
 
-  /** Rebuild the rows and the picker feed whenever the stored section changes:
-   * navigating to another section, a refused save returning its `values`, or a
-   * sync writing the rows back. */
   $effect(() => {
     sublinkRows = (section.sublinks ?? []).map((row) => ({ ...row }));
 
@@ -113,9 +92,6 @@
     void loadSublinkCandidates(postType);
   });
 
-  /** Ask the editor route for the post type's live posts; a response that no
-   * longer matches the selected type (the editor moved on while it was in
-   * flight) is dropped. */
   const loadSublinkCandidates = async (postType: string) => {
     try {
       const body = new FormData();
@@ -133,8 +109,6 @@
         return;
       }
 
-      // The action rides its list as a JSON string: Kit devalue-encodes plain
-      // action results, so the pane cannot read an array off the envelope.
       const result = (await response.json()) as {
         candidatesJson?: string;
       };
@@ -174,9 +148,6 @@
     syncSublinks();
   };
 
-  /** Fill one row from the picked post: the title and the public URL both come
-   * from the post, never typed by hand. Picking stays a helper - the row's own
-   * inputs remain editable afterwards. */
   const pickSublinkFromPost = (index: number, event: Event) => {
     const select = event.currentTarget as HTMLSelectElement;
     const candidate = sublinkCandidates.find(
@@ -185,7 +156,6 @@
 
     if (candidate) {
       if (sublinkRows[index]) {
-        // `LandingSublink`'s fields are readonly, so the row is replaced whole.
         sublinkRows[index] = { title: candidate.title, link: candidate.link };
 
         syncSublinks();

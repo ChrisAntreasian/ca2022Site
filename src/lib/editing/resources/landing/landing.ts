@@ -23,21 +23,9 @@ export const landingSectionC = Schema.Struct({
   title: Schema.String,
   description: Schema.String,
   link: Schema.String,
-  /** Layout name for the section (RichLink's `text` / `text-image` /
-   * `text-list`); empty or absent means the layout is inferred. Optional so
-   * editor values written before this field existed still decode. */
   style: Schema.optional(Schema.String),
-  /** The section's Strapi image envelope, carried through a save when the
-   * editor set or removed it; absent means the section's stored image is
-   * left untouched. */
   image: Schema.optional(strapiImageDataC),
-  /** The section's embedded sublink rows (ticket 056); the form posts them as
-   * parallel `sublinkTitle` / `sublinkLink` inputs, and an empty list deletes
-   * the stored attribute rather than writing null - `landingFileC` decodes
-   * `sublinks` as an optional array, never a nullable one. */
   sublinks: Schema.optional(Schema.Array(sublinkC)),
-  /** The content key whose posts the sublink picker offers (ticket 056);
-   * empty means the section declares no post type. */
   post_type: Schema.optional(Schema.String),
 });
 
@@ -140,17 +128,12 @@ export const toLandingEditorValue = (file: LandingFile): LandingEditorValue => {
       link: section.attributes.link ?? "",
       style: section.attributes.style ?? "",
       image: section.attributes.image,
-      // Left undefined when the stored section carries neither, so an editor
-      // value for a plain section stays exactly the shape it always was.
       sublinks: section.attributes.sublinks,
       post_type: section.attributes.post_type,
     })),
   };
 };
 
-/** The id the next uploaded landing image gets: one above the highest id any
- * section's image envelope already carries, so a replace never collides with
- * an image another section still holds. */
 export const nextLandingMediaId = (file: LandingFile): number => {
   let maxId = 0;
 
@@ -163,9 +146,6 @@ export const nextLandingMediaId = (file: LandingFile): number => {
   return maxId + 1;
 };
 
-/** The envelope an uploaded asset lands as on a section's `image` field - the
- * same shape `applyWebExperienceMediaPatch` and `applySouljuicerImagePatch`
- * produce, so the render side reads every editor image the same way. */
 export const landingImageEnvelope = (
   file: LandingFile,
   asset: UploadedImageAsset,
@@ -181,9 +161,6 @@ export const landingImageEnvelope = (
   };
 };
 
-/** The sublink rows an editor value carries, trimmed, with rows that hold
- * neither a title nor a link dropped - the one place both upsert paths read
- * them from. */
 const sublinkRowsToStore = (section: LandingSection) =>
   (section.sublinks ?? [])
     .map((row) => ({ title: row.title.trim(), link: row.link.trim() }))
@@ -214,10 +191,6 @@ export const upsertLandingEditorValue = (
         link: edit.link.trim() ? edit.link : null,
       };
 
-      // `image` and `style` ride along only when the editor touched them: an
-      // absent `image` means the stored envelope stays exactly as it is (the
-      // spread above already carried it), and an empty `style` means the
-      // default layout - so a stored style is deleted rather than written.
       if (edit.image !== undefined) {
         attributes.image = edit.image;
       }
@@ -230,10 +203,6 @@ export const upsertLandingEditorValue = (
         }
       }
 
-      // `sublinks` and `post_type` follow the same rule (ticket 056): an empty
-      // list or an empty post type deletes the stored attribute - written as
-      // null it would fail `landingFileC`'s decode on the next read - and a
-      // row with neither a title nor a link is dropped rather than persisted.
       if (edit.sublinks !== undefined) {
         const rows = sublinkRowsToStore(edit);
 
