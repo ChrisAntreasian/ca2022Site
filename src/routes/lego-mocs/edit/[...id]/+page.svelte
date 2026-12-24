@@ -123,6 +123,21 @@
         </form>
       </li>
     {/if}
+    {#each data.entries as entry (entry.id)}
+      <li class:active={entry.id === currentEntry?.id} class="entry-list-item">
+        <a
+          class="sidebar-link"
+          href={legoMocsEditorPath(entry.id)}
+          onclick={(event) => {
+            event.preventDefault();
+            requestNavigation(legoMocsEditorPath(entry.id));
+          }}
+        >
+          {entry.title}
+        </a>
+      </li>
+    {/each}
+
     <li class="nav-action-item">
       <a
         class="sidebar-link"
@@ -135,21 +150,6 @@
         Restore a saved version
       </a>
     </li>
-
-    {#each data.entries as entry, index (entry.id)}
-      <li class:active={entry.id === currentEntry?.id} class="entry-list-item">
-        <a
-          class="sidebar-link"
-          href={legoMocsEditorPath(entry.id)}
-          onclick={(event) => {
-            event.preventDefault();
-            requestNavigation(legoMocsEditorPath(entry.id));
-          }}
-        >
-          {`Moc ${index + 1}`}
-        </a>
-      </li>
-    {/each}
   {/snippet}
 </EditorShell>
 

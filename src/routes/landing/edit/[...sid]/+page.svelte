@@ -70,19 +70,6 @@
 
   {#snippet navigationPane(requestNavigation)}
     <li class="nav-action-item">
-      <a
-        class="sidebar-link"
-        href={data.restore.href}
-        onclick={(event) => {
-          event.preventDefault();
-          requestNavigation(data.restore.href);
-        }}
-      >
-        Restore the whole home page
-      </a>
-    </li>
-
-    <li class="nav-action-item">
       <form method="POST" action="?/create">
         <button type="submit" class="sidebar-link">+ New link</button>
       </form>
@@ -105,6 +92,19 @@
         </a>
       </li>
     {/each}
+
+    <li class="nav-action-item">
+      <a
+        class="sidebar-link"
+        href={data.restore.href}
+        onclick={(event) => {
+          event.preventDefault();
+          requestNavigation(data.restore.href);
+        }}
+      >
+        Restore the whole home page
+      </a>
+    </li>
   {/snippet}
 </EditorShell>
 
