@@ -5,7 +5,6 @@ import type { LandingEditorValue, LandingSection } from "./landing";
 export const landingEditorPath = (sectionId: number | "new") =>
   `/landing/edit/${sectionId}`;
 
-/** Parse the `[...sid]` route param into a section id, or null when it is not a positive integer. */
 export const parseLandingEditorParam = (param: string): number | null => {
   const parsed = Number(param);
 
@@ -22,7 +21,6 @@ export const selectLandingSection = (
 
   if (section) return section;
 
-  // `new` routes to an unsaved section id of 0 so the form can offer create semantics.
   if (sectionId === 0) {
     return { id: 0, title: "", description: "", link: "", style: "" };
   }
