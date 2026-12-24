@@ -1,6 +1,5 @@
 import { Schema } from "effect";
 
-import { sublinkC } from "#lib/typing/page";
 import {
   artC,
   artCategoryC,
@@ -8,6 +7,7 @@ import {
   type StrapiImageData,
 } from "#lib/typing/art";
 import { poemC } from "#lib/typing/poem";
+import { sublinkC } from "#lib/typing/page";
 import {
   strapiDataArrC,
   strapiDataC,
@@ -31,6 +31,14 @@ export const landingSectionC = Schema.Struct({
    * editor set or removed it; absent means the section's stored image is
    * left untouched. */
   image: Schema.optional(strapiImageDataC),
+  /** The section's embedded sublink rows (ticket 056); the form posts them as
+   * parallel `sublinkTitle` / `sublinkLink` inputs, and an empty list deletes
+   * the stored attribute rather than writing null - `landingFileC` decodes
+   * `sublinks` as an optional array, never a nullable one. */
+  sublinks: Schema.optional(Schema.Array(sublinkC)),
+  /** The content key whose posts the sublink picker offers (ticket 056);
+   * empty means the section declares no post type. */
+  post_type: Schema.optional(Schema.String),
 });
 
 export type LandingSection = Schema.Schema.Type<typeof landingSectionC>;
@@ -132,6 +140,10 @@ export const toLandingEditorValue = (file: LandingFile): LandingEditorValue => {
       link: section.attributes.link ?? "",
       style: section.attributes.style ?? "",
       image: section.attributes.image,
+      // Left undefined when the stored section carries neither, so an editor
+      // value for a plain section stays exactly the shape it always was.
+      sublinks: section.attributes.sublinks,
+      post_type: section.attributes.post_type,
     })),
   };
 };
@@ -168,6 +180,14 @@ export const landingImageEnvelope = (
     },
   };
 };
+
+/** The sublink rows an editor value carries, trimmed, with rows that hold
+ * neither a title nor a link dropped - the one place both upsert paths read
+ * them from. */
+const sublinkRowsToStore = (section: LandingSection) =>
+  (section.sublinks ?? [])
+    .map((row) => ({ title: row.title.trim(), link: row.link.trim() }))
+    .filter((row) => row.title !== "" || row.link !== "");
 
 export const upsertLandingEditorValue = (
   file: LandingFile,
@@ -210,6 +230,28 @@ export const upsertLandingEditorValue = (
         }
       }
 
+      // `sublinks` and `post_type` follow the same rule (ticket 056): an empty
+      // list or an empty post type deletes the stored attribute - written as
+      // null it would fail `landingFileC`'s decode on the next read - and a
+      // row with neither a title nor a link is dropped rather than persisted.
+      if (edit.sublinks !== undefined) {
+        const rows = sublinkRowsToStore(edit);
+
+        if (rows.length > 0) {
+          attributes.sublinks = rows;
+        } else {
+          delete attributes.sublinks;
+        }
+      }
+      if (edit.post_type !== undefined) {
+        const postType = edit.post_type.trim();
+        if (postType !== "") {
+          attributes.post_type = postType;
+        } else {
+          delete attributes.post_type;
+        }
+      }
+
       return {
         ...section,
         attributes,
@@ -229,6 +271,12 @@ export const upsertLandingEditorValue = (
         link: section.link.trim() ? section.link : null,
         ...(section.style?.trim() ? { style: section.style.trim() } : {}),
         ...(section.image !== undefined ? { image: section.image } : {}),
+        ...(sublinkRowsToStore(section).length
+          ? { sublinks: sublinkRowsToStore(section) }
+          : {}),
+        ...(section.post_type?.trim()
+          ? { post_type: section.post_type.trim() }
+          : {}),
       },
     }));
 

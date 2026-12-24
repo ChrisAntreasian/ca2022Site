@@ -70,6 +70,7 @@ describe("landing edit page server", () => {
       })),
       readLandingFile: vi.fn(async () => landingFile()),
       saveLandingSectionEditorValue: vi.fn(),
+      listLandingSublinkCandidates: vi.fn(async () => []),
       LandingSectionNotFoundError,
       ...overrides,
     }));
@@ -168,6 +169,8 @@ describe("landing edit page server", () => {
       description: "Read my poems.",
       link: "/poems",
       style: "",
+      sublinks: [],
+      post_type: "",
     });
   });
 

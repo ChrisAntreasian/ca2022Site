@@ -25,6 +25,7 @@ import {
   ensureLandingBaselineSnapshot,
   LandingSectionNotFoundError,
   listLandingEditorHistoryVersions,
+  listLandingSublinkCandidates,
   readLandingEditorSnapshotRecord,
   deleteLandingMedia,
   persistLandingUpload,
@@ -396,6 +397,23 @@ export const actions: Actions = {
     const section = await createLandingSectionEditorValue();
 
     throw redirect(303, `${landingEditorPath(section.id)}?saved=1`);
+  },
+  // The sublink picker's feed (ticket 056): the pane posts the post type it
+  // selected and gets that key's live posts back. Kit refuses a `json()`
+  // response from a form action and devalue-encodes action results, so the
+  // list rides as a JSON string the pane parses itself. Unknown or empty
+  // types answer with an empty list, never an error.
+  candidates: async ({ cookies, request }) => {
+    requireEditorAccess(cookies);
+
+    const formData = await request.formData();
+    const postType = getFormDataString(formData, "post_type").trim();
+
+    return {
+      candidatesJson: JSON.stringify(
+        await listLandingSublinkCandidates(postType),
+      ),
+    };
   },
   restore: async ({ cookies, request, url }) => {
     requireEditorAccess(cookies);
