@@ -131,19 +131,6 @@
   {/snippet}
 
   {#snippet navigationPane(requestNavigation)}
-    <li class="nav-action-item">
-      <a
-        class="sidebar-link"
-        href={data.restore.href}
-        onclick={(event) => {
-          event.preventDefault();
-          requestNavigation(data.restore.href);
-        }}
-      >
-        Restore a saved version
-      </a>
-    </li>
-
     {#each data.entries as entry (entry.id)}
       <li class:active={entry.id === currentEntry.id} class="entry-list-item">
         <a
@@ -158,6 +145,19 @@
         </a>
       </li>
     {/each}
+
+    <li class="nav-action-item">
+      <a
+        class="sidebar-link"
+        href={data.restore.href}
+        onclick={(event) => {
+          event.preventDefault();
+          requestNavigation(data.restore.href);
+        }}
+      >
+        Restore a saved version
+      </a>
+    </li>
   {/snippet}
 </EditorShell>
 

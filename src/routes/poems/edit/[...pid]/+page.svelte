@@ -118,19 +118,6 @@
       </a>
     </li>
 
-    <li class="nav-action-item">
-      <a
-        class="sidebar-link"
-        href={data.restore.href}
-        onclick={(event) => {
-          event.preventDefault();
-          requestNavigation(data.restore.href);
-        }}
-      >
-        Restore a saved version
-      </a>
-    </li>
-
     {#each data.poems as poem (poem.id)}
       <li class:active={poem.id === currentPoem.id} class="poem-list-item">
         <a
@@ -145,6 +132,19 @@
         </a>
       </li>
     {/each}
+
+    <li class="nav-action-item">
+      <a
+        class="sidebar-link"
+        href={data.restore.href}
+        onclick={(event) => {
+          event.preventDefault();
+          requestNavigation(data.restore.href);
+        }}
+      >
+        Restore a saved version
+      </a>
+    </li>
   {/snippet}
 </EditorShell>
 

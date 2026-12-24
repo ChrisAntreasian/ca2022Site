@@ -69,19 +69,6 @@
   {/snippet}
 
   {#snippet navigationPane(requestNavigation)}
-    <li class="nav-action-item">
-      <a
-        class="sidebar-link"
-        href={data.restore.href}
-        onclick={(event) => {
-          event.preventDefault();
-          requestNavigation(data.restore.href);
-        }}
-      >
-        Restore the whole home page
-      </a>
-    </li>
-
     {#each data.landing.sections as section (section.id)}
       <li
         class:active={section.id === currentSection.id}
@@ -99,6 +86,19 @@
         </a>
       </li>
     {/each}
+
+    <li class="nav-action-item">
+      <a
+        class="sidebar-link"
+        href={data.restore.href}
+        onclick={(event) => {
+          event.preventDefault();
+          requestNavigation(data.restore.href);
+        }}
+      >
+        Restore the whole home page
+      </a>
+    </li>
   {/snippet}
 </EditorShell>
 
