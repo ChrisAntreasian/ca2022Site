@@ -21,15 +21,33 @@ const imageAttrsC = Schema.Struct({
   provider_metadata: Schema.Any,
   previewUrl: Schema.NullOr(Schema.String),
   url: Schema.String,
-  formats: Schema.Union([
-    Schema.Null,
-    Schema.Struct({}),
-    Schema.Struct({
-      small: imageBaseC,
-      medium: Schema.optional(imageBaseC),
-      thumbnail: imageBaseC,
-    }),
-  ]),
+  // Strapi carries these on the image attributes themselves, not only inside
+  // `formats`. The editor store decodes every read and re-encodes what comes
+  // back, so an undeclared field is dropped on the next save - these are
+  // declared optional (not every writer carries all of them) so they survive
+  // the round trip.
+  name: Schema.optional(Schema.String),
+  ext: Schema.optional(Schema.String),
+  hash: Schema.optional(Schema.String),
+  mime: Schema.optional(Schema.String),
+  size: Schema.optional(Schema.Number),
+  width: Schema.optional(Schema.Number),
+  height: Schema.optional(Schema.Number),
+  path: Schema.optional(Schema.NullOr(Schema.String)),
+  // `formats` is optional rather than required: not every writer carries it,
+  // and a required member here would fail the decode of any image that lacks
+  // it (the editor store 500s on a failed decode, dropping the whole record).
+  formats: Schema.optional(
+    Schema.Union([
+      Schema.Null,
+      Schema.Struct({}),
+      Schema.Struct({
+        small: imageBaseC,
+        medium: Schema.optional(imageBaseC),
+        thumbnail: imageBaseC,
+      }),
+    ]),
+  ),
 });
 
 export const imageC = Schema.Union([imageBaseC, imageAttrsC]);

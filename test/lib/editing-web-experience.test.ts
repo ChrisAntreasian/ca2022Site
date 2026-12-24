@@ -20,7 +20,7 @@ import {
 } from "../../src/lib/editing/resources/web-experience/web-experience-editor";
 
 type ImageAttributes = Schema.Schema.Type<typeof imageC>;
-type RecordedImageAttributes = Extract<ImageAttributes, { formats: unknown }>;
+type RecordedImageAttributes = Extract<ImageAttributes, { provider: unknown }>;
 type PopulatedFormats = Extract<
   NonNullable<RecordedImageAttributes["formats"]>,
   { small: unknown; thumbnail: unknown }
