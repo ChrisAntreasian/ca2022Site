@@ -2,30 +2,10 @@
   import { captureClickThis } from "#lib/analytics";
   import { cleanUrlSlug } from "#lib/history";
   import { safeImageString } from "#lib/image";
+  import { safeLinkHref } from "#lib/link";
   import type { StrapiImageData } from "#lib/typing/art";
   import type { LandingPoems, LandingSublink } from "#lib/typing/page";
 
-  /**
-   * One landing sidebar section, driven entirely by data - no title matching.
-   *
-   * Layouts (`style` values the component supports):
-   * - `text` - title + description + link, stacked (the simple layout, and the
-   *   default for a section whose `style` is unset and that carries no extra
-   *   data);
-   * - `text-image` - title + description beside a floating image;
-   * - `text-list` - title + description beside a sublink list.
-   *
-   * Layout resolution: an explicit `style` wins when it names one of the three
-   * layouts above; with no `style` (or an unknown one) the layout is inferred
-   * from the data - a list (embedded `sublinks`, or the legacy `poems`
-   * relation) renders `text-list`, an `image` renders `text-image`, and a
-   * section with neither gets the simple `text` layout - so existing landing
-   * data renders exactly as the old title-matched branches did, with no data
-   * migration.
-   *
-   * A section whose `link` is null/empty renders its title as text with no
-   * anchor.
-   */
   interface Props {
     title: string;
     description: string;
@@ -34,8 +14,6 @@
     sublinks?: readonly LandingSublink[];
     poems?: LandingPoems;
     style?: string;
-    /** Heading above the sublink list; the poems fallback defaults to
-     * "My Favorites" when this is not set. */
     listHeading?: string;
   }
 
@@ -58,10 +36,9 @@
   interface ListItem {
     title: string;
     href: string;
+    safeHref: string | undefined;
   }
 
-  /** The legacy My Poetry favorites: the section's Strapi `poems` relation,
-   * empty when the relation is absent or the `{}` placeholder Strapi sends. */
   const poemsFromRelation = (): {
     id: number;
     attributes: { title: string };
@@ -73,19 +50,25 @@
 
   const listItems = $derived<ListItem[]>(
     sublinks?.length
-      ? sublinks.map((s) => ({ title: s.title, href: s.link }))
-      : poemsFromRelation().map((p) => ({
-          title: p.attributes.title,
-          href: `poems/${p.id}/${cleanUrlSlug(p.attributes.title)}`,
-        })),
+      ? sublinks.map((s) => ({
+          title: s.title,
+          href: s.link,
+          safeHref: safeLinkHref(s.link),
+        }))
+      : poemsFromRelation().map((p) => {
+          const href = `/poems/${p.id}/${cleanUrlSlug(p.attributes.title)}`;
+          return {
+            title: p.attributes.title,
+            href,
+            safeHref: safeLinkHref(href),
+          };
+        }),
   );
 
   const heading = $derived(
     listHeading ?? (sublinks?.length ? undefined : "My Favorites"),
   );
 
-  /** Real landing data carries `image: { data: null }` for sections with no
-   * image, so presence means the inner entry, not the envelope. */
   const hasImage = (): boolean => Boolean(image?.data);
 
   const layout = $derived.by<Layout>(() => {
@@ -98,29 +81,27 @@
   });
 
   const onTitleClick = () => navClick(title);
+  const titleHref = $derived(safeLinkHref(link));
 </script>
+
+{#snippet sectionHeading()}
+  <h2>
+    {#if titleHref}
+      <a onclick={onTitleClick} href={titleHref}>{title}</a>
+    {:else}
+      {title}
+    {/if}
+  </h2>
+  <p>{description}</p>
+{/snippet}
 
 <div class="rich-link layout-{layout}">
   {#if layout === "text-list" || layout === "text-image"}
     <div class={layout === "text-list" ? "details" : undefined}>
-      <h2>
-        {#if link}
-          <a onclick={onTitleClick} href={link}>{title}</a>
-        {:else}
-          {title}
-        {/if}
-      </h2>
-      <p>{description}</p>
+      {@render sectionHeading()}
     </div>
   {:else}
-    <h2>
-      {#if link}
-        <a onclick={onTitleClick} href={link}>{title}</a>
-      {:else}
-        {title}
-      {/if}
-    </h2>
-    <p>{description}</p>
+    {@render sectionHeading()}
   {/if}
   {#if layout === "text-image" && image && image.data}
     <img src={safeImageString("small")(image)} alt={title} />
@@ -133,17 +114,21 @@
       <ul>
         {#each listItems as item (item.href)}
           <li>
-            <a
-              onclick={() =>
-                navClick(
-                  sublinks?.some((s) => s.link === item.href)
-                    ? `sublink ${item.title}`
-                    : `poem ${item.title}`,
-                )}
-              href={item.href}
-            >
+            {#if item.safeHref}
+              <a
+                onclick={() =>
+                  navClick(
+                    sublinks?.some((s) => s.link === item.href)
+                      ? `sublink ${item.title}`
+                      : `poem ${item.title}`,
+                  )}
+                href={item.safeHref}
+              >
+                {item.title}
+              </a>
+            {:else}
               {item.title}
-            </a>
+            {/if}
           </li>
         {/each}
       </ul>
