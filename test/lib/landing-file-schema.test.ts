@@ -131,6 +131,34 @@ describe("landing editor save path", () => {
 });
 
 describe("landingFileC leniency", () => {
+  const fileWithPoems = (poems: unknown) => ({
+    name: "landing",
+    timestamp: 1,
+    data: {
+      data: [
+        {
+          id: 1,
+          attributes: {
+            title: "Home",
+            page_details: {
+              data: [
+                {
+                  id: 5,
+                  attributes: {
+                    title: "Welcome!",
+                    description: "Intro.",
+                    link: null,
+                    poems,
+                  },
+                },
+              ],
+            },
+          },
+        },
+      ],
+    },
+  });
+
   it("decodes a draft stripped to the three edited fields", () => {
     const stripped = {
       name: "landing",
@@ -160,5 +188,15 @@ describe("landingFileC leniency", () => {
     };
 
     expect(() => decode(stripped)).not.toThrow();
+  });
+
+  it("passes the Strapi empty-relation placeholder through unchanged", () => {
+    const file = fileWithPoems({});
+    expect(encode(decode(file))).toEqual(file);
+  });
+
+  it("passes a non-relation poems object through instead of rewriting it", () => {
+    const file = fileWithPoems({ legacy: { shape: true } });
+    expect(encode(decode(file))).toEqual(file);
   });
 });

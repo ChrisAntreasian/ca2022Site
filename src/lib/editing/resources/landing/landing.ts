@@ -55,8 +55,14 @@ export const landingFileC = Schema.Struct({
                   updatedAt: Schema.optional(Schema.String),
                   publishedAt: Schema.optional(Schema.NullOr(Schema.String)),
                   image: Schema.optional(strapiImageDataC),
+                  // The second member is a pass-through, not a match: Strapi's
+                  // `{}` placeholder for an empty relation (or any hand-edited
+                  // shape) decodes and re-encodes unchanged, never as `{}`.
                   poems: Schema.optional(
-                    Schema.Union([strapiDataArrC(poemC), Schema.Struct({})]),
+                    Schema.Union([
+                      strapiDataArrC(poemC),
+                      Schema.Record(Schema.String, Schema.Any),
+                    ]),
                   ),
                   art_piece: Schema.optional(strapiDataC(artC)),
                   art_categories: Schema.optional(strapiDataArrC(artCategoryC)),
