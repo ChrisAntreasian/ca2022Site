@@ -69,6 +69,12 @@
   {/snippet}
 
   {#snippet navigationPane(requestNavigation)}
+    <li class="nav-action-item">
+      <form method="POST" action="?/create">
+        <button type="submit" class="sidebar-link">+ New link</button>
+      </form>
+    </li>
+
     {#each data.landing.sections as section (section.id)}
       <li
         class:active={section.id === currentSection.id}

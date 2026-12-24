@@ -59,6 +59,7 @@ describe("landing edit page server", () => {
     }));
 
     vi.doMock("#lib/editing/resources/landing/landing.server", () => ({
+      createLandingSectionEditorValue: vi.fn(),
       ensureLandingBaselineSnapshot: vi.fn(),
       readLandingFile: vi.fn(async () => landingFile()),
       saveLandingSectionEditorValue: vi.fn(),
@@ -160,6 +161,35 @@ describe("landing edit page server", () => {
       description: "Read my poems.",
       link: "/poems",
     });
+  });
+
+  it("creates a new link section and redirects to the new editor", async () => {
+    vi.doMock("@sveltejs/kit", async () => {
+      const actual =
+        await vi.importActual<typeof import("@sveltejs/kit")>("@sveltejs/kit");
+      return {
+        ...actual,
+        redirect: (status: number, location: string) => {
+          throw { status, location };
+        },
+      };
+    });
+
+    const created = { id: 7, title: "New link", description: "", link: "" };
+    const createLandingSectionEditorValue = vi.fn(async () => created);
+    mockServer({ createLandingSectionEditorValue });
+
+    const { actions } =
+      await import("../../src/routes/landing/edit/[...sid]/+page.server");
+
+    await expect(
+      actions.create({ cookies: fakeCookies() } as never),
+    ).rejects.toMatchObject({
+      status: 303,
+      location: "/landing/edit/7?saved=1",
+    });
+
+    expect(createLandingSectionEditorValue).toHaveBeenCalled();
   });
 
   // M3 regression: a save POST carrying a section id the draft does not hold must not report

@@ -27,8 +27,7 @@
         </h2>
         <p>{ni.attributes.description}</p>
       </div>
-    {/if}
-    {#if ni.attributes.title === "My Poetry"}
+    {:else if ni.attributes.title === "My Poetry"}
       <div class="rich-link p">
         <div class="details">
           <h2>
@@ -54,8 +53,7 @@
           </ul>
         </div>
       </div>
-    {/if}
-    {#if ni.attributes.title === "The Quintuplapus"}
+    {:else if ni.attributes.title === "The Quintuplapus"}
       <div class="rich-link q">
         <div>
           <h2>
@@ -75,8 +73,7 @@
           />
         {/if}
       </div>
-    {/if}
-    {#if ni.attributes.title === "Lego Mocs"}
+    {:else if ni.attributes.title === "Lego Mocs"}
       <div class="rich-link w">
         <h2>
           <a onclick={() => navClick("Lego Mocs")} href={ni.attributes.link}>
@@ -85,8 +82,7 @@
         </h2>
         <p>{ni.attributes.description}</p>
       </div>
-    {/if}
-    {#if ni.attributes.title === "The Cloud Magician"}
+    {:else if ni.attributes.title === "The Cloud Magician"}
       <div class="rich-link w">
         <h2>
           <a
@@ -97,6 +93,24 @@
           </a>
         </h2>
         <p>{ni.attributes.description}</p>
+      </div>
+    {:else}
+      <div class="rich-link">
+        <h2>
+          <a
+            onclick={() => navClick(ni.attributes.title)}
+            href={ni.attributes.link}
+          >
+            {ni.attributes.title}
+          </a>
+        </h2>
+        <p>{ni.attributes.description}</p>
+        {#if ni.attributes.image}
+          <img
+            src={`${safeImageString("small")(ni.attributes.image)}`}
+            alt={ni.attributes.title}
+          />
+        {/if}
       </div>
     {/if}
   {/each}
