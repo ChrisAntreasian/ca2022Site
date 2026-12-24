@@ -2,6 +2,7 @@
   import { captureClickThis } from "#lib/analytics";
   import { cleanUrlSlug } from "#lib/history";
   import { safeImageString } from "#lib/image";
+  import { safeLinkHref } from "#lib/link";
   import type { StrapiImageData } from "#lib/typing/art";
   import type { LandingPoems, LandingSublink } from "#lib/typing/page";
 
@@ -42,6 +43,7 @@
   interface ListItem {
     title: string;
     href: string;
+    safeHref: string | undefined;
   }
 
   /** The legacy My Poetry favorites: the section's Strapi `poems` relation,
@@ -57,11 +59,19 @@
 
   const listItems = $derived<ListItem[]>(
     sublinks?.length
-      ? sublinks.map((s) => ({ title: s.title, href: s.link }))
-      : poemsFromRelation().map((p) => ({
-          title: p.attributes.title,
-          href: `poems/${p.id}/${cleanUrlSlug(p.attributes.title)}`,
-        })),
+      ? sublinks.map((s) => ({
+          title: s.title,
+          href: s.link,
+          safeHref: safeLinkHref(s.link),
+        }))
+      : poemsFromRelation().map((p) => {
+          const href = `/poems/${p.id}/${cleanUrlSlug(p.attributes.title)}`;
+          return {
+            title: p.attributes.title,
+            href,
+            safeHref: safeLinkHref(href),
+          };
+        }),
   );
 
   const heading = $derived(
@@ -82,29 +92,27 @@
   });
 
   const onTitleClick = () => navClick(title);
+  const titleHref = $derived(safeLinkHref(link));
 </script>
+
+{#snippet sectionHeading()}
+  <h2>
+    {#if titleHref}
+      <a onclick={onTitleClick} href={titleHref}>{title}</a>
+    {:else}
+      {title}
+    {/if}
+  </h2>
+  <p>{description}</p>
+{/snippet}
 
 <div class="rich-link layout-{layout}">
   {#if layout === "text-list" || layout === "text-image"}
     <div class={layout === "text-list" ? "details" : undefined}>
-      <h2>
-        {#if link}
-          <a onclick={onTitleClick} href={link}>{title}</a>
-        {:else}
-          {title}
-        {/if}
-      </h2>
-      <p>{description}</p>
+      {@render sectionHeading()}
     </div>
   {:else}
-    <h2>
-      {#if link}
-        <a onclick={onTitleClick} href={link}>{title}</a>
-      {:else}
-        {title}
-      {/if}
-    </h2>
-    <p>{description}</p>
+    {@render sectionHeading()}
   {/if}
   {#if layout === "text-image" && image && image.data}
     <img src={safeImageString("small")(image)} alt={title} />
@@ -117,17 +125,21 @@
       <ul>
         {#each listItems as item (item.href)}
           <li>
-            <a
-              onclick={() =>
-                navClick(
-                  sublinks?.some((s) => s.link === item.href)
-                    ? `sublink ${item.title}`
-                    : `poem ${item.title}`,
-                )}
-              href={item.href}
-            >
+            {#if item.safeHref}
+              <a
+                onclick={() =>
+                  navClick(
+                    sublinks?.some((s) => s.link === item.href)
+                      ? `sublink ${item.title}`
+                      : `poem ${item.title}`,
+                  )}
+                href={item.safeHref}
+              >
+                {item.title}
+              </a>
+            {:else}
               {item.title}
-            </a>
+            {/if}
           </li>
         {/each}
       </ul>

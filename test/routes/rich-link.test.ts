@@ -158,7 +158,7 @@ describe("RichLink layouts", () => {
     expect(screen.getByText("My Favorites")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "The Cheese Stands Alone" }),
-    ).toHaveAttribute("href", "poems/2/the-cheese-stands-alone");
+    ).toHaveAttribute("href", "/poems/2/the-cheese-stands-alone");
     expect(container.querySelector("img")).toBeNull();
   });
 
@@ -183,6 +183,41 @@ describe("RichLink layouts", () => {
     expect(
       screen.queryByRole("link", { name: "The Cheese Stands Alone" }),
     ).toBeNull();
+  });
+
+  it("renders an unsafe title link as plain text, not an anchor", () => {
+    const { container } = render(RichLink, {
+      props: {
+        title: "Tricky",
+        description: "A stored javascript: link.",
+        link: "javascript:alert(1)",
+      },
+    });
+
+    expect(screen.getByRole("heading", { name: "Tricky" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Tricky" })).toBeNull();
+    expect(container.querySelector("a")).toBeNull();
+  });
+
+  it("renders an unsafe sublink as text with no anchor", () => {
+    render(RichLink, {
+      props: {
+        title: "Bad List",
+        description: "One safe, one not.",
+        link: "/bad",
+        sublinks: [
+          { title: "Safe", link: "/safe" },
+          { title: "Evil", link: "javascript:alert(1)" },
+        ],
+      },
+    });
+
+    expect(screen.getByRole("link", { name: "Safe" })).toHaveAttribute(
+      "href",
+      "/safe",
+    );
+    expect(screen.getByText("Evil")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Evil" })).toBeNull();
   });
 });
 
