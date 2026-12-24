@@ -466,7 +466,7 @@ const landingSection = (
   link: string,
 ) => ({
   id,
-  attributes: { title, description, link, image: null },
+  attributes: { title, description, link, image: { data: null } },
 });
 
 const landingFileAt = (timestamp: number, sections: unknown[]) => ({
@@ -474,7 +474,14 @@ const landingFileAt = (timestamp: number, sections: unknown[]) => ({
   timestamp,
   data: {
     id: 1,
-    meta: { pagination: { total: sections.length } },
+    meta: {
+      pagination: {
+        page: 1,
+        pageCount: 1,
+        pageSize: 25,
+        total: sections.length,
+      },
+    },
     data: [
       {
         id: 1,

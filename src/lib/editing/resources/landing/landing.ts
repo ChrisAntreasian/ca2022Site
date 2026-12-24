@@ -1,5 +1,13 @@
 import { Schema } from "effect";
 
+import { artC, artCategoryC, strapiImageDataC } from "#lib/typing/art";
+import { poemC } from "#lib/typing/poem";
+import {
+  strapiDataArrC,
+  strapiDataC,
+  strapiMetaDataC,
+} from "#lib/typing/strapi";
+
 import type { EditorDefinition } from "../../core/definitions";
 
 export const landingSectionC = Schema.Struct({
@@ -17,16 +25,19 @@ export const landingEditorValueC = Schema.Struct({
 
 export type LandingEditorValue = Schema.Schema.Type<typeof landingEditorValueC>;
 
-/** Mirrors `landing.json`: envelope wrapping a single page entry whose `page_details` hold the sections. */
 export const landingFileC = Schema.Struct({
   name: Schema.String,
   timestamp: Schema.Number,
   data: Schema.Struct({
+    meta: Schema.optional(strapiMetaDataC.fields.meta),
     data: Schema.Array(
       Schema.Struct({
         id: Schema.Number,
         attributes: Schema.Struct({
           title: Schema.optional(Schema.String),
+          createdAt: Schema.optional(Schema.String),
+          updatedAt: Schema.optional(Schema.String),
+          publishedAt: Schema.optional(Schema.NullOr(Schema.String)),
           page_details: Schema.Struct({
             data: Schema.Array(
               Schema.Struct({
@@ -35,6 +46,18 @@ export const landingFileC = Schema.Struct({
                   title: Schema.String,
                   description: Schema.String,
                   link: Schema.optional(Schema.NullOr(Schema.String)),
+                  createdAt: Schema.optional(Schema.String),
+                  updatedAt: Schema.optional(Schema.String),
+                  publishedAt: Schema.optional(Schema.NullOr(Schema.String)),
+                  image: Schema.optional(strapiImageDataC),
+                  poems: Schema.optional(
+                    Schema.Union([
+                      strapiDataArrC(poemC),
+                      Schema.Record(Schema.String, Schema.Any),
+                    ]),
+                  ),
+                  art_piece: Schema.optional(strapiDataC(artC)),
+                  art_categories: Schema.optional(strapiDataArrC(artCategoryC)),
                 }),
               }),
             ),

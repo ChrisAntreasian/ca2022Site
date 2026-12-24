@@ -21,15 +21,25 @@ const imageAttrsC = Schema.Struct({
   provider_metadata: Schema.Any,
   previewUrl: Schema.NullOr(Schema.String),
   url: Schema.String,
-  formats: Schema.Union([
-    Schema.Null,
-    Schema.Struct({}),
-    Schema.Struct({
-      small: imageBaseC,
-      medium: Schema.optional(imageBaseC),
-      thumbnail: imageBaseC,
-    }),
-  ]),
+  name: Schema.optional(Schema.String),
+  ext: Schema.optional(Schema.String),
+  hash: Schema.optional(Schema.String),
+  mime: Schema.optional(Schema.String),
+  size: Schema.optional(Schema.Number),
+  width: Schema.optional(Schema.Number),
+  height: Schema.optional(Schema.Number),
+  path: Schema.optional(Schema.NullOr(Schema.String)),
+  formats: Schema.optional(
+    Schema.Union([
+      Schema.Null,
+      Schema.Struct({}),
+      Schema.Struct({
+        small: imageBaseC,
+        medium: Schema.optional(imageBaseC),
+        thumbnail: imageBaseC,
+      }),
+    ]),
+  ),
 });
 
 export const imageC = Schema.Union([imageBaseC, imageAttrsC]);

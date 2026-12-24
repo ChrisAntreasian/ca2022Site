@@ -37,6 +37,23 @@ type LandingSectionFixture = {
   image?: { id: number; url: string };
 };
 
+const landingImageEnvelope = (image: { id: number; url: string }) => ({
+  data: {
+    id: image.id,
+    attributes: {
+      createdAt: "2019-01-01T00:00:00.000Z",
+      updatedAt: "2019-01-01T00:00:00.000Z",
+      alternativeText: image.url,
+      caption: image.url,
+      provider: "fixture",
+      provider_metadata: null,
+      previewUrl: null,
+      url: image.url,
+      name: image.url,
+    },
+  },
+});
+
 const landingFileFixture = ({
   timestamp,
   pageTitle,
@@ -50,7 +67,14 @@ const landingFileFixture = ({
   timestamp,
   data: {
     id: 1,
-    meta: { pagination: { total: sections.length } },
+    meta: {
+      pagination: {
+        page: 1,
+        pageCount: 1,
+        pageSize: 25,
+        total: sections.length,
+      },
+    },
     data: [
       {
         id: 1,
@@ -69,7 +93,9 @@ const landingFileFixture = ({
                 title: section.title,
                 description: section.description,
                 link: section.link,
-                image: section.image ?? null,
+                image: section.image
+                  ? landingImageEnvelope(section.image)
+                  : { data: null },
               },
             })),
           },
@@ -428,7 +454,7 @@ const resources: WholeRecordWiring[] = [
       "Books as it was",
       "Galleries as it was",
     ],
-    unnamedFieldMarker: '"image":',
+    unnamedFieldMarker: '"order":',
     snapshotFile: landingSnapshotFile,
     draftFile: landingDraftFile,
     titlesOf: landingTitlesOf,
