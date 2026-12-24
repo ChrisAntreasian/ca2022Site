@@ -22,10 +22,8 @@ const imageAttrsC = Schema.Struct({
   previewUrl: Schema.NullOr(Schema.String),
   url: Schema.String,
   // Strapi carries these on the image attributes themselves, not only inside
-  // `formats`. The editor store decodes every read and re-encodes what comes
-  // back, so an undeclared field is dropped on the next save - these are
-  // declared optional (not every writer carries all of them) so they survive
-  // the round trip.
+  // `formats`; declared optional (not every writer carries all of them) so a
+  // record from any writer survives the editor store's decode/encode round trip.
   name: Schema.optional(Schema.String),
   ext: Schema.optional(Schema.String),
   hash: Schema.optional(Schema.String),

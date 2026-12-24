@@ -13,12 +13,9 @@ import {
 } from "#lib/editing/resources/landing/landing";
 
 /**
- * The editor store decodes every read through `landingFileC` and re-encodes
- * what comes back, so a field the schema does not name is dropped on the next
- * save. These tests pin the round trip: everything a real `landing.json`
- * carries must survive a decode/encode cycle and a full editor-value
- * upsert, while the stripped shapes written while the bug was live must still
- * decode instead of 500-ing the editor.
+ * Round-trip pins for `landingFileC`: everything a real `landing.json` carries
+ * survives a decode/encode cycle and a full editor-value upsert, and the shapes
+ * written while the field-loss bug was live still decode instead of 500-ing.
  */
 
 const decode = (value: unknown): LandingFile => {

@@ -26,19 +26,9 @@ export const landingEditorValueC = Schema.Struct({
 export type LandingEditorValue = Schema.Schema.Type<typeof landingEditorValueC>;
 
 /**
- * Mirrors `landing.json`: envelope wrapping a single page entry whose
- * `page_details` hold the sections.
- *
- * The section attributes declare the full Strapi page_details field set -
- * `title`, `description`, `link`, plus `image`, `poems`, `art_piece`,
- * `art_categories` and the base timestamps. The editor store decodes every
- * read through this schema and re-encodes what comes back, so an undeclared
- * field is silently dropped on the next save - that is how images and the
- * favorite-poem sublinks vanished from landing drafts while this schema only
- * named three fields. Everything beyond the three edited fields is optional
- * so drafts written while that bug was live (holding only
- * `title`/`description`/`link`) still decode, but anything present now
- * round-trips.
+ * Mirrors `landing.json`. The editor store decodes every read through this schema
+ * and re-encodes what comes back, so an undeclared field is dropped on the next
+ * save; fields beyond the three the editor edits stay optional.
  */
 export const landingFileC = Schema.Struct({
   name: Schema.String,
