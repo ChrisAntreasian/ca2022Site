@@ -10,12 +10,6 @@ import RichLink from "../../src/routes/_modules/RichLink.svelte";
 import type { StrapiImageData } from "#lib/typing/art";
 import type { StrapiPageDetails } from "#lib/typing/page";
 
-/**
- * Render-side coverage for ticket 054: the shared RichLink component's three
- * layouts, its no-link text-only case, its legacy `poems` favorites fallback,
- * and the data-driven Nav loop that replaced the five title-matched branches.
- */
-
 const fakeImage = (): StrapiImageData =>
   ({
     data: {
@@ -108,8 +102,6 @@ describe("RichLink layouts", () => {
   });
 
   it("treats the empty image envelope as no image", () => {
-    // Real landing sections carry `image: { data: null }` when they have no
-    // image; the envelope is truthy but there is nothing to render.
     const { container } = render(RichLink, {
       props: {
         title: "Lego Mocs",
@@ -137,7 +129,6 @@ describe("RichLink layouts", () => {
       },
     });
 
-    // style "text" is the simple stacked layout: no image element at all.
     expect(container.querySelector("img")).toBeNull();
     expect(
       screen.getByRole("link", { name: "The Quintuplapus" }),
@@ -159,7 +150,7 @@ describe("RichLink layouts", () => {
     expect(screen.getByText("My Favorites")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "The Cheese Stands Alone" }),
-    ).toHaveAttribute("href", "poems/2/the-cheese-stands-alone");
+    ).toHaveAttribute("href", "/poems/2/the-cheese-stands-alone");
     expect(container.querySelector("img")).toBeNull();
   });
 
@@ -184,6 +175,41 @@ describe("RichLink layouts", () => {
     expect(
       screen.queryByRole("link", { name: "The Cheese Stands Alone" }),
     ).toBeNull();
+  });
+
+  it("renders an unsafe title link as plain text, not an anchor", () => {
+    const { container } = render(RichLink, {
+      props: {
+        title: "Tricky",
+        description: "A stored javascript: link.",
+        link: "javascript:alert(1)",
+      },
+    });
+
+    expect(screen.getByRole("heading", { name: "Tricky" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Tricky" })).toBeNull();
+    expect(container.querySelector("a")).toBeNull();
+  });
+
+  it("renders an unsafe sublink as text with no anchor", () => {
+    render(RichLink, {
+      props: {
+        title: "Bad List",
+        description: "One safe, one not.",
+        link: "/bad",
+        sublinks: [
+          { title: "Safe", link: "/safe" },
+          { title: "Evil", link: "javascript:alert(1)" },
+        ],
+      },
+    });
+
+    expect(screen.getByRole("link", { name: "Safe" })).toHaveAttribute(
+      "href",
+      "/safe",
+    );
+    expect(screen.getByText("Evil")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Evil" })).toBeNull();
   });
 });
 

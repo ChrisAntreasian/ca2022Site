@@ -12,15 +12,6 @@ import {
   type LandingFile,
 } from "#lib/editing/resources/landing/landing";
 
-/**
- * The editor store decodes every read through `landingFileC` and re-encodes
- * what comes back, so a field the schema does not name is dropped on the next
- * save. These tests pin the round trip: everything a real `landing.json`
- * carries must survive a decode/encode cycle and a full editor-value
- * upsert, while the stripped shapes written while the bug was live must still
- * decode instead of 500-ing the editor.
- */
-
 const decode = (value: unknown): LandingFile => {
   const result = Schema.decodeUnknownResult(landingFileC)(value);
   if (Result.isFailure(result)) throw result.failure;
@@ -44,9 +35,6 @@ const realLandingFile = (): unknown =>
 const sectionsOf = (file: LandingFile) =>
   file.data.data[0].attributes.page_details.data;
 
-/** The real landing file with the three ticket-054 fields injected onto the
- * Lego Mocs section. Mutated on the raw JSON before decoding because decoded
- * fields are readonly. */
 const withRichLinkFields = () => {
   const raw = realLandingFile() as {
     data: {
@@ -189,6 +177,34 @@ describe("landing editor save path", () => {
 });
 
 describe("landingFileC leniency", () => {
+  const fileWithPoems = (poems: unknown) => ({
+    name: "landing",
+    timestamp: 1,
+    data: {
+      data: [
+        {
+          id: 1,
+          attributes: {
+            title: "Home",
+            page_details: {
+              data: [
+                {
+                  id: 5,
+                  attributes: {
+                    title: "Welcome!",
+                    description: "Intro.",
+                    link: null,
+                    poems,
+                  },
+                },
+              ],
+            },
+          },
+        },
+      ],
+    },
+  });
+
   it("decodes a draft stripped to the three edited fields", () => {
     const stripped = {
       name: "landing",
@@ -218,5 +234,15 @@ describe("landingFileC leniency", () => {
     };
 
     expect(() => decode(stripped)).not.toThrow();
+  });
+
+  it("passes the Strapi empty-relation placeholder through unchanged", () => {
+    const file = fileWithPoems({});
+    expect(encode(decode(file))).toEqual(file);
+  });
+
+  it("passes a non-relation poems object through instead of rewriting it", () => {
+    const file = fileWithPoems({ legacy: { shape: true } });
+    expect(encode(decode(file))).toEqual(file);
   });
 });

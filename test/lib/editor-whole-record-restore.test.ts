@@ -37,7 +37,6 @@ type LandingSectionFixture = {
   image?: { id: number; url: string };
 };
 
-/** The image envelope the real Strapi payload uses - `landing.json` never carries a bare image object or null. */
 const landingImageEnvelope = (image: { id: number; url: string }) => ({
   data: {
     id: image.id,
