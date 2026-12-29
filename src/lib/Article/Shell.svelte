@@ -10,6 +10,7 @@
     defaultHeadline: string;
     wrapBasis?: number;
     expanded?: boolean;
+    subnavHeight?: number;
     navContent?: Snippet;
     mainContent?: Snippet;
   };
@@ -18,6 +19,9 @@
     activeTitle,
     defaultHeadline,
     expanded = $bindable(false),
+    // Bindable so a consumer outside the snippet (EditorShell) can read the live height of the
+    // mobile bottom-sheet handle and reserve space for it; Nav keeps writing it.
+    subnavHeight = $bindable(0),
     navContent,
     mainContent,
   }: ShellProps = $props();
@@ -25,8 +29,6 @@
   let contentHeight: number = $state(0);
   let measureHeight: number = $state(0);
   let scrollRequestUpdate: boolean = $state(false);
-
-  let subnavHeight: number = $state(0);
 
   let windowHeight: number = $state(0);
   let windowWidth: number = $state(0);

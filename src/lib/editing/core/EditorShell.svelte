@@ -6,6 +6,7 @@
 
   import UnsavedChangesDialog from "#lib/form/UnsavedChangesDialog.svelte";
   import Shell from "#lib/Article/Shell.svelte";
+  import { rem } from "#lib/spacing";
 
   interface Props {
     activeTitle: string;
@@ -23,6 +24,8 @@
     editorPane?: Snippet;
     navigationPane?: Snippet<[(path: string) => void]>;
   }
+
+  let subnavHeight = $state(0);
 
   let {
     activeTitle,
@@ -183,9 +186,11 @@
 
 <svelte:window onbeforeunload={handleBeforeUnload} />
 
-<Shell {activeTitle} {defaultHeadline} {wrapBasis}>
+<Shell {activeTitle} {defaultHeadline} {wrapBasis} bind:subnavHeight>
   {#snippet mainContent()}
-    <article class="edit-article">
+    <!-- `--snh` is the live mobile bottom-sheet handle height; without it the mobile padding
+         shorthand below is invalid at computed-value time and collapses to 0 on every side. -->
+    <article class="edit-article" style={`--snh: ${subnavHeight / rem}rem`}>
       <div class="edit-head">
         <div>
           <h2>{editorTitle}</h2>

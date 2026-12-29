@@ -36,7 +36,13 @@
   let isAbsolute: boolean = $state();
 
   const checkIsAbsolute = () => {
-    if (windowWidth > mqBreakPoint) return;
+    if (windowWidth > mqBreakPoint) {
+      // Crossing to desktop while the mobile sheet is open: the handle it lives behind is
+      // display:none there, so nothing could ever close the sheet again - and the body
+      // scroll lock it installs would stay forever. Clear it on the way out.
+      expanded = false;
+      return;
+    }
     if (!scrollRequestUpdate) scrollRequestUpdate = true;
 
     isAbsolute = scrollY + windowHeight - subnavHeight > measureHeight;
@@ -86,6 +92,7 @@
 <nav
   class="bnav bnav-aside subnav"
   class:absolute={isAbsolute}
+  class:sheet={expanded}
   bind:clientHeight={subnavHeight}
 >
   <div class="subnav-wrap">
@@ -139,6 +146,12 @@
       bottom: 0;
       left: 0;
       right: 0;
+    }
+    /* Collapsed the handle stays anchored above the footer (.absolute, bottom of main);
+       expanded it becomes a viewport-anchored bottom sheet so the whole list is on screen
+       instead of growing up past the top edge - it may cover the footer to do so. */
+    .subnav.absolute.sheet {
+      position: fixed;
     }
     ul {
       padding: 0;
