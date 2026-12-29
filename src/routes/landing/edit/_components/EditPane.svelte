@@ -375,7 +375,7 @@
 
   .field-textarea {
     width: 100%;
-    font-family: inherit;
+    font: inherit;
     padding: 0.5rem;
   }
 
