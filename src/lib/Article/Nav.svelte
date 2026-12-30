@@ -20,14 +20,13 @@
   let {
     activeTitle,
     contentHeight,
-    measureHeight,
     defaultHeadline,
     subnavHeight = $bindable(),
     expanded = $bindable(false),
     children,
   }: NavProps = $props();
 
-  const { sheet, refresh, toggle } = createNavSheet(() => measureHeight);
+  const { sheet, refresh, toggle } = createNavSheet();
 
   let scrollLogged = false;
 
@@ -81,8 +80,8 @@
 
 <nav
   class="bnav bnav-aside subnav"
-  class:absolute={sheet.isAbsolute}
-  class:sheet={sheet.expanded}
+  class:sheet={sheet.expanded || sheet.closing}
+  style={`--sheet-offset: ${sheet.sheetOffset}px`}
   bind:clientHeight={sheet.subnavHeight}
 >
   <div class="subnav-wrap">
@@ -119,9 +118,6 @@
     padding: 1rem 2rem 2rem;
   }
   @media (max-width: 767.98px) {
-    nav {
-      z-index: 50;
-    }
     ul {
       padding: 0;
     }
