@@ -166,6 +166,36 @@ describe("Select.svelte", () => {
     expect(container.querySelector('[role="listbox"]')).not.toBeInTheDocument();
   });
 
+  it("returns focus to the button when the list closes because focus fell nowhere", async () => {
+    const { container } = render(SelectHarness);
+    const list = await openList();
+
+    await fireEvent.focusOut(list, { relatedTarget: null });
+
+    expect(container.querySelector('[role="listbox"]')).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(button());
+  });
+
+  it("leaves focus alone when it moves to another element as the list closes", async () => {
+    const { container } = render(SelectHarness);
+    const list = await openList();
+    const other = document.createElement("input");
+
+    await fireEvent.focusOut(list, { relatedTarget: other });
+
+    expect(container.querySelector('[role="listbox"]')).not.toBeInTheDocument();
+    expect(document.activeElement).not.toBe(button());
+  });
+
+  it("describes the required state on the button with hidden text", () => {
+    render(SelectHarness, { required: true });
+
+    expect(button().getAttribute("aria-describedby")).toContain(
+      "demo-required",
+    );
+    expect(screen.getByText("Required")).toBeInTheDocument();
+  });
+
   it("shows the error state on the button and as an alert", () => {
     render(SelectHarness, { error: "Pick one." });
 

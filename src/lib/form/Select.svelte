@@ -46,6 +46,12 @@
       : (options[selectedIndex]?.label ?? ""),
   );
 
+  const describedBy = $derived(
+    [error ? `${id}-error` : "", required ? `${id}-required` : ""]
+      .filter(Boolean)
+      .join(" ") || undefined,
+  );
+
   $effect(() => {
     if (open) listEl?.focus();
   });
@@ -130,8 +136,12 @@
   };
 
   const onFocusOut = (event: FocusEvent) => {
-    if (!rootEl?.contains(event.relatedTarget as Node | null)) {
+    const next = event.relatedTarget as Node | null;
+
+    if (!rootEl?.contains(next)) {
       open = false;
+
+      if (!next || next === document.body) buttonEl?.focus();
     }
   };
 
@@ -155,6 +165,9 @@
     {#if description}
       <span class="form-field__description">{description}</span>
     {/if}
+    {#if required}
+      <span id="{id}-required" class="select__required-text">Required</span>
+    {/if}
     <button
       type="button"
       bind:this={buttonEl}
@@ -163,7 +176,7 @@
       class:form-control--error={!!error}
       aria-haspopup="listbox"
       aria-expanded={open}
-      aria-describedby={error ? `${id}-error` : undefined}
+      aria-describedby={describedBy}
       onclick={toggle}
       onkeydown={onKeydown}
     >
@@ -234,6 +247,19 @@
 
   .select__required {
     color: var(--error, #c00);
+  }
+
+  .select__required-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .select__button {

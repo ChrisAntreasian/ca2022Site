@@ -4,10 +4,11 @@
   interface Props {
     name?: string;
     error?: string;
+    required?: boolean;
     onchange?: (value: string) => void;
   }
 
-  let { name, error, onchange }: Props = $props();
+  let { name, error, required, onchange }: Props = $props();
 
   let value = $state("");
 
@@ -26,6 +27,7 @@
   {options}
   placeholder="Choose an option"
   {error}
+  {required}
   {onchange}
 />
 
