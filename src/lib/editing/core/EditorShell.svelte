@@ -6,6 +6,7 @@
 
   import UnsavedChangesDialog from "#lib/form/UnsavedChangesDialog.svelte";
   import Shell from "#lib/Article/Shell.svelte";
+  import { rem } from "#lib/spacing";
 
   interface Props {
     activeTitle: string;
@@ -23,6 +24,8 @@
     editorPane?: Snippet;
     navigationPane?: Snippet<[(path: string) => void]>;
   }
+
+  let subnavHeight = $state(0);
 
   let {
     activeTitle,
@@ -183,9 +186,9 @@
 
 <svelte:window onbeforeunload={handleBeforeUnload} />
 
-<Shell {activeTitle} {defaultHeadline} {wrapBasis}>
+<Shell {activeTitle} {defaultHeadline} {wrapBasis} bind:subnavHeight>
   {#snippet mainContent()}
-    <article class="edit-article">
+    <article class="edit-article" style={`--snh: ${subnavHeight / rem}rem`}>
       <div class="edit-head">
         <div>
           <h2>{editorTitle}</h2>

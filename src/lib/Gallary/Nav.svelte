@@ -71,7 +71,10 @@
   const thubmnailWidth = fromRem(6);
 
   const checkIsAbsolute = () => {
-    if (windowWidth > mqBreakPoint) return;
+    if (windowWidth > mqBreakPoint) {
+      setExpanded(false);
+      return;
+    }
 
     if (!scrollRequestUpdate) scrollRequestUpdate = true;
 
@@ -169,6 +172,7 @@
 <nav
   class="bnav subnav"
   class:absolute={isAbsolute}
+  class:sheet={expanded}
   bind:clientWidth={subnavWidth}
   bind:clientHeight={subnavHeight}
   style={`--window-width: ${windowWidth / rem}rem`}
@@ -355,6 +359,9 @@
       bottom: 0;
       left: 0;
       right: 0;
+    }
+    .subnav.absolute.sheet {
+      position: fixed;
     }
     .subnav-wrap {
       width: 100%;

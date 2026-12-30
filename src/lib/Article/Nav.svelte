@@ -36,7 +36,10 @@
   let isAbsolute: boolean = $state();
 
   const checkIsAbsolute = () => {
-    if (windowWidth > mqBreakPoint) return;
+    if (windowWidth > mqBreakPoint) {
+      expanded = false;
+      return;
+    }
     if (!scrollRequestUpdate) scrollRequestUpdate = true;
 
     isAbsolute = scrollY + windowHeight - subnavHeight > measureHeight;
@@ -86,6 +89,7 @@
 <nav
   class="bnav bnav-aside subnav"
   class:absolute={isAbsolute}
+  class:sheet={expanded}
   bind:clientHeight={subnavHeight}
 >
   <div class="subnav-wrap">
@@ -139,6 +143,9 @@
       bottom: 0;
       left: 0;
       right: 0;
+    }
+    .subnav.absolute.sheet {
+      position: fixed;
     }
     ul {
       padding: 0;
