@@ -1,6 +1,9 @@
 <script lang="ts">
+  import { unflatten } from "devalue";
+
   import Button from "#lib/form/Button.svelte";
   import ImageUploadSection from "#lib/form/ImageUploadSection.svelte";
+  import Select from "#lib/form/Select.svelte";
   import TextInput from "#lib/form/TextInput.svelte";
 
   import DraftGuard from "#lib/editing/core/DraftGuard.svelte";
@@ -70,6 +73,7 @@
     (section.sublinks ?? []).map((row) => ({ ...row })),
   );
   let sublinkCandidates = $state<LandingSublink[]>([]);
+  let sublinkPicks = $state<Record<number, string>>({});
   let sublinksOpen = $state(false);
 
   const hasSublinkData = $derived(
@@ -77,6 +81,28 @@
   );
   const showSublinkControls = $derived(hasSublinkData || sublinksOpen);
   const selectedPostType = $derived(section.post_type ?? "");
+
+  const postTypeOptions = $derived([
+    { value: "", label: "None" },
+    ...LANDING_POST_TYPES.map((postType) => ({
+      value: postType,
+      label: LANDING_POST_TYPE_LABELS[postType],
+    })),
+  ]);
+
+  const sublinkPickerOptions = $derived([
+    {
+      value: "",
+      label:
+        sublinkCandidates.length === 0
+          ? "No published posts to pick from"
+          : "Pick a post…",
+    },
+    ...sublinkCandidates.map((candidate) => ({
+      value: candidate.link,
+      label: candidate.title,
+    })),
+  ]);
 
   $effect(() => {
     sublinkRows = (section.sublinks ?? []).map((row) => ({ ...row }));
@@ -109,9 +135,10 @@
         return;
       }
 
-      const result = (await response.json()) as {
-        candidatesJson?: string;
-      };
+      const envelope = (await response.json()) as { data?: string };
+      const result = envelope.data
+        ? (unflatten(JSON.parse(envelope.data)) as { candidatesJson?: string })
+        : {};
 
       if ((section.post_type ?? "") !== postType) return;
 
@@ -148,11 +175,8 @@
     syncSublinks();
   };
 
-  const pickSublinkFromPost = (index: number, event: Event) => {
-    const select = event.currentTarget as HTMLSelectElement;
-    const candidate = sublinkCandidates.find(
-      (item) => item.link === select.value,
-    );
+  const pickSublinkFromPost = (index: number, link: string) => {
+    const candidate = sublinkCandidates.find((item) => item.link === link);
 
     if (candidate) {
       if (sublinkRows[index]) {
@@ -162,12 +186,10 @@
       }
     }
 
-    select.value = "";
+    sublinkPicks[index] = "";
   };
 
-  const onPostTypeChange = (event: Event) => {
-    const value = (event.currentTarget as HTMLSelectElement).value;
-
+  const onPostTypeChange = (value: string) => {
     section = { ...section, post_type: value };
   };
 </script>
@@ -191,35 +213,26 @@
     error={titleError}
   />
 
-  <textarea
-    id="description"
-    name="description"
-    class="field-textarea"
-    rows={8}
-    bind:value={section.description}
-    placeholder="Intro text or link caption"></textarea>
-
-  <label class="form-field" for="style">
-    <span class="form-field__label">Layout style</span>
-    <span class="form-field__description">
-      How the sidebar renders this section. Default infers the layout from the
-      section's image and list content.
-    </span>
-    <select
-      id="style"
-      name="style"
-      value={section.style ?? ""}
-      onchange={(event) =>
-        (section = {
-          ...section,
-          style: (event.currentTarget as HTMLSelectElement).value,
-        })}
-    >
-      {#each STYLE_OPTIONS as option (option.value)}
-        <option value={option.value}>{option.label}</option>
-      {/each}
-    </select>
+  <label class="form-field" for="description">
+    <span class="form-field__label">Section description</span>
+    <textarea
+      id="description"
+      name="description"
+      class="form-control form-control--textarea"
+      rows={8}
+      bind:value={section.description}
+      placeholder="Intro text or link caption"></textarea>
   </label>
+
+  <Select
+    id="style"
+    name="style"
+    label="Layout style"
+    description="How the sidebar renders this section. Default infers the layout from the section's image and list content."
+    value={section.style ?? ""}
+    options={STYLE_OPTIONS}
+    onchange={(next) => (section = { ...section, style: next })}
+  />
 
   <TextInput
     id="link"
@@ -238,22 +251,14 @@
     </span>
 
     {#if showSublinkControls}
-      <label class="form-field" for="post_type">
-        <span class="form-field__label">Post type</span>
-        <select
-          id="post_type"
-          name="post_type"
-          value={selectedPostType}
-          onchange={onPostTypeChange}
-        >
-          <option value="">None</option>
-          {#each LANDING_POST_TYPES as postType (postType)}
-            <option value={postType}>
-              {LANDING_POST_TYPE_LABELS[postType]}
-            </option>
-          {/each}
-        </select>
-      </label>
+      <Select
+        id="post_type"
+        name="post_type"
+        label="Post type"
+        value={selectedPostType}
+        options={postTypeOptions}
+        onchange={onPostTypeChange}
+      />
 
       {#if sublinkRows.length === 0}
         <p class="form-field__description">No sublink rows yet.</p>
@@ -266,6 +271,7 @@
             <input
               type="text"
               name="sublinkTitle"
+              class="form-control"
               bind:value={row.title}
               onchange={syncSublinks}
               placeholder="Row title"
@@ -276,25 +282,20 @@
             <input
               type="text"
               name="sublinkLink"
+              class="form-control"
               bind:value={row.link}
               onchange={syncSublinks}
               placeholder="/some-path"
             />
           </label>
           {#if selectedPostType !== ""}
-            <label class="form-field">
-              <span class="form-field__label">Pick from posts</span>
-              <select onchange={(event) => pickSublinkFromPost(index, event)}>
-                <option value="">
-                  {sublinkCandidates.length === 0
-                    ? "No published posts to pick from"
-                    : "Pick a post…"}
-                </option>
-                {#each sublinkCandidates as candidate (candidate.link)}
-                  <option value={candidate.link}>{candidate.title}</option>
-                {/each}
-              </select>
-            </label>
+            <Select
+              id={`sublink-pick-${index}`}
+              label="Pick from posts"
+              bind:value={sublinkPicks[index]}
+              options={sublinkPickerOptions}
+              onchange={(next) => pickSublinkFromPost(index, next)}
+            />
           {/if}
           <Button type="button" onclick={() => removeSublinkRow(index)}>
             Remove row
@@ -338,6 +339,8 @@
 {/if}
 
 <style>
+  @import "../../../../lib/form/field.css";
+
   .section-form {
     display: flex;
     flex-direction: column;
@@ -349,52 +352,12 @@
     flex-direction: column;
   }
 
-  .form-field {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-  }
-
-  .form-field__label {
-    font-family: "josefin-bold";
-  }
-
-  .form-field__description {
-    font-family: "josefin-italic";
-    font-size: 0.85rem;
-  }
-
-  .form-field select {
-    font: inherit;
-    padding: 0.5rem;
-    border: 1px solid var(--off-bk);
-    border-radius: var(--space-md);
-    background: transparent;
-    color: inherit;
-  }
-
-  .field-textarea {
-    width: 100%;
-    font: inherit;
-    padding: 0.5rem;
-  }
-
   .sublink-row {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
     padding: 0.75rem 0;
     border-top: 1px solid var(--off-bk);
-  }
-
-  .sublink-row input,
-  .sublink-row select {
-    font: inherit;
-    padding: 0.5rem;
-    border: 1px solid var(--off-bk);
-    border-radius: var(--space-md);
-    background: transparent;
-    color: inherit;
   }
 
   .sublink-actions {

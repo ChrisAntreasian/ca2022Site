@@ -3,6 +3,7 @@
   import ImageUploadSection from "#lib/form/ImageUploadSection.svelte";
   import MarkdownEditor from "#lib/form/MarkdownEditor.svelte";
   import NumberInput from "#lib/form/NumberInput.svelte";
+  import Select from "#lib/form/Select.svelte";
   import TextInput from "#lib/form/TextInput.svelte";
 
   import DraftGuard from "#lib/editing/core/DraftGuard.svelte";
@@ -51,6 +52,14 @@
     { value: "single", label: "Single image (placed left or right)" },
     { value: "spread", label: "Spread (one image, full width)" },
     { value: "double", label: "Double (two images side by side)" },
+  ];
+
+  const SIDE_OPTIONS: ReadonlyArray<{
+    value: CloudMagicianSide;
+    label: string;
+  }> = [
+    { value: "left", label: "Left" },
+    { value: "right", label: "Right" },
   ];
 
   const sortOrderError = $derived(
@@ -105,47 +114,26 @@
       placeholder="Optional: the post's own title"
     />
 
-    <label class="form-field" for="kind">
-      <span class="form-field__label">Kind</span>
-      <span class="form-field__description">
-        The kind decides how many images this post carries.
-      </span>
-      <select
-        id="kind"
-        name="kind"
-        value={entry.kind}
-        onchange={(event) =>
-          changeKind(
-            (event.currentTarget as HTMLSelectElement)
-              .value as CloudMagicianKind,
-          )}
-      >
-        {#each KIND_OPTIONS as option (option.value)}
-          <option value={option.value}>{option.label}</option>
-        {/each}
-      </select>
-    </label>
+    <Select
+      id="kind"
+      name="kind"
+      label="Kind"
+      description="The kind decides how many images this post carries."
+      value={entry.kind}
+      options={KIND_OPTIONS}
+      onchange={(next) => changeKind(next as CloudMagicianKind)}
+    />
 
     {#if entry.kind === "single"}
-      <label class="form-field" for="side">
-        <span class="form-field__label">Placement</span>
-        <span class="form-field__description">
-          Which half of the space the single image sits in.
-        </span>
-        <select
-          id="side"
-          name="side"
-          value={entry.side ?? "right"}
-          onchange={(event) =>
-            changeSide(
-              (event.currentTarget as HTMLSelectElement)
-                .value as CloudMagicianSide,
-            )}
-        >
-          <option value="left">Left</option>
-          <option value="right">Right</option>
-        </select>
-      </label>
+      <Select
+        id="side"
+        name="side"
+        label="Placement"
+        description="Which half of the space the single image sits in."
+        value={entry.side ?? "right"}
+        options={SIDE_OPTIONS}
+        onchange={(next) => changeSide(next as CloudMagicianSide)}
+      />
     {/if}
 
     <NumberInput
@@ -239,31 +227,6 @@
   .form-section {
     display: flex;
     flex-direction: column;
-  }
-
-  .form-field {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    margin-bottom: 1rem;
-  }
-
-  .form-field__label {
-    font-family: "josefin-bold";
-  }
-
-  .form-field__description {
-    font-family: "josefin-italic";
-    font-size: 0.85rem;
-  }
-
-  .form-field select {
-    font: inherit;
-    padding: 0.5rem;
-    border: 1px solid var(--off-bk);
-    border-radius: var(--space-md);
-    background: transparent;
-    color: inherit;
   }
 
   .image-group {
