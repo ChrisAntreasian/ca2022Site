@@ -36,11 +36,6 @@
   });
   $effect(() => {
     expanded = sheet.expanded;
-  });
-  $effect(() => {
-    sheet.subnavHeight = subnavHeight;
-  });
-  $effect(() => {
     subnavHeight = sheet.subnavHeight;
   });
 

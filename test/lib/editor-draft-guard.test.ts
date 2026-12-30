@@ -1528,8 +1528,7 @@ describe("every form these pages write the draft through carries the number", ()
     EDITOR_PAGE_SOURCES.forEach((path) => {
       const pageSource = repoFile(path);
 
-      // The restore link is the shell's own, and each page hands it the shell's dirty guard by way of the
-      // href: which is the guard this card was told to use, not a new one.
+      // The shell owns the restore link; each page supplies the href and the dirty state.
       expect(pageSource, path).toContain("restoreNavHref={data.restore.href}");
       expect(pageSource, path).toContain("isDirty={dirty}");
       expect(pageSource, path).not.toContain("beforeNavigate");

@@ -72,9 +72,6 @@ export default [
     },
   },
   {
-    // Svelte 5's `.svelte.js` / `.svelte.ts` modules are plain TS/JS to Svelte's compiler, but the
-    // plugin's flat config above parses them with svelte-eslint-parser, whose JS parser dies on type
-    // annotations. These files carry no component markup, so the TS parser is the right one.
     files: ["**/*.svelte.js", "**/*.svelte.ts"],
     languageOptions: {
       parser: tseslint.parser,

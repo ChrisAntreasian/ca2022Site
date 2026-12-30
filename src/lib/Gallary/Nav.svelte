@@ -69,17 +69,7 @@
   });
   $effect(() => {
     expanded = sheet.expanded;
-  });
-  $effect(() => {
-    sheet.subnavHeight = subnavHeight;
-  });
-  $effect(() => {
     subnavHeight = sheet.subnavHeight;
-  });
-  $effect(() => {
-    sheet.scrollRequestUpdate = scrollRequestUpdate;
-  });
-  $effect(() => {
     scrollRequestUpdate = sheet.scrollRequestUpdate;
   });
 
