@@ -19,8 +19,6 @@
     activeTitle,
     defaultHeadline,
     expanded = $bindable(false),
-    // Bindable so a consumer outside the snippet (EditorShell) can read the live height of the
-    // mobile bottom-sheet handle and reserve space for it; Nav keeps writing it.
     subnavHeight = $bindable(0),
     navContent,
     mainContent,

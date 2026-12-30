@@ -188,8 +188,6 @@
 
 <Shell {activeTitle} {defaultHeadline} {wrapBasis} bind:subnavHeight>
   {#snippet mainContent()}
-    <!-- `--snh` is the live mobile bottom-sheet handle height; without it the mobile padding
-         shorthand below is invalid at computed-value time and collapses to 0 on every side. -->
     <article class="edit-article" style={`--snh: ${subnavHeight / rem}rem`}>
       <div class="edit-head">
         <div>
