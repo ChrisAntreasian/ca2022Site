@@ -16,6 +16,7 @@ export function createNavSheet() {
   });
 
   let closeTimer: ReturnType<typeof setTimeout> | undefined;
+  let footerEl: HTMLElement | null = null;
 
   const checkIsAbsolute = () => {
     if (sheet.windowWidth > mqBreakPoint) {
@@ -30,9 +31,9 @@ export function createNavSheet() {
 
   const computeOffset = () => {
     if (typeof document === "undefined") return 0;
-    const footer = document.querySelector("footer");
-    if (!footer) return 0;
-    const footerTopInView = footer.getBoundingClientRect().top;
+    if (!footerEl?.isConnected) footerEl = document.querySelector("footer");
+    if (!footerEl) return 0;
+    const footerTopInView = footerEl.getBoundingClientRect().top;
     return Math.max(0, sheet.windowHeight - footerTopInView);
   };
 
@@ -67,6 +68,7 @@ export function createNavSheet() {
 
   let wasExpanded = false;
   $effect(() => {
+    document.body.classList.toggle("no-scroll", sheet.expanded);
     if (wasExpanded && !sheet.expanded && sheet.windowWidth <= mqBreakPoint) {
       sheet.closing = true;
       if (closeTimer) clearTimeout(closeTimer);
@@ -83,10 +85,6 @@ export function createNavSheet() {
     if (sheet.windowWidth > mqBreakPoint) return;
     if (sheet.expanded || sheet.closing) return;
     sheet.sheetOffset = computeOffset();
-  });
-
-  $effect(() => {
-    document.body.classList.toggle("no-scroll", sheet.expanded);
   });
 
   onDestroy(() => {
