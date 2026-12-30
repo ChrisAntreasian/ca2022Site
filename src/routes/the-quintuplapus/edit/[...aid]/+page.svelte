@@ -105,6 +105,7 @@
   savedTitle={data.savedTitle ?? "Quintuplapus entry saved"}
   isDirty={dirty}
   bind:formElement={saveAndContinueForm}
+  restoreNavHref={data.restore.href}
 >
   {#snippet editorPane()}
     <RecordSession
@@ -132,7 +133,7 @@
 
   {#snippet navigationPane(requestNavigation)}
     {#each data.entries as entry (entry.id)}
-      <li class:active={entry.id === currentEntry.id} class="entry-list-item">
+      <li class:active={entry.id === currentEntry.id} class="nav-list-item">
         <a
           class="sidebar-link"
           href={quintuplapusEditorPath(entry.id, entry.title)}
@@ -145,19 +146,6 @@
         </a>
       </li>
     {/each}
-
-    <li class="nav-action-item">
-      <a
-        class="sidebar-link"
-        href={data.restore.href}
-        onclick={(event) => {
-          event.preventDefault();
-          requestNavigation(data.restore.href);
-        }}
-      >
-        Restore a saved version
-      </a>
-    </li>
   {/snippet}
 </EditorShell>
 
@@ -183,36 +171,3 @@
   restoreConflict={draftConflict}
   entryNoun="entry"
 />
-
-<style>
-  .entry-list-item,
-  .nav-action-item {
-    list-style: none;
-    margin-bottom: 1rem;
-    font-family: "josefin-bold";
-  }
-
-  .entry-list-item a,
-  .nav-action-item a {
-    display: inline-flex;
-  }
-
-  @media (max-width: 767.98px) {
-    .entry-list-item,
-    .nav-action-item {
-      padding: 0 1.5rem;
-    }
-
-    .nav-action-item:first-of-type {
-      padding-top: 1rem;
-    }
-
-    .entry-list-item:first-of-type {
-      padding-top: 1rem;
-    }
-
-    .entry-list-item:last-of-type {
-      padding-bottom: 2rem;
-    }
-  }
-</style>

@@ -128,9 +128,6 @@
   };
 
   let expanded = $state(false);
-  const setExpanded = (exp: boolean) => {
-    expanded = exp;
-  };
 
   const changeSelected = (id: number) => {
     if (windowWidth < mqBreakPoint) {
@@ -221,8 +218,7 @@
     {artPiece}
     {artPieces}
     {navArtPieceClick}
-    {expanded}
-    {setExpanded}
+    bind:expanded
     {categoryTitle}
     {analyticsKey}
     {parentRoute}

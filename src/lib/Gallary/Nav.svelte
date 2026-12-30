@@ -15,15 +15,14 @@
   import Arrow from "#lib/arrow/Arrow.svelte";
   import type { ArtWithId } from "#lib/typing/art";
 
-  import { noScroll } from "#lib/body";
   import { fade } from "svelte/transition";
   import { onMount } from "svelte";
+  import { createNavSheet } from "#lib/navSheet.svelte";
 
   type PaginationShift = -1 | 1;
 
   type NavProps = {
     expanded: boolean;
-    setExpanded: (v: boolean) => void;
     categoryTitle: string;
     analyticsKey: string;
     parentRoute: string;
@@ -38,8 +37,7 @@
   };
 
   let {
-    expanded,
-    setExpanded,
+    expanded = $bindable(false),
     categoryTitle,
     analyticsKey,
     parentRoute,
@@ -53,16 +51,12 @@
     gallarySectionHeight,
   }: NavProps = $props();
 
-  let windowHeight: number = $state();
-
-  let windowWidth: number = $state();
-  let navHeight = $derived(windowHeight * 0.72);
+  const { sheet, refresh, toggle } = createNavSheet(() => measureH);
 
   let subnavWidth: number = $state();
 
-  let isAbsolute: boolean = $state();
+  const navHeight = $derived(sheet.windowHeight * 0.72);
 
-  let scrollY: number = $state();
   let scrollLogged = $state(false);
 
   let activeItemIndex = $state(0);
@@ -70,21 +64,19 @@
 
   const thubmnailWidth = fromRem(6);
 
-  const checkIsAbsolute = () => {
-    if (windowWidth > mqBreakPoint) {
-      setExpanded(false);
-      return;
-    }
-
-    if (!scrollRequestUpdate) scrollRequestUpdate = true;
-
-    isAbsolute = scrollY + windowHeight - subnavHeight > measureH;
-  };
+  $effect(() => {
+    sheet.expanded = expanded;
+  });
+  $effect(() => {
+    expanded = sheet.expanded;
+    subnavHeight = sheet.subnavHeight;
+    scrollRequestUpdate = sheet.scrollRequestUpdate;
+  });
 
   const initNav = () => {
-    checkIsAbsolute();
+    refresh();
 
-    if (windowWidth < mqBreakPoint) return;
+    if (sheet.windowWidth < mqBreakPoint) return;
 
     itemsPerPage = Math.floor(
       (subnavWidth ? subnavWidth : wrapperWidth) / (thubmnailWidth + rem),
@@ -92,7 +84,7 @@
   };
 
   $effect(() => {
-    if (scrollY || windowWidth || gallarySectionHeight) checkIsAbsolute();
+    if (sheet.scrollY || sheet.windowWidth || gallarySectionHeight) refresh();
   });
 
   afterNavigate(initNav);
@@ -122,21 +114,21 @@
       `${analyticsKey} click slider ${ps > 0 ? "next" : "last"}`,
       {
         activeIndex: activeItemIndex,
-        itemsPerPage: itemsPerPage,
+        itemsPerPage,
       },
     );
   };
 
   const handleNavArtPieceClick = (id: number) => {
-    setExpanded(false);
+    sheet.expanded = false;
     scrollLogged = false;
     return navArtPieceClick(id);
   };
 
   const handleMNavClick = () => {
-    setExpanded(!expanded);
+    toggle();
     captureBehavior(`${analyticsKey} click expand mobile nav`, {
-      expanded: expanded,
+      expanded: sheet.expanded,
     });
     scrollLogged = false;
   };
@@ -152,16 +144,15 @@
 </script>
 
 <svelte:window
-  bind:innerHeight={windowHeight}
-  bind:innerWidth={windowWidth}
-  bind:scrollY
+  bind:innerHeight={sheet.windowHeight}
+  bind:innerWidth={sheet.windowWidth}
+  bind:scrollY={sheet.scrollY}
   onresize={initNav}
 />
-<svelte:body use:noScroll={expanded} />
 
-{#if expanded}
+{#if sheet.expanded}
   <div
-    class="bg-overlay"
+    class="bg-overlay nav-sheet-overlay"
     role="button"
     tabindex="0"
     onclick={handleMNavClick}
@@ -171,11 +162,11 @@
 {/if}
 <nav
   class="bnav subnav"
-  class:absolute={isAbsolute}
-  class:sheet={expanded}
+  class:absolute={sheet.isAbsolute}
+  class:sheet={sheet.expanded}
   bind:clientWidth={subnavWidth}
-  bind:clientHeight={subnavHeight}
-  style={`--window-width: ${windowWidth / rem}rem`}
+  bind:clientHeight={sheet.subnavHeight}
+  style={`--window-width: ${sheet.windowWidth / rem}rem`}
 >
   <div class="subnav-wrap">
     <button
@@ -183,10 +174,10 @@
       onclick={handleMNavClick}
       onkeypress={handleMNavClick}
     >
-      <h3>{expanded ? categoryTitle : artPiece.attributes.title}</h3>
+      <h3>{sheet.expanded ? categoryTitle : artPiece.attributes.title}</h3>
       <div class="subnav-icon">
         <Arrow
-          direction={expanded ? "bottom" : "top"}
+          direction={sheet.expanded ? "bottom" : "top"}
           color="white"
           size="medium"
         />
@@ -204,7 +195,7 @@
     <div class="subnav-content">
       <ul
         onscroll={scrollMNav}
-        class:expanded
+        class:expanded={sheet.expanded}
         style={`
           --nav-height: ${toRem(navHeight)}rem;
           --nav-offset: ${toRem(activeItemIndex * thubmnailWidth) * -1}rem;
@@ -343,9 +334,6 @@
     height: 4rem;
     display: flex;
   }
-  .bg-overlay {
-    display: none;
-  }
   @media (max-width: 767.98px) {
     nav {
       height: auto;
@@ -353,15 +341,6 @@
       position: fixed;
       padding: 0;
       z-index: 50;
-    }
-    .subnav.absolute {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-    }
-    .subnav.absolute.sheet {
-      position: fixed;
     }
     .subnav-wrap {
       width: 100%;
@@ -399,9 +378,6 @@
     .next,
     .last {
       display: none;
-    }
-    .bg-overlay {
-      display: block;
     }
   }
 </style>

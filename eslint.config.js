@@ -71,6 +71,13 @@ export default [
       globals: nodeAndBrowser,
     },
   },
+  {
+    files: ["**/*.svelte.js", "**/*.svelte.ts"],
+    languageOptions: {
+      parser: tseslint.parser,
+      globals: nodeAndBrowser,
+    },
+  },
 
   // ---- repo-scale rule debts --------------------------------------------------
   {

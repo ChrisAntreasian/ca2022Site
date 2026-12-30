@@ -52,6 +52,8 @@
   savedTitle={data.savedTitle ?? "Section saved"}
   isDirty={dirty}
   bind:formElement={saveAndContinueForm}
+  restoreNavHref={data.restore.href}
+  restoreNavLabel="Restore the whole home page"
 >
   {#snippet editorPane()}
     <RecordSession bind:value={currentSection} incoming={incomingSection}>
@@ -76,10 +78,7 @@
     </li>
 
     {#each data.landing.sections as section (section.id)}
-      <li
-        class:active={section.id === currentSection.id}
-        class="section-list-item"
-      >
+      <li class:active={section.id === currentSection.id} class="nav-list-item">
         <a
           class="sidebar-link"
           href={landingEditorPath(section.id)}
@@ -92,19 +91,6 @@
         </a>
       </li>
     {/each}
-
-    <li class="nav-action-item">
-      <a
-        class="sidebar-link"
-        href={data.restore.href}
-        onclick={(event) => {
-          event.preventDefault();
-          requestNavigation(data.restore.href);
-        }}
-      >
-        Restore the whole home page
-      </a>
-    </li>
   {/snippet}
 </EditorShell>
 
@@ -121,24 +107,3 @@
   draftVersion={data.restore.draftVersion}
   restoreConflict={draftConflict}
 />
-
-<style>
-  .section-list-item,
-  .nav-action-item {
-    list-style: none;
-    margin-bottom: 1rem;
-    font-family: "josefin-bold";
-  }
-
-  .section-list-item a,
-  .nav-action-item a {
-    display: inline-flex;
-  }
-
-  @media (max-width: 767.98px) {
-    .section-list-item,
-    .nav-action-item {
-      padding: 0 1.5rem;
-    }
-  }
-</style>

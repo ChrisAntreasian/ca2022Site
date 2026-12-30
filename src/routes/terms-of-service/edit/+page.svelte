@@ -51,6 +51,8 @@
   savedTitle={data.savedTitle ?? "Terms of service saved"}
   isDirty={dirty}
   bind:formElement={saveAndContinueForm}
+  restoreNavHref={data.restore.href}
+  restoreNavLabel="Restore the whole terms of service"
 >
   {#snippet editorPane()}
     <RecordSession bind:value={currentTerms} incoming={incomingTerms}>
@@ -68,20 +70,7 @@
   {/snippet}
 
   {#snippet navigationPane(requestNavigation)}
-    <li class="terms-nav-item">
-      <a
-        class="sidebar-link"
-        href={data.restore.href}
-        onclick={(event) => {
-          event.preventDefault();
-          requestNavigation(data.restore.href);
-        }}
-      >
-        Restore the whole terms of service
-      </a>
-    </li>
-
-    <li class="terms-nav-item active">
+    <li class="nav-list-item active">
       <a
         class="sidebar-link"
         href="/terms-of-service/edit"
@@ -109,21 +98,3 @@
   draftVersion={data.restore.draftVersion}
   restoreConflict={draftConflict}
 />
-
-<style>
-  .terms-nav-item {
-    list-style: none;
-    margin-bottom: 1rem;
-    font-family: "josefin-bold";
-  }
-
-  .terms-nav-item a {
-    display: inline-flex;
-  }
-
-  @media (max-width: 767.98px) {
-    .terms-nav-item {
-      padding: 1rem 1.5rem 2rem;
-    }
-  }
-</style>
