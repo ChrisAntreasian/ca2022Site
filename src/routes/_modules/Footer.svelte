@@ -3,7 +3,7 @@
   import githubIcon from "./github-mark.svg";
 
   import NavLink from "./NavLink.svelte";
-  import { footerNavColumns } from "./navLinks";
+  import { footerNavColumns, termsOfServiceLink } from "./navLinks";
 
   interface Props {
     footerHeight: number;
@@ -33,6 +33,14 @@
       {/each}
     </nav>
     <div class="details">
+      <a
+        class="details-tos"
+        href={termsOfServiceLink.href}
+        onclick={() => navClick(termsOfServiceLink.label)}
+        onkeypress={() => navClick(termsOfServiceLink.label)}
+      >
+        {termsOfServiceLink.label}
+      </a>
       <a href="https://github.com/ChrisAntreasian/ca2022Site" target="_blank">
         <div class="github-icon" style={`--github-icon: ${githubIcon}`}></div>
         <img src={githubIcon} alt="check the source out on github" />
@@ -127,33 +135,54 @@
   .details a:hover h4 {
     color: var(--b-md);
   }
+  .details a.details-tos {
+    display: none;
+  }
   .details a:hover img {
     filter: invert(25%) sepia(57%) saturate(500%) hue-rotate(170deg)
       brightness(90%) contrast(100%);
   }
 
   @media (max-width: 767.98px) {
-    .footer-wrap {
-      flex-direction: column;
-    }
     footer {
-      height: auto;
-      padding: 1rem 0;
+      min-height: 0;
+      padding: 0.25rem 0;
     }
     nav {
-      flex-direction: column;
-      gap: 1rem;
-      padding: 0 1rem;
+      display: none;
     }
     h4 {
-      line-height: 1.5rem;
+      line-height: 1rem;
     }
     .details {
-      align-items: flex-start;
-      padding: 1rem;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      font-size: 0.666rem;
+    }
+    .details h4,
+    .details span,
+    .details-tos {
+      font-size: 0.666rem;
+      line-height: 1.25rem;
+      white-space: nowrap;
     }
     .details a {
       align-items: center;
+      padding: 0;
+      font-size: 0.666rem;
+      white-space: nowrap;
+    }
+    .details img {
+      height: 1rem;
+    }
+    .details a:hover {
+      transform: none;
+    }
+    .details a.details-tos {
+      display: flex;
     }
   }
 </style>

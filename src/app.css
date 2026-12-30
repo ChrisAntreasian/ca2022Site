@@ -265,13 +265,17 @@ ul {
     border-top: var(--space-md) solid var(--y-md);
     border-left: none;
   }
-  .subnav {
+  .bnav.subnav {
     position: fixed;
-    bottom: 0;
+    bottom: var(--sheet-offset, 0px);
     left: 0;
     right: 0;
+    z-index: 50;
     border-top: var(--space-md) solid var(--y-md);
     cursor: pointer;
+  }
+  main:has(.subnav) {
+    padding-bottom: calc(var(--header-height) + var(--space-md));
   }
   .subnav-handle {
     height: var(--header-height);
@@ -400,15 +404,4 @@ li.active .sidebar-link,
   .nav-list-item:last-of-type {
     padding-bottom: 2rem;
   }
-}
-
-.subnav.absolute {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-}
-
-.subnav.absolute.sheet {
-  position: fixed;
 }

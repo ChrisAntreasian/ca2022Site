@@ -223,7 +223,6 @@
     {analyticsKey}
     {parentRoute}
     {gallarySectionHeight}
-    {measureH}
     bind:subnavHeight
     bind:scrollRequestUpdate
     bind:shoudPageinateSlider

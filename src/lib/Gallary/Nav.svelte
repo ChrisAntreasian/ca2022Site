@@ -29,7 +29,6 @@
     subnavHeight: number;
     gallarySectionHeight: number;
     scrollRequestUpdate: boolean;
-    measureH: number;
     artPieces: Array<ArtWithId>;
     artPiece: ArtWithId;
     navArtPieceClick: (i: number) => (e: Event) => void;
@@ -43,7 +42,6 @@
     parentRoute,
     subnavHeight = $bindable(),
     scrollRequestUpdate = $bindable(),
-    measureH,
     artPieces,
     artPiece,
     navArtPieceClick,
@@ -51,7 +49,7 @@
     gallarySectionHeight,
   }: NavProps = $props();
 
-  const { sheet, refresh, toggle } = createNavSheet(() => measureH);
+  const { sheet, refresh, toggle } = createNavSheet();
 
   let subnavWidth: number = $state();
 
@@ -162,11 +160,10 @@
 {/if}
 <nav
   class="bnav subnav"
-  class:absolute={sheet.isAbsolute}
-  class:sheet={sheet.expanded}
+  class:sheet={sheet.expanded || sheet.closing}
   bind:clientWidth={subnavWidth}
   bind:clientHeight={sheet.subnavHeight}
-  style={`--window-width: ${sheet.windowWidth / rem}rem`}
+  style={`--window-width: ${sheet.windowWidth / rem}rem; --sheet-offset: ${sheet.sheetOffset}px`}
 >
   <div class="subnav-wrap">
     <button
@@ -338,9 +335,7 @@
     nav {
       height: auto;
       width: auto;
-      position: fixed;
       padding: 0;
-      z-index: 50;
     }
     .subnav-wrap {
       width: 100%;
