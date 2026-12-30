@@ -51,6 +51,8 @@
   savedTitle={data.savedTitle ?? "Layout saved"}
   isDirty={dirty}
   bind:formElement={saveAndContinueForm}
+  restoreNavHref={data.restore.href}
+  restoreNavLabel="Restore the whole site layout"
 >
   {#snippet editorPane()}
     <RecordSession bind:value={currentLayout} incoming={incomingLayout}>
@@ -68,20 +70,7 @@
   {/snippet}
 
   {#snippet navigationPane(requestNavigation)}
-    <li class="layout-nav-item">
-      <a
-        class="sidebar-link"
-        href={data.restore.href}
-        onclick={(event) => {
-          event.preventDefault();
-          requestNavigation(data.restore.href);
-        }}
-      >
-        Restore the whole site layout
-      </a>
-    </li>
-
-    <li class="layout-nav-item active">
+    <li class="nav-list-item active">
       <a
         class="sidebar-link"
         href="/layout/edit"
@@ -109,21 +98,3 @@
   draftVersion={data.restore.draftVersion}
   restoreConflict={draftConflict}
 />
-
-<style>
-  .layout-nav-item {
-    list-style: none;
-    margin-bottom: 1rem;
-    font-family: "josefin-bold";
-  }
-
-  .layout-nav-item a {
-    display: inline-flex;
-  }
-
-  @media (max-width: 767.98px) {
-    .layout-nav-item {
-      padding: 0 1.5rem;
-    }
-  }
-</style>

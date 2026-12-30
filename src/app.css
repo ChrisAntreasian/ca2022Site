@@ -361,3 +361,54 @@ li.active .sidebar-link,
 .sidebar-link:active {
   color: var(--y-md);
 }
+
+.nav-sheet-overlay {
+  display: none;
+}
+
+.nav-list-item,
+.nav-action-item {
+  list-style: none;
+  margin-bottom: 1rem;
+  font-family: "josefin-bold";
+}
+
+.nav-list-item a,
+.nav-action-item a {
+  display: inline-flex;
+}
+
+.nav-action-item button.sidebar-link {
+  display: inline-flex;
+  cursor: pointer;
+}
+
+@media (max-width: 767.98px) {
+  .nav-sheet-overlay {
+    display: block;
+  }
+
+  .nav-list-item,
+  .nav-action-item {
+    padding: 0 1.5rem;
+  }
+
+  .nav-action-item:first-of-type {
+    padding-top: 1rem;
+  }
+
+  .nav-list-item:last-of-type {
+    padding-bottom: 2rem;
+  }
+}
+
+.subnav.absolute {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+}
+
+.subnav.absolute.sheet {
+  position: fixed;
+}

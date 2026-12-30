@@ -23,6 +23,8 @@
     formElement?: HTMLFormElement | null;
     editorPane?: Snippet;
     navigationPane?: Snippet<[(path: string) => void]>;
+    restoreNavHref?: string | null;
+    restoreNavLabel?: string;
   }
 
   let subnavHeight = $state(0);
@@ -41,6 +43,8 @@
     formElement = $bindable(null),
     editorPane,
     navigationPane,
+    restoreNavHref = null,
+    restoreNavLabel = "Restore a saved version",
   }: Props = $props();
 
   let pendingPath: string | null = $state(null);
@@ -209,11 +213,28 @@
   {#snippet navContent()}
     {@render navigationPane?.(requestNavigation)}
 
-    <form class="editor-logout" method="POST" action="/_editor/logout">
-      <button class="editor-logout__button" type="submit">
-        Log out of editor
-      </button>
-    </form>
+    {#if restoreNavHref}
+      <li class="nav-action-item editor-nav-divider">
+        <a
+          class="sidebar-link"
+          href={restoreNavHref}
+          onclick={(event) => {
+            event.preventDefault();
+            requestNavigation(restoreNavHref);
+          }}
+        >
+          {restoreNavLabel}
+        </a>
+      </li>
+    {/if}
+
+    <li class="nav-action-item" class:editor-nav-divider={!restoreNavHref}>
+      <form class="editor-logout" method="POST" action="/_editor/logout">
+        <button class="editor-logout__button" type="submit">
+          Log out of editor
+        </button>
+      </form>
+    </li>
   {/snippet}
 </Shell>
 
@@ -253,10 +274,14 @@
     color: var(--o-dk);
   }
 
-  .editor-logout {
+  .editor-nav-divider {
     margin-top: 1.5rem;
     padding-top: 1rem;
     border-top: 1px solid var(--w-xl);
+  }
+
+  .editor-logout {
+    margin: 0;
   }
 
   .editor-logout__button {
@@ -264,9 +289,7 @@
     border: 0;
     background: transparent;
     color: var(--w-xl);
-    font-family: var(--font-jsf);
-    font-size: 1.15rem;
-    line-height: 1.5rem;
+    font: inherit;
     text-align: left;
     cursor: pointer;
   }

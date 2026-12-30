@@ -1528,11 +1528,9 @@ describe("every form these pages write the draft through carries the number", ()
     EDITOR_PAGE_SOURCES.forEach((path) => {
       const pageSource = repoFile(path);
 
-      // The restore link is a real link, and its path is handed to the function the shell made: which is the
-      // dirty guard this card was told to use, not a new one.
-      expect(pageSource, path).toContain(
-        "requestNavigation(data.restore.href)",
-      );
+      // The restore link is the shell's own, and each page hands it the shell's dirty guard by way of the
+      // href: which is the guard this card was told to use, not a new one.
+      expect(pageSource, path).toContain("restoreNavHref={data.restore.href}");
       expect(pageSource, path).toContain("isDirty={dirty}");
       expect(pageSource, path).not.toContain("beforeNavigate");
     });

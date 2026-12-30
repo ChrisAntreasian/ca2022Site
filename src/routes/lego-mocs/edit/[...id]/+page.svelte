@@ -86,6 +86,7 @@
   savedTitle={data.savedTitle ?? "Lego Mocs saved"}
   isDirty={dirty}
   bind:formElement={saveAndContinueForm}
+  restoreNavHref={data.restore.href}
 >
   {#snippet editorPane()}
     <RecordSession bind:value={currentEntry} incoming={incomingEntry}>
@@ -124,7 +125,7 @@
       </li>
     {/if}
     {#each data.entries as entry (entry.id)}
-      <li class:active={entry.id === currentEntry?.id} class="entry-list-item">
+      <li class:active={entry.id === currentEntry?.id} class="nav-list-item">
         <a
           class="sidebar-link"
           href={legoMocsEditorPath(entry.id)}
@@ -137,19 +138,6 @@
         </a>
       </li>
     {/each}
-
-    <li class="nav-action-item">
-      <a
-        class="sidebar-link"
-        href={data.restore.href}
-        onclick={(event) => {
-          event.preventDefault();
-          requestNavigation(data.restore.href);
-        }}
-      >
-        Restore a saved version
-      </a>
-    </li>
   {/snippet}
 </EditorShell>
 
@@ -177,20 +165,6 @@
 />
 
 <style>
-  .entry-list-item,
-  .nav-action-item {
-    list-style: none;
-    margin-bottom: 1rem;
-    font-family: "josefin-bold";
-  }
-
-  .entry-list-item a,
-  .nav-action-item a,
-  .nav-action-item button.sidebar-link {
-    display: inline-flex;
-    cursor: pointer;
-  }
-
   .create-form {
     display: flex;
     flex-direction: column;
@@ -201,20 +175,5 @@
   .empty-hint {
     margin: 0;
     font-family: "josefin-italic";
-  }
-
-  @media (max-width: 767.98px) {
-    .entry-list-item,
-    .nav-action-item {
-      padding: 0 1.5rem;
-    }
-
-    .nav-action-item:first-of-type {
-      padding-top: 1rem;
-    }
-
-    .entry-list-item:last-of-type {
-      padding-bottom: 2rem;
-    }
   }
 </style>

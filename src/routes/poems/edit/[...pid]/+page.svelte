@@ -85,6 +85,7 @@
   savedTitle={data.savedTitle ?? "Poem saved"}
   isDirty={dirty}
   bind:formElement={saveAndContinueForm}
+  restoreNavHref={data.restore.href}
 >
   {#snippet editorPane()}
     <RecordSession bind:value={currentPoem} incoming={incomingPoem}>
@@ -119,7 +120,7 @@
     </li>
 
     {#each data.poems as poem (poem.id)}
-      <li class:active={poem.id === currentPoem.id} class="poem-list-item">
+      <li class:active={poem.id === currentPoem.id} class="nav-list-item">
         <a
           class="sidebar-link"
           href={poemEditorPath(poem.id, poem.title)}
@@ -132,19 +133,6 @@
         </a>
       </li>
     {/each}
-
-    <li class="nav-action-item">
-      <a
-        class="sidebar-link"
-        href={data.restore.href}
-        onclick={(event) => {
-          event.preventDefault();
-          requestNavigation(data.restore.href);
-        }}
-      >
-        Restore a saved version
-      </a>
-    </li>
   {/snippet}
 </EditorShell>
 
@@ -169,32 +157,3 @@
   draftVersion={data.restore.draftVersion}
   restoreConflict={draftConflict}
 />
-
-<style>
-  .poem-list-item,
-  .nav-action-item {
-    list-style: none;
-    margin-bottom: 1rem;
-    font-family: "josefin-bold";
-  }
-
-  .poem-list-item a,
-  .nav-action-item a {
-    display: inline-flex;
-  }
-
-  @media (max-width: 767.98px) {
-    .poem-list-item,
-    .nav-action-item {
-      padding: 0 1.5rem;
-    }
-
-    .nav-action-item:first-of-type {
-      padding-top: 1rem;
-    }
-
-    .poem-list-item:last-of-type {
-      padding-bottom: 2rem;
-    }
-  }
-</style>
