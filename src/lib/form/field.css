@@ -1,3 +1,7 @@
+.form-control--textarea {
+  resize: vertical;
+}
+
 .form-field {
   display: flex;
   flex-direction: column;
