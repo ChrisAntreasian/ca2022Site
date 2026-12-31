@@ -27,9 +27,11 @@
     children,
   }: NavProps = $props();
 
-  const { sheet, refresh, toggle } = createNavSheet(() => measureHeight);
+  const { sheet, refresh, toggle } = createNavSheet();
 
   let scrollLogged = false;
+  let headerBottom = $state(0);
+  let handleHeight = $state(48);
 
   $effect(() => {
     sheet.expanded = expanded;
@@ -39,12 +41,42 @@
     subnavHeight = sheet.subnavHeight;
   });
 
-  afterNavigate(refresh);
+  const navHeight = $derived(
+    Math.max(
+      Math.min(
+        sheet.windowHeight * 0.72,
+        sheet.windowHeight -
+          headerBottom -
+          handleHeight -
+          sheet.footerVisibleHeight,
+      ),
+      0,
+    ),
+  );
 
-  const navHeight = $derived(sheet.windowHeight * 0.72);
+  const refreshLayout = () => {
+    if (typeof document !== "undefined") {
+      const header = document.querySelector("header");
+      if (header instanceof HTMLElement) {
+        headerBottom = header.getBoundingClientRect().bottom;
+      }
+    }
+
+    refresh();
+  };
+
+  afterNavigate(refreshLayout);
 
   $effect(() => {
-    if (sheet.scrollY || sheet.windowWidth || contentHeight) refresh();
+    if (
+      sheet.scrollY ||
+      sheet.windowWidth ||
+      contentHeight ||
+      measureHeight ||
+      sheet.expanded
+    ) {
+      refreshLayout();
+    }
   });
 
   const handleMNavHandle = () => {
@@ -65,12 +97,13 @@
   bind:innerHeight={sheet.windowHeight}
   bind:innerWidth={sheet.windowWidth}
   bind:scrollY={sheet.scrollY}
-  onresize={refresh}
+  onresize={refreshLayout}
 />
 
 {#if sheet.expanded}
   <div
     class="bg-overlay nav-sheet-overlay"
+    style={`bottom: calc(${toRem(sheet.footerVisibleHeight)}rem + 1px);`}
     role="button"
     tabindex="0"
     onclick={handleMNavHandle}
@@ -82,12 +115,13 @@
 <nav
   class="bnav bnav-aside subnav"
   class:absolute={sheet.isAbsolute}
-  class:sheet={sheet.expanded}
   bind:clientHeight={sheet.subnavHeight}
+  style={`--footer-offset: ${toRem(sheet.footerVisibleHeight)}rem`}
 >
   <div class="subnav-wrap">
     <button
       class="subnav-handle"
+      bind:clientHeight={handleHeight}
       onclick={handleMNavHandle}
       onkeypress={handleMNavHandle}
     >

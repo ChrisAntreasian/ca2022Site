@@ -6,7 +6,6 @@
 
   import UnsavedChangesDialog from "#lib/form/UnsavedChangesDialog.svelte";
   import Shell from "#lib/Article/Shell.svelte";
-  import { rem } from "#lib/spacing";
 
   interface Props {
     activeTitle: string;
@@ -192,7 +191,7 @@
 
 <Shell {activeTitle} {defaultHeadline} {wrapBasis} bind:subnavHeight>
   {#snippet mainContent()}
-    <article class="edit-article" style={`--snh: ${subnavHeight / rem}rem`}>
+    <article class="edit-article">
       <div class="edit-head">
         <div>
           <h2>{editorTitle}</h2>
@@ -320,7 +319,7 @@
   @media (max-width: 767.98px) {
     .edit-article {
       width: 100%;
-      padding: 1.3333rem 1rem calc(var(--snh) + 2rem);
+      padding: 1.3333rem 1rem calc(var(--header-height) + 3rem);
     }
 
     .edit-head {

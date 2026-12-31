@@ -64,7 +64,6 @@
     {:else}
       <Article
         {item}
-        subnavHeight={0}
         scrollRequestUpdate={false}
         measureHeight={0}
         {analyticsKey}

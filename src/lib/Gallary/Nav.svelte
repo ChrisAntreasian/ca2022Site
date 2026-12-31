@@ -51,11 +51,24 @@
     gallarySectionHeight,
   }: NavProps = $props();
 
-  const { sheet, refresh, toggle } = createNavSheet(() => measureH);
+  const { sheet, refresh, toggle } = createNavSheet();
 
   let subnavWidth: number = $state();
+  let headerBottom = $state(0);
+  let handleHeight = $state(48);
 
-  const navHeight = $derived(sheet.windowHeight * 0.72);
+  const navHeight = $derived(
+    Math.max(
+      Math.min(
+        sheet.windowHeight * 0.72,
+        sheet.windowHeight -
+          headerBottom -
+          handleHeight -
+          sheet.footerVisibleHeight,
+      ),
+      0,
+    ),
+  );
 
   let scrollLogged = $state(false);
 
@@ -74,6 +87,13 @@
   });
 
   const initNav = () => {
+    if (typeof document !== "undefined") {
+      const header = document.querySelector("header");
+      if (header instanceof HTMLElement) {
+        headerBottom = header.getBoundingClientRect().bottom;
+      }
+    }
+
     refresh();
 
     if (sheet.windowWidth < mqBreakPoint) return;
@@ -84,7 +104,15 @@
   };
 
   $effect(() => {
-    if (sheet.scrollY || sheet.windowWidth || gallarySectionHeight) refresh();
+    if (
+      sheet.scrollY ||
+      sheet.windowWidth ||
+      gallarySectionHeight ||
+      measureH ||
+      sheet.expanded
+    ) {
+      refresh();
+    }
   });
 
   afterNavigate(initNav);
@@ -153,6 +181,7 @@
 {#if sheet.expanded}
   <div
     class="bg-overlay nav-sheet-overlay"
+    style={`bottom: calc(${toRem(sheet.footerVisibleHeight)}rem + 1px);`}
     role="button"
     tabindex="0"
     onclick={handleMNavClick}
@@ -163,14 +192,14 @@
 <nav
   class="bnav subnav"
   class:absolute={sheet.isAbsolute}
-  class:sheet={sheet.expanded}
   bind:clientWidth={subnavWidth}
   bind:clientHeight={sheet.subnavHeight}
-  style={`--window-width: ${sheet.windowWidth / rem}rem`}
+  style={`--window-width: ${sheet.windowWidth / rem}rem; --footer-offset: ${toRem(sheet.footerVisibleHeight)}rem`}
 >
   <div class="subnav-wrap">
     <button
       class="subnav-handle"
+      bind:clientHeight={handleHeight}
       onclick={handleMNavClick}
       onkeypress={handleMNavClick}
     >
@@ -362,7 +391,8 @@
     }
     .subnav ul {
       height: 0;
-      overflow: scroll;
+      overflow-y: scroll;
+      overflow-x: hidden;
       transition: height 0.33s ease-in-out;
     }
     .subnav ul.expanded {
