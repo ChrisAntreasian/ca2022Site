@@ -11,6 +11,7 @@
     activeTitle: string;
     defaultHeadline: string;
     wrapBasis?: number;
+    showMobileNav?: boolean;
     editorTitle: string;
     editorDescription: string;
     actionHref?: string | null;
@@ -32,6 +33,7 @@
     activeTitle,
     defaultHeadline,
     wrapBasis = 100,
+    showMobileNav = true,
     editorTitle,
     actionHref = null,
     actionLabel = "View post",
@@ -185,13 +187,26 @@
   const closeSavedNotice = () => {
     dismissedSavedMessage = savedMessage ?? null;
   };
+
+  const mobileBottomPad = $derived(
+    showMobileNav ? "calc(var(--header-height) + 3rem)" : "2rem",
+  );
 </script>
 
 <svelte:window onbeforeunload={handleBeforeUnload} />
 
-<Shell {activeTitle} {defaultHeadline} {wrapBasis} bind:subnavHeight>
+<Shell
+  {activeTitle}
+  {defaultHeadline}
+  {wrapBasis}
+  {showMobileNav}
+  bind:subnavHeight
+>
   {#snippet mainContent()}
-    <article class="edit-article">
+    <article
+      class="edit-article"
+      style={`--mobile-bottom-pad: ${mobileBottomPad}`}
+    >
       <div class="edit-head">
         <div>
           <h2>{editorTitle}</h2>
@@ -319,7 +334,7 @@
   @media (max-width: 767.98px) {
     .edit-article {
       width: 100%;
-      padding: 1.3333rem 1rem calc(var(--header-height) + 3rem);
+      padding: 1.3333rem 1rem var(--mobile-bottom-pad);
     }
 
     .edit-head {

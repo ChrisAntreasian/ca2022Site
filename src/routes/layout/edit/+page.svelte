@@ -42,6 +42,7 @@
   activeTitle={currentLayout.title}
   defaultHeadline="layout"
   wrapBasis={70}
+  showMobileNav={false}
   editorTitle="Site Layout Editor"
   editorDescription="Edit the header title and logo used across every page. Restoring a saved version replaces both at once - see Restore the whole site layout."
   actionHref="/"

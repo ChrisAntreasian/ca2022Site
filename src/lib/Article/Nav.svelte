@@ -12,6 +12,7 @@
     measureHeight: number;
     scrollRequestUpdate: boolean;
     defaultHeadline: string;
+    showMobileNav?: boolean;
     children?: Snippet;
     subnavHeight: number;
     expanded: boolean;
@@ -22,6 +23,7 @@
     contentHeight,
     measureHeight,
     defaultHeadline,
+    showMobileNav = true,
     subnavHeight = $bindable(),
     expanded = $bindable(false),
     children,
@@ -115,6 +117,7 @@
 <nav
   class="bnav bnav-aside subnav"
   class:absolute={sheet.isAbsolute}
+  class:mobile-hidden={!showMobileNav}
   bind:clientHeight={sheet.subnavHeight}
   style={`--footer-offset: ${toRem(sheet.footerVisibleHeight)}rem`}
 >
@@ -153,6 +156,9 @@
     padding: 1rem 2rem 2rem;
   }
   @media (max-width: 767.98px) {
+    nav.mobile-hidden {
+      display: none;
+    }
     nav {
       z-index: 50;
     }

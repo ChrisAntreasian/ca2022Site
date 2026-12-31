@@ -9,6 +9,7 @@
     activeTitle: string;
     defaultHeadline: string;
     wrapBasis?: number;
+    showMobileNav?: boolean;
     expanded?: boolean;
     subnavHeight?: number;
     navContent?: Snippet;
@@ -18,6 +19,7 @@
   let {
     activeTitle,
     defaultHeadline,
+    showMobileNav = true,
     expanded = $bindable(false),
     subnavHeight = $bindable(0),
     navContent,
@@ -69,6 +71,7 @@
     bind:subnavHeight
     bind:expanded
     {defaultHeadline}
+    {showMobileNav}
   >
     {@render navContent?.()}
   </Nav>
