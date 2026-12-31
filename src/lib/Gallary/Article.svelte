@@ -19,7 +19,6 @@
     gallerySectionHeight: number;
     windowWidth: number;
     analyticsKey: string;
-    subnavHeight: number;
     measureH: number;
     scrollRequestUpdate: boolean;
     hideMobileTitle: boolean;
@@ -41,7 +40,6 @@
     gallerySectionHeight = $bindable(),
     windowWidth = $bindable(),
     analyticsKey,
-    subnavHeight,
     measureH = $bindable(),
     scrollRequestUpdate,
     hideMobileTitle,
@@ -109,7 +107,6 @@
   style={`
     --min-height-mobile: ${(windowHeight - getHeaderHeight()) / rem}rem;
     --gallery-section-height: ${gallerySectionHeight}rem;
-    --snh: ${subnavHeight / rem}rem;
   `}
 >
   {#key scrollRequestUpdate}
@@ -381,7 +378,7 @@
       height: auto;
       position: relative;
       min-height: var(--min-height-mobile);
-      padding-bottom: calc(var(--snh) + 2rem);
+      padding-bottom: calc(var(--header-height) + 3rem);
     }
     .image,
     figcaption {

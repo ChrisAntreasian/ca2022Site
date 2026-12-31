@@ -20,7 +20,6 @@
 		Mobile: position: (118, 306) dimensions (892, 1324)
 	*/
     item: Item;
-    subnavHeight: number;
     measureHeight: number;
     scrollRequestUpdate: boolean;
     analyticsKey: string;
@@ -31,7 +30,6 @@
 
   let {
     item,
-    subnavHeight,
     measureHeight = $bindable(),
     scrollRequestUpdate,
     analyticsKey,
@@ -117,7 +115,6 @@
 <article
   style={`
 	--min-height: ${(windowHeight - getHeaderHeight()) / rem}rem;
-	--snh: ${subnavHeight / rem}rem;
 `}
 >
   {#key scrollRequestUpdate}
@@ -233,7 +230,7 @@
       width: 100%;
     }
     article {
-      padding: 1.3333rem 1rem calc(var(--snh) + 2rem);
+      padding: 1.3333rem 1rem calc(var(--header-height) + 3rem);
     }
     .wrap {
       max-width: 30rem;

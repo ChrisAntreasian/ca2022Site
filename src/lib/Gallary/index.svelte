@@ -207,7 +207,6 @@
     {paginationDetails}
     {windowWidth}
     {analyticsKey}
-    {subnavHeight}
     {scrollRequestUpdate}
     bind:measureH
     {hideMobileTitle}

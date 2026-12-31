@@ -3,7 +3,7 @@
   import githubIcon from "./github-mark.svg";
 
   import NavLink from "./NavLink.svelte";
-  import { footerNavColumns } from "./navLinks";
+  import { footerNavColumns, termsOfServiceLink } from "./navLinks";
 
   interface Props {
     footerHeight: number;
@@ -32,6 +32,16 @@
         </div>
       {/each}
     </nav>
+    <div class="mobile-footer-links">
+      <ul>
+        <NavLink
+          link={termsOfServiceLink}
+          variant="footer"
+          onclick={() => navClick(termsOfServiceLink.label)}
+          onkeypress={() => navClick(termsOfServiceLink.label)}
+        />
+      </ul>
+    </div>
     <div class="details">
       <a href="https://github.com/ChrisAntreasian/ca2022Site" target="_blank">
         <div class="github-icon" style={`--github-icon: ${githubIcon}`}></div>
@@ -63,6 +73,9 @@
     display: flex;
     gap: 3rem;
     padding: 1rem 1rem 1rem 0;
+  }
+  .mobile-footer-links {
+    display: none;
   }
   ul {
     padding: 0;
@@ -143,6 +156,13 @@
     nav {
       flex-direction: column;
       gap: 1rem;
+      padding: 0 1rem;
+    }
+    .footer-wrap > nav:first-child {
+      display: none;
+    }
+    .mobile-footer-links {
+      display: flex;
       padding: 0 1rem;
     }
     h4 {
