@@ -60,6 +60,8 @@ describe("landing editor value mapping", () => {
           description: "I'm Christopher Antreasian.",
           link: "",
           style: "",
+          image_content_margin: 0,
+          image_vertical_offset: 0.5,
         },
         {
           id: 6,
@@ -67,6 +69,8 @@ describe("landing editor value mapping", () => {
           description: "Read my poems.",
           link: "/poems",
           style: "",
+          image_content_margin: 0,
+          image_vertical_offset: 0.5,
         },
       ],
     });
@@ -90,6 +94,8 @@ describe("landing editor value mapping", () => {
                       description: "Intro.",
                       link: null,
                       style: "text-image",
+                      image_content_margin: 1.25,
+                      image_vertical_offset: -0.5,
                       image: {
                         data: {
                           id: 3,
@@ -112,6 +118,8 @@ describe("landing editor value mapping", () => {
       description: "Intro.",
       link: "",
       style: "text-image",
+      image_content_margin: 1.25,
+      image_vertical_offset: -0.5,
       image: { data: { id: 3, attributes: { url: "hero.png" } } },
     });
   });
@@ -208,6 +216,8 @@ describe("landing edit route helpers", () => {
       description: "",
       link: "",
       style: "",
+      image_content_margin: 0,
+      image_vertical_offset: 0.5,
     });
   });
 
@@ -218,6 +228,8 @@ describe("landing edit route helpers", () => {
     formData.set("description", "Read my poems.");
     formData.set("link", "  /poems  ");
     formData.set("style", "  text-image  ");
+    formData.set("image_content_margin", "1.25");
+    formData.set("image_vertical_offset", "-0.5");
 
     expect(parseLandingSectionForm(formData)).toEqual({
       id: 6,
@@ -225,6 +237,8 @@ describe("landing edit route helpers", () => {
       description: "Read my poems.",
       link: "/poems",
       style: "text-image",
+      image_content_margin: 1.25,
+      image_vertical_offset: -0.5,
       sublinks: [],
       post_type: "",
     });
@@ -242,8 +256,24 @@ describe("landing edit route helpers", () => {
       description: "Intro.",
       link: "",
       style: "",
+      image_content_margin: 0,
+      image_vertical_offset: 0.5,
       sublinks: [],
       post_type: "",
+    });
+  });
+
+  it("falls back to safe image positioning defaults for invalid numbers", () => {
+    const formData = new FormData();
+    formData.set("id", "5");
+    formData.set("title", "Welcome!");
+    formData.set("description", "Intro.");
+    formData.set("image_content_margin", "not-a-number");
+    formData.set("image_vertical_offset", "");
+
+    expect(parseLandingSectionForm(formData)).toMatchObject({
+      image_content_margin: 0,
+      image_vertical_offset: 0.5,
     });
   });
 });

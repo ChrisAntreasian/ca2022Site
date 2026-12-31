@@ -24,6 +24,8 @@ export const landingSectionC = Schema.Struct({
   description: Schema.String,
   link: Schema.String,
   style: Schema.optional(Schema.String),
+  image_content_margin: Schema.optional(Schema.Number),
+  image_vertical_offset: Schema.optional(Schema.Number),
   image: Schema.optional(strapiImageDataC),
   sublinks: Schema.optional(Schema.Array(sublinkC)),
   post_type: Schema.optional(Schema.String),
@@ -71,6 +73,8 @@ export const landingFileC = Schema.Struct({
                   art_piece: Schema.optional(strapiDataC(artC)),
                   art_categories: Schema.optional(strapiDataArrC(artCategoryC)),
                   style: Schema.optional(Schema.String),
+                  image_content_margin: Schema.optional(Schema.Number),
+                  image_vertical_offset: Schema.optional(Schema.Number),
                   sublinks: Schema.optional(Schema.Array(sublinkC)),
                   post_type: Schema.optional(Schema.String),
                 }),
@@ -115,6 +119,8 @@ export const toLandingEditorValue = (file: LandingFile): LandingEditorValue => {
       description: section.attributes.description,
       link: section.attributes.link ?? "",
       style: section.attributes.style ?? "",
+      image_content_margin: section.attributes.image_content_margin ?? 0,
+      image_vertical_offset: section.attributes.image_vertical_offset ?? 0.5,
       image: section.attributes.image,
       sublinks: section.attributes.sublinks,
       post_type: section.attributes.post_type,
@@ -189,6 +195,12 @@ export const upsertLandingEditorValue = (
         } else {
           delete attributes.style;
         }
+        if (edit.image_content_margin !== undefined) {
+          attributes.image_content_margin = edit.image_content_margin;
+        }
+        if (edit.image_vertical_offset !== undefined) {
+          attributes.image_vertical_offset = edit.image_vertical_offset;
+        }
       }
 
       if (edit.sublinks !== undefined) {
@@ -227,6 +239,12 @@ export const upsertLandingEditorValue = (
         description: section.description,
         link: section.link.trim() ? section.link : null,
         ...(section.style?.trim() ? { style: section.style.trim() } : {}),
+        ...(section.image_content_margin !== undefined
+          ? { image_content_margin: section.image_content_margin }
+          : {}),
+        ...(section.image_vertical_offset !== undefined
+          ? { image_vertical_offset: section.image_vertical_offset }
+          : {}),
         ...(section.image !== undefined ? { image: section.image } : {}),
         ...(sublinkRowsToStore(section).length
           ? { sublinks: sublinkRowsToStore(section) }

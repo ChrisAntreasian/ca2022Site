@@ -169,6 +169,8 @@ describe("landing edit page server", () => {
       description: "Read my poems.",
       link: "/poems",
       style: "",
+      image_content_margin: 0,
+      image_vertical_offset: 0.5,
       sublinks: [],
       post_type: "",
     });

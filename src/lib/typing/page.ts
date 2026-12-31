@@ -29,6 +29,8 @@ const pageDetailsC = Schema.Struct({
   art_piece: Schema.optional(strapiDataC(artC)),
   image: Schema.optional(strapiImageDataC),
   style: Schema.optional(Schema.String),
+  image_content_margin: Schema.optional(Schema.Number),
+  image_vertical_offset: Schema.optional(Schema.Number),
   sublinks: Schema.optional(Schema.Array(sublinkC)),
   post_type: Schema.optional(Schema.String),
 });

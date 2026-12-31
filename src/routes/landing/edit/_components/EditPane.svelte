@@ -68,6 +68,9 @@
       removeFieldName: "removeImage",
     };
   });
+  const showImagePositionControls = $derived(
+    (section.style ?? "") === "text-image" && Boolean(section.image?.data),
+  );
 
   let sublinkRows = $state<LandingSublink[]>(
     (section.sublinks ?? []).map((row) => ({ ...row })),
@@ -321,6 +324,48 @@
       uploadDescription="Shown beside the section's text when the layout style is text with image."
       singleImage={sectionImage}
     />
+    {#if showImagePositionControls}
+      <div class="image-position-fields">
+        <label class="form-field">
+          <span class="form-field__label">Content right margin (rem)</span>
+          <span class="form-field__description">
+            Space between the text block and the image.
+          </span>
+          <input
+            class="form-control"
+            type="number"
+            name="image_content_margin"
+            min="0"
+            step="0.125"
+            bind:value={section.image_content_margin}
+          />
+        </label>
+        <label class="form-field">
+          <span class="form-field__label">Image vertical offset (rem)</span>
+          <span class="form-field__description">
+            Positive values move the image down.
+          </span>
+          <input
+            class="form-control"
+            type="number"
+            name="image_vertical_offset"
+            step="0.125"
+            bind:value={section.image_vertical_offset}
+          />
+        </label>
+      </div>
+    {:else}
+      <input
+        type="hidden"
+        name="image_content_margin"
+        value={section.image_content_margin ?? 0}
+      />
+      <input
+        type="hidden"
+        name="image_vertical_offset"
+        value={section.image_vertical_offset ?? 0.5}
+      />
+    {/if}
   </section>
 
   <div class="actions">
@@ -350,6 +395,19 @@
   .form-section {
     display: flex;
     flex-direction: column;
+  }
+
+  .image-position-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+
+  @media (max-width: 767.98px) {
+    .image-position-fields {
+      grid-template-columns: 1fr;
+    }
   }
 
   .sublink-row {
