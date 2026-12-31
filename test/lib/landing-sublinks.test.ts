@@ -297,6 +297,8 @@ describe("parseLandingSectionForm with sublinks", () => {
       description: "Mocs I built.",
       link: "/lego-mocs",
       style: "",
+      image_content_margin: 0,
+      image_vertical_offset: 0.5,
       post_type: "lego-mocs",
       sublinks: [
         {

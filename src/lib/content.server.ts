@@ -58,6 +58,7 @@ const bundledJson = (name: ContentKey): string =>
 
 export const S3_CONTENT_KEYS = [
   "cloud-magician-prelims",
+  "landing",
   "lego-mocs",
   "poems",
   "the-cloud-magician",
@@ -67,7 +68,6 @@ export const S3_CONTENT_KEYS = [
 ] as const satisfies ReadonlyArray<ContentKey>;
 
 export const BUNDLED_CONTENT_KEYS = [
-  "landing",
   "layout",
 ] as const satisfies ReadonlyArray<ContentKey>;
 

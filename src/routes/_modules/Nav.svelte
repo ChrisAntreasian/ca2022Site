@@ -19,6 +19,8 @@
       sublinks={ni.attributes.sublinks}
       poems={ni.attributes.poems}
       style={ni.attributes.style}
+      imageContentMargin={ni.attributes.image_content_margin}
+      imageVerticalOffset={ni.attributes.image_vertical_offset}
     />
   {/each}
 </nav>

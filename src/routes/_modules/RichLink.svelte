@@ -15,6 +15,8 @@
     poems?: LandingPoems;
     style?: string;
     listHeading?: string;
+    imageContentMargin?: number;
+    imageVerticalOffset?: number;
   }
 
   let {
@@ -26,6 +28,8 @@
     poems,
     style,
     listHeading,
+    imageContentMargin = 0,
+    imageVerticalOffset = 0.5,
   }: Props = $props();
 
   const LAYOUTS = ["text", "text-image", "text-list"] as const;
@@ -95,7 +99,10 @@
   <p>{description}</p>
 {/snippet}
 
-<div class="rich-link layout-{layout}">
+<div
+  class="rich-link layout-{layout}"
+  style={`--image-content-margin: ${imageContentMargin}rem; --image-vertical-offset: ${imageVerticalOffset}rem`}
+>
   {#if layout === "text-list" || layout === "text-image"}
     <div class={layout === "text-list" ? "details" : undefined}>
       {@render sectionHeading()}
@@ -152,6 +159,7 @@
   }
   .layout-text-image div {
     flex-basis: 88%;
+    margin-right: var(--image-content-margin);
   }
   .layout-text-list ul {
     flex-basis: 40%;
@@ -166,7 +174,7 @@
     top: 0;
     right: 0;
     height: 17.5rem;
-    margin-top: 0.5rem;
+    margin-top: var(--image-vertical-offset);
     transform: translateX(50%);
     max-width: 15rem;
     z-index: 1;
