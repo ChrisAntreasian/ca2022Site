@@ -92,11 +92,10 @@ afterEach(() => {
 
 describe("content server tiers", () => {
   describe("while live content is still on disk", () => {
-    it("pins layout and landing to the bundle", async () => {
+    it("pins layout to the bundle", async () => {
       const content = await loadContent();
 
       expect(content.publicReadScope("layout")).toBe("bundled");
-      expect(content.publicReadScope("landing")).toBe("bundled");
     });
 
     it("reads the four S3-eligible keys from the bundle until they are released", async () => {
@@ -110,7 +109,7 @@ describe("content server tiers", () => {
       }
     });
 
-    it("keeps layout and landing out of the S3-eligible keys entirely", async () => {
+    it("keeps layout out of the S3-eligible keys entirely", async () => {
       const content = await loadContent();
 
       // The type system already proves these two lists are disjoint; this asserts it at runtime so a
@@ -133,13 +132,10 @@ describe("content server tiers", () => {
       }
     });
 
-    it("switches layout and landing to live too, so the shell can be S3-driven", async () => {
+    it("switches layout to live too, so the shell can be S3-driven", async () => {
       const content = await loadContent("s3");
 
-      // With the flag on, layout and landing resolve to the live tier like every other key;
-      // they stay out of S3_CONTENT_KEYS, so publicReadScope routes them to "live".
       expect(content.publicReadScope("layout")).toBe("live");
-      expect(content.publicReadScope("landing")).toBe("live");
     });
   });
 
@@ -154,20 +150,18 @@ describe("content server tiers", () => {
       expect(() => content.requireReleasable("poems")).toThrow();
     });
 
-    it("refuses to release bundled-tier keys even with S3 enabled", async () => {
+    it("refuses to release layout even with S3 enabled", async () => {
       const content = await loadContent("s3");
 
       expect(content.isReleasable("layout")).toBe(false);
       expect(() => content.requireReleasable("layout")).toThrow();
-      expect(() => content.requireReleasable("landing")).toThrow();
     });
 
-    it("treats an eligible key as releasable once live content is in S3", async () => {
+    it("treats eligible keys as releasable once live content is in S3", async () => {
       const content = await loadContent("s3");
 
-      // `ENABLE_CONTENT_EDITOR` is unset in tests so the editor gate still blocks an actual release;
-      // eligibility itself must be true or a real release could never get through.
       expect(content.isReleasable("poems")).toBe(true);
+      expect(content.isReleasable("landing")).toBe(true);
     });
   });
 });
